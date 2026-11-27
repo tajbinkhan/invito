@@ -1,12 +1,14 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import type { z } from "zod";
 
 import { requireHost } from "@/features/auth/utils/session";
 import { designIdSchema } from "@/features/designs/schemas/design-id";
 import { eventDetailsSchema } from "@/features/invitations/schemas/event-schemas";
 import type { ChangeDesignResult } from "@/features/invitations/types/change-design-result";
+import type { DeleteEventResult } from "@/features/invitations/types/delete-event-result";
 import type { PublishEventResult } from "@/features/invitations/types/publish-event-result";
 import type { SaveEventResult, SaveFailure } from "@/features/invitations/types/save-event-result";
 import { invitations } from "@/features/invitations/utils/app-invitations";
@@ -55,6 +57,9 @@ export async function updateEventAction(
 	if (!updated) {
 		return { ok: false, message: eventNotFound, fieldErrors: [] };
 	}
+	// Guest pages read the database on every load, so they already show the
+	// change; this refreshes the host's own view of the event.
+	refresh();
 	return { ok: true, eventId: updated.id };
 }
 
@@ -79,5 +84,16 @@ export async function publishEventAction(eventId: unknown): Promise<PublishEvent
 	const published = await invitations.publishEvent(host.id, eventId);
 	if (!published) return { ok: false, message: eventNotFound };
 	refresh();
+	return { ok: true };
+}
+
+export async function deleteEventAction(eventId: unknown): Promise<DeleteEventResult> {
+	const host = await requireHost();
+	if (typeof eventId !== "string") return { ok: false, message: eventNotFound };
+
+	const deleted = await invitations.deleteEvent(host.id, eventId);
+	if (!deleted) return { ok: false, message: eventNotFound };
+	// Throws to navigate, so it stays outside any try/catch.
+	redirect("/events");
 	return { ok: true };
 }

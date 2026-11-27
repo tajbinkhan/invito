@@ -1,8 +1,11 @@
 // @vitest-environment node
 import { type TestDb, createTestDb } from "../../../../test/db";
 import { buildEventDetails, buildHonorees } from "../../../../test/factories/event-details.factory";
+import { buildNewGuest } from "../../../../test/factories/guest.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { guest, inviter } from "@/lib/db/schema";
 
 import { eventLanguages } from "@/features/card-content/types/event-language";
 import { eventTypes } from "@/features/card-content/types/event-type";
@@ -229,6 +232,49 @@ describe("invitations", () => {
 			"should return null when the event id is %j",
 			async eventId => {
 				expect(await invitations.changeDesign(host.id, eventId, "jamdani")).toBeNull();
+			}
+		);
+	});
+
+	describe("deleteEvent", () => {
+		it("should remove the event from the host's list and its inviters and guests", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+			await invitations.addGuest(host.id, created.id, buildNewGuest());
+
+			const deleted = await invitations.deleteEvent(host.id, created.id);
+
+			expect(deleted).toBe(true);
+			expect(await invitations.getEvent(host.id, created.id)).toBeNull();
+			expect(await invitations.listEvents(host.id)).toEqual([]);
+			expect(await testDb.db.select().from(inviter)).toEqual([]);
+			expect(await testDb.db.select().from(guest)).toEqual([]);
+		});
+
+		it("should leave the host's other events alone", async () => {
+			const doomed = await invitations.createDraftEvent(host.id, buildEventDetails());
+			const kept = await invitations.createDraftEvent(host.id, buildEventDetails());
+
+			await invitations.deleteEvent(host.id, doomed.id);
+
+			expect((await invitations.listEvents(host.id)).map(entry => entry.id)).toEqual([kept.id]);
+		});
+
+		it("should refuse and delete nothing when another host deletes it", async () => {
+			const otherHost = await createHost(testDb.db);
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+			await invitations.addGuest(host.id, created.id, buildNewGuest());
+
+			const deleted = await invitations.deleteEvent(otherHost.id, created.id);
+
+			expect(deleted).toBe(false);
+			expect(await invitations.getEvent(host.id, created.id)).not.toBeNull();
+			expect(await testDb.db.select().from(guest)).toHaveLength(1);
+		});
+
+		it.each(["00000000-0000-4000-8000-000000000000", "not-a-uuid"])(
+			"should return false when the event id is %j",
+			async eventId => {
+				expect(await invitations.deleteEvent(host.id, eventId)).toBe(false);
 			}
 		);
 	});
