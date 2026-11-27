@@ -51,6 +51,29 @@ describe("buildCalendarResponse", () => {
 		expect(body).toContain("DTSTAMP:20261120T100000Z");
 	});
 
+	it("should keep the invitation code out of the file and give a stable UID", async () => {
+		const { guest } = await invitation(true);
+
+		const first = await (await buildCalendarResponse(invitations, guest.code, now)).text();
+		const second = await (await buildCalendarResponse(invitations, guest.code, now)).text();
+
+		expect(first).not.toContain(guest.code);
+		expect(first).toMatch(/^UID:[0-9a-f]{64}@invito$/m);
+		expect(first.match(/^UID:.*$/m)?.[0]).toBe(second.match(/^UID:.*$/m)?.[0]);
+	});
+
+	it.each([
+		["a published invitation", true],
+		["a draft event", false]
+	])("should tell crawlers and referrers to keep away for %s", async (_, publish) => {
+		const { guest } = await invitation(publish);
+
+		const response = await buildCalendarResponse(invitations, guest.code, now);
+
+		expect(response.headers.get("X-Robots-Tag")).toBe("noindex, nofollow, noarchive");
+		expect(response.headers.get("Referrer-Policy")).toBe("no-referrer");
+	});
+
 	it("should return 404 with no file for an unknown code", async () => {
 		const response = await buildCalendarResponse(invitations, "A".repeat(22), now);
 		expect(response.status).toBe(404);
