@@ -17,6 +17,7 @@ import { PublishEvent } from "./publish-event";
 import { requireHost } from "@/features/auth/utils/session";
 import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
 import { invitations } from "@/features/invitations/utils/app-invitations";
+import { EventShare, EventShareSkeleton } from "@/features/sharing/components/event-share";
 
 // Server screens for /events/new and /events/[eventId]. They read the session
 // (and the database), so pages render them inside <Suspense>.
@@ -89,8 +90,12 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 					details={event.details}
 				/>
 				<Separator />
+				<Suspense fallback={<EventShareSkeleton />}>
+					<EventShare eventId={event.id} />
+				</Suspense>
+				<Separator />
 				<Suspense fallback={<EventGuestsSkeleton />}>
-					<EventGuests eventId={event.id} />
+					<EventGuests eventId={event.id} canShare={event.status === "published"} />
 				</Suspense>
 			</EventTabs>
 		</div>

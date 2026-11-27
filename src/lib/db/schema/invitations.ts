@@ -56,6 +56,9 @@ export const event = pgTable(
 		defaultSeatLimit: integer("default_seat_limit").notNull(),
 		// When the host first published the event. Null while it is a draft.
 		publishedAt: timestamp("published_at", { withTimezone: true }),
+		// The host's share message template ({guest}, {event}, {link}). Null:
+		// the default message in the event language.
+		shareMessage: text("share_message"),
 		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()
