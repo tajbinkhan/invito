@@ -14,7 +14,19 @@ type AuthClientError = {
 
 const accountExists = "An account with this email already exists. Sign in instead.";
 
+const badResetLink: AuthFormError = {
+	field: "root",
+	message: "This reset link is not valid or has expired. Ask for a new one."
+};
+
 const errorsByCode: Record<string, AuthFormError> = {
+	// Better Auth sends a fresh verification email on this sign-in attempt.
+	EMAIL_NOT_VERIFIED: {
+		field: "root",
+		message: "Verify your email before you sign in. We sent you a new link."
+	},
+	INVALID_TOKEN: badResetLink,
+	TOKEN_EXPIRED: badResetLink,
 	INVALID_EMAIL_OR_PASSWORD: {
 		field: "root",
 		message: "That email and password don't match an account."

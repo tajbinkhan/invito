@@ -13,7 +13,10 @@ describe("toAuthFormError", () => {
 		["USER_ALREADY_EXISTS", "email", "An account with this email already exists. Sign in instead."],
 		["INVALID_EMAIL", "email", "Enter a valid email"],
 		["PASSWORD_TOO_SHORT", "password", "Use at least 8 characters"],
-		["PASSWORD_TOO_LONG", "password", "Use at most 128 characters"]
+		["PASSWORD_TOO_LONG", "password", "Use at most 128 characters"],
+		["EMAIL_NOT_VERIFIED", "root", "Verify your email before you sign in. We sent you a new link."],
+		["INVALID_TOKEN", "root", "This reset link is not valid or has expired. Ask for a new one."],
+		["TOKEN_EXPIRED", "root", "This reset link is not valid or has expired. Ask for a new one."]
 	])("should map %s to the %s field", (code, field, message) => {
 		expect(toAuthFormError({ code })).toEqual({ field, message });
 	});

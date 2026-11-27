@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { sendAuthEmail } from "@/lib/email";
 import { serverEnv } from "@/lib/env/server";
 
 import { createAuth } from "./create-auth";
@@ -11,5 +12,6 @@ export const auth = createAuth({
 	google: {
 		clientId: serverEnv.GOOGLE_CLIENT_ID,
 		clientSecret: serverEnv.GOOGLE_CLIENT_SECRET
-	}
+	},
+	sendEmail: sendAuthEmail
 });

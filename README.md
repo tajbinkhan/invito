@@ -46,12 +46,25 @@ To add a variable:
 | ---------------------- | ------ | -------- | ----------------------------------------------------------------------- |
 | `DATABASE_URL`         | server | yes      | Postgres (Neon) connection string, `postgresql://...`                   |
 | `BETTER_AUTH_SECRET`   | server | yes      | Signs session cookies. At least 32 characters (`openssl rand -base64 32`) |
-| `BETTER_AUTH_URL`      | server | yes      | The app's own URL, for example `http://localhost:3000`                  |
+| `BETTER_AUTH_URL`      | server | yes      | The app's own URL, for example `http://localhost:3000`. Must be `https://` in production (only localhost may use `http://`) |
 | `GOOGLE_CLIENT_ID`     | server | yes      | Google OAuth client id for "Sign in with Google"                        |
 | `GOOGLE_CLIENT_SECRET` | server | yes      | Google OAuth client secret                                              |
+| `RESEND_API_KEY`       | server | yes      | Resend API key (`re_...`) for the verify-email and reset-password emails |
+| `EMAIL_FROM`           | server | yes      | Sender of those emails, `Invito <auth@your-domain>`, on a domain verified in Resend |
+
+`NODE_ENV` is set by Next.js and Vercel. The schema reads it only to require `https://` for
+`BETTER_AUTH_URL` in production, which makes Better Auth set `Secure` session cookies.
 
 Playwright also reads `E2E_HOST_EMAIL` and `E2E_HOST_PASSWORD` from `.env.local` for the shared
 E2E host account. The app does not use them.
+
+### Email
+
+Resend sends two emails and nothing else: the link to verify a new email sign-up, and the link to
+reset a password. Guests never get email. The sender is `src/lib/email/auth-email.ts`;
+`src/lib/auth/create-auth.ts` calls it from Better Auth's `sendVerificationEmail` and
+`sendResetPassword` hooks. Email sign-in needs a verified address. Tests never call Resend: MSW
+answers `https://api.resend.com/emails` (`test/mocks/resend.ts`).
 
 In the Google Cloud console, add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorised
 redirect URI for each URL the app runs on.
