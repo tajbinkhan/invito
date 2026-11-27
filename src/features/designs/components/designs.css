@@ -1,0 +1,16 @@
+/*
+ * Per-design tokens for card.css. Values come from the reference
+ * (walima-cards.html, "per-design color vars + content insets").
+ */
+
+.ic-design-red-and-gold {
+	color: #f6e8cc;
+	--ic-gold: #e6c372;
+	--ic-title: #e6c372;
+	--ic-name: #f2d58f;
+	--ic-line: rgba(230, 195, 114, 0.45);
+	--ic-note-bg: rgba(40, 0, 6, 0.28);
+	--ic-inset-top: 50px;
+	--ic-inset-side: 50px;
+	--ic-inset-bottom: 48px;
+}
