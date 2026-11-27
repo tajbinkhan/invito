@@ -396,6 +396,25 @@ describe("GuestPage RSVP", () => {
 		expect(within(panel).getByText("You can bring up to 1 person, you included.")).toBeVisible();
 	});
 
+	it("should ask the guest to try again when the server is busy", async () => {
+		const actions: RsvpActions = {
+			submit: vi.fn<RsvpActions["submit"]>(async () => ({ status: "busy" })),
+			cancel: vi.fn<RsvpActions["cancel"]>()
+		};
+		const { user } = renderWithProviders(
+			<GuestPage page={buildGuestPage({ details: english })} mode="guest" rsvpActions={actions} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(
+			await within(panel).findByText("Your answer could not be sent. Please try again.")
+		).toBeVisible();
+		expect(within(panel).getByRole("button", { name: "Send answer" })).toBeEnabled();
+	});
+
 	it("should never send an RSVP from the host's preview", async () => {
 		const actions = savingActions();
 		const { user } = renderWithProviders(

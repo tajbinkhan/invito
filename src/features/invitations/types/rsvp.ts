@@ -14,7 +14,9 @@ export type RsvpResult =
 	/** The party size is not from 1 to the guest's seat limit. */
 	| { status: "party-size"; seatLimit: number }
 	/** Unknown code, removed guest, deleted or draft event. */
-	| { status: "unavailable" };
+	| { status: "unavailable" }
+	/** The guest's row was locked by another change for too long. Safe to try again. */
+	| { status: "busy" };
 
 /** What the RSVP Server Actions return: the module's result, or "invalid" for malformed input. */
 export type RsvpActionResult = RsvpResult | { status: "invalid" };

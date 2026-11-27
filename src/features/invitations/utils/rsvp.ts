@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { event, guest, rsvp } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
@@ -6,6 +6,7 @@ import type { Database } from "@/lib/db/types";
 import type { RsvpAnswer } from "@/features/invitations/schemas/rsvp-schemas";
 import type { RsvpResult } from "@/features/invitations/types/rsvp";
 import { invitationCodeSchema } from "@/features/invitations/utils/invitation-page";
+import { isLockConflict } from "@/features/invitations/utils/lock-conflict";
 import { isRsvpClosed } from "@/features/invitations/utils/rsvp-window";
 
 // RSVPs, the guest side of the invitation module: a guest gives, changes or
@@ -37,12 +38,16 @@ function fitsSeatLimit(answer: RsvpAnswer, seatLimit: number): boolean {
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-// The guest behind a code while their invitation works, or null. Locks the
-// guest and event rows until the transaction ends, so the host can't lower
-// the seat limit, unpublish, remove the guest or delete the event between
-// these checks and the write: those changes wait, and a guest removed first
-// is simply not found.
+// The guest behind a code while their invitation works, or null. Locks only
+// the guest's row until the transaction ends: changing the guest's seat
+// limit, removing the guest, or deleting the event (which deletes the guest)
+// waits, and a guest removed first is simply not found. The event row is
+// read without a lock, so guests of one event never queue behind each other
+// and can't deadlock with the host's edits. A host change to the event
+// committed during the transaction counts as made just after the RSVP, which
+// the rules allow: lowering a limit keeps existing RSVPs.
 async function lockGuest(tx: Transaction, code: string) {
+	await tx.execute(sql`set local lock_timeout = '3s'`);
 	const [row] = await tx
 		.select({
 			id: guest.id,
@@ -55,15 +60,29 @@ async function lockGuest(tx: Transaction, code: string) {
 		.from(guest)
 		.innerJoin(event, eq(event.id, guest.eventId))
 		.where(eq(guest.code, code))
-		.for("update");
+		.for("update", { of: guest });
 	return row && row.status === "published" ? row : null;
+}
+
+// Runs one RSVP transaction. A lock conflict (timeout or deadlock) becomes the
+// retryable "busy" result instead of a server error.
+async function inTransaction(
+	db: Database,
+	work: (tx: Transaction) => Promise<RsvpResult>
+): Promise<RsvpResult> {
+	try {
+		return await db.transaction(work);
+	} catch (error) {
+		if (isLockConflict(error)) return { status: "busy" };
+		throw error;
+	}
 }
 
 export function createRsvpOperations(db: Database, now: () => Date): RsvpOperations {
 	return {
 		async submitRsvp(code, answer) {
 			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
-			return db.transaction(async tx => {
+			return inTransaction(db, async tx => {
 				const found = await lockGuest(tx, code);
 				if (!found) return unavailable;
 				const at = now();
@@ -85,7 +104,7 @@ export function createRsvpOperations(db: Database, now: () => Date): RsvpOperati
 
 		async cancelRsvp(code) {
 			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
-			return db.transaction(async tx => {
+			return inTransaction(db, async tx => {
 				const found = await lockGuest(tx, code);
 				if (!found) return unavailable;
 				if (isRsvpClosed(found, now())) return closed;

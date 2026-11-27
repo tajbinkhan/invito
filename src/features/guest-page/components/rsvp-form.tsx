@@ -77,7 +77,9 @@ export function RsvpForm({ text, language, seatLimit, initial, canSend, onSubmit
 			});
 		}
 		if (result.status === "unavailable") form.setError("root", { message: text.unavailable });
-		if (result.status === "invalid") form.setError("root", { message: text.failed });
+		if (result.status === "invalid" || result.status === "busy") {
+			form.setError("root", { message: text.failed });
+		}
 	}
 
 	const idPrefix = useId();
