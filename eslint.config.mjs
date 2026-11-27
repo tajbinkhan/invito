@@ -66,21 +66,7 @@ const eslintConfig = defineConfig([
 			// 		importNames: ["useRouter"],
 			// 		message: "Please import from `nextjs-toploader/app` instead."
 			// 	}
-			// ],
-			// Only applicable for next-intl
-			// Remove this if you are not using next-intl
-			"no-restricted-imports": [
-				"error",
-				{
-					name: "next/link",
-					message: "Please import from `@/i18n/routing` instead."
-				},
-				{
-					name: "next/navigation",
-					importNames: ["redirect", "permanentRedirect", "useRouter", "usePathname"],
-					message: "Please import from `@/i18n/routing` instead."
-				}
-			]
+			// ]
 		}
 	}
 ]);

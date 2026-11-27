@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `tajbinkhan/savora-console` and are handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `tajbinkhan/invito` and are handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -12,4 +12,4 @@ The five default labels, each named after its role (`needs-triage`, `needs-info`
 
 ### Domain docs
 
-Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

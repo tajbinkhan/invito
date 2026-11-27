@@ -1,0 +1,412 @@
+// @vitest-environment node
+import { type TestDb, createTestDb } from "../../../test/db";
+import { type GoogleProfile, mockGoogleSignIn } from "../../../test/mocks/google";
+import { type SentEmail, captureResendEmails, linkIn } from "../../../test/mocks/resend";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { type Auth, createAuth } from "@/lib/auth/create-auth";
+import { getHostFromHeaders } from "@/lib/auth/get-host";
+import { createAuthEmailSender } from "@/lib/email/auth-email";
+
+const baseURL = "http://localhost:3000";
+
+// The real Resend-backed sender. MSW answers its requests (test/mocks/resend.ts).
+const sendEmail = createAuthEmailSender({
+	apiKey: "re_test_key",
+	from: "Invito <auth@example.test>"
+});
+
+function buildAuth(testDb: TestDb, url = baseURL): Auth {
+	return createAuth({
+		db: testDb.db,
+		baseURL: url,
+		secret: "test-secret-that-is-at-least-32-characters",
+		google: { clientId: "test-client-id", clientSecret: "test-client-secret" },
+		sendEmail
+	});
+}
+
+const password = "password123";
+
+// Signs up and follows the link in the verification email.
+async function signUpAndVerify(auth: Auth, email: string): Promise<void> {
+	const sent = captureResendEmails();
+	await auth.api.signUpEmail({ body: { name: "Host", email, password } });
+	const response = await auth.handler(new Request(linkIn(sent[0])));
+	expect(response.status).toBe(302);
+}
+
+async function signInAndGetCookie(auth: Auth, email: string, pw = password): Promise<string> {
+	const response = await auth.api.signInEmail({ body: { email, password: pw }, asResponse: true });
+	const setCookie = response.headers.get("set-cookie") ?? "";
+	return setCookie.split(";")[0];
+}
+
+async function signUpAndGetCookie(auth: Auth, email: string): Promise<string> {
+	await signUpAndVerify(auth, email);
+	return signInAndGetCookie(auth, email);
+}
+
+describe("getHostFromHeaders", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	it("should return the signed-in host when the request has a session cookie", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+
+		const host = await getHostFromHeaders(auth, new Headers({ cookie }));
+
+		expect(host).toEqual({
+			id: expect.any(String),
+			name: "Host",
+			email: "amina@example.com"
+		});
+	});
+
+	it("should return a different host for each signed-in account", async () => {
+		const firstCookie = await signUpAndGetCookie(auth, "first@example.com");
+		const secondCookie = await signUpAndGetCookie(auth, "second@example.com");
+
+		const first = await getHostFromHeaders(auth, new Headers({ cookie: firstCookie }));
+		const second = await getHostFromHeaders(auth, new Headers({ cookie: secondCookie }));
+
+		expect(first?.email).toBe("first@example.com");
+		expect(second?.email).toBe("second@example.com");
+		expect(first?.id).not.toBe(second?.id);
+	});
+
+	it.each([
+		["no cookie", new Headers()],
+		["a forged cookie", new Headers({ cookie: "better-auth.session_token=forged.value" })]
+	])("should return null when the request has %s", async (_label, headers) => {
+		const host = await getHostFromHeaders(auth, headers);
+
+		expect(host).toBeNull();
+	});
+
+	it("should return null when the host has signed out", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+		await auth.api.signOut({ headers: new Headers({ cookie }) });
+
+		const host = await getHostFromHeaders(auth, new Headers({ cookie }));
+
+		expect(host).toBeNull();
+	});
+});
+
+describe("createAuth email verification", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	it("should send one verification email to the new host when they sign up with email", async () => {
+		const sent = captureResendEmails();
+
+		await auth.api.signUpEmail({ body: { name: "Amina", email: "amina@example.com", password } });
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toMatchObject({
+			from: "Invito <auth@example.test>",
+			to: "amina@example.com",
+			subject: "Verify your email for Invito"
+		});
+		expect(linkIn(sent[0])).toMatch(/^http:\/\/localhost:3000\/api\/auth\/verify-email\?token=/);
+	});
+
+	it("should refuse to sign in when the host has not verified their email", async () => {
+		await auth.api.signUpEmail({ body: { name: "Amina", email: "amina@example.com", password } });
+
+		const signIn = auth.api.signInEmail({ body: { email: "amina@example.com", password } });
+
+		await expect(signIn).rejects.toMatchObject({ body: { code: "EMAIL_NOT_VERIFIED" } });
+	});
+
+	it("should verify the address and sign the host in when they open the link in the email", async () => {
+		const sent = captureResendEmails();
+		await auth.api.signUpEmail({ body: { name: "Amina", email: "amina@example.com", password } });
+
+		const response = await auth.handler(new Request(linkIn(sent[0])));
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toBe("/email-verified");
+		const cookie = (response.headers.get("set-cookie") ?? "").split(";")[0];
+		const host = await getHostFromHeaders(auth, new Headers({ cookie }));
+		expect(host?.email).toBe("amina@example.com");
+		await expect(
+			auth.api.signInEmail({ body: { email: "amina@example.com", password } })
+		).resolves.toMatchObject({ user: { email: "amina@example.com", emailVerified: true } });
+	});
+
+	it("should send the host back to the result page with an error when the link is not valid", async () => {
+		const response = await auth.handler(
+			new Request(
+				`${baseURL}/api/auth/verify-email?token=not-a-token&callbackURL=%2Femail-verified`
+			)
+		);
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toBe("/email-verified?error=INVALID_TOKEN");
+	});
+
+	it("should send a new verification email when an unverified host tries to sign in", async () => {
+		await auth.api.signUpEmail({ body: { name: "Amina", email: "amina@example.com", password } });
+		const sent = captureResendEmails();
+
+		await auth.api.signInEmail({ body: { email: "amina@example.com", password } }).catch(() => {});
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0].to).toBe("amina@example.com");
+	});
+
+	it("should point the link at the result page whatever callback the request asked for", async () => {
+		const sent = captureResendEmails();
+
+		await auth.api.signUpEmail({
+			body: { name: "Amina", email: "amina@example.com", password, callbackURL: "/events" }
+		});
+
+		expect(new URL(linkIn(sent[0])).searchParams.get("callbackURL")).toBe("/email-verified");
+	});
+});
+
+describe("createAuth email sign-up", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	it("should not reveal that an email is registered when someone signs up with it again", async () => {
+		await auth.api.signUpEmail({ body: { name: "Host", email: "amina@example.com", password } });
+		const sent = captureResendEmails();
+
+		const again = await auth.api.signUpEmail({
+			body: { name: "Someone", email: "amina@example.com", password: "another-password" }
+		});
+
+		expect(again.token).toBeNull();
+		expect(sent).toHaveLength(0);
+	});
+});
+
+describe("createAuth password reset", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+		await signUpAndVerify(auth, "amina@example.com");
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	async function requestReset(email: string) {
+		const sent = captureResendEmails();
+		await auth.api.requestPasswordReset({ body: { email, redirectTo: "/somewhere-else" } });
+		return sent;
+	}
+
+	async function tokenFromLink(email: SentEmail): Promise<string> {
+		const response = await auth.handler(new Request(linkIn(email)));
+		const location = new URL(response.headers.get("location") ?? "", baseURL);
+		return location.searchParams.get("token") ?? "";
+	}
+
+	it("should send a reset email to the host when they ask for one", async () => {
+		const sent = await requestReset("amina@example.com");
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toMatchObject({
+			to: "amina@example.com",
+			subject: "Reset your Invito password"
+		});
+	});
+
+	it("should send no email when the address has no account", async () => {
+		const sent = await requestReset("nobody@example.com");
+
+		expect(sent).toHaveLength(0);
+	});
+
+	it("should open the reset page with the token when the host follows the link", async () => {
+		const [email] = await requestReset("amina@example.com");
+
+		const response = await auth.handler(new Request(linkIn(email)));
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toMatch(
+			/^http:\/\/localhost:3000\/reset-password\?token=[\w-]+$/
+		);
+	});
+
+	it("should let the host sign in with the new password when they reset it from the link", async () => {
+		const [email] = await requestReset("amina@example.com");
+		const token = await tokenFromLink(email);
+
+		await auth.api.resetPassword({ body: { token, newPassword: "a-new-password" } });
+
+		await expect(
+			auth.api.signInEmail({ body: { email: "amina@example.com", password: "a-new-password" } })
+		).resolves.toMatchObject({ user: { email: "amina@example.com" } });
+		await expect(
+			auth.api.signInEmail({ body: { email: "amina@example.com", password } })
+		).rejects.toMatchObject({ body: { code: "INVALID_EMAIL_OR_PASSWORD" } });
+	});
+
+	it("should refuse a reset when the token is not valid", async () => {
+		const reset = auth.api.resetPassword({
+			body: { token: "not-a-token", newPassword: "a-new-password" }
+		});
+
+		await expect(reset).rejects.toMatchObject({ body: { code: "INVALID_TOKEN" } });
+	});
+
+	it("should sign the host out everywhere when they reset their password", async () => {
+		const cookie = await signInAndGetCookie(auth, "amina@example.com");
+		const [email] = await requestReset("amina@example.com");
+		const token = await tokenFromLink(email);
+
+		await auth.api.resetPassword({ body: { token, newPassword: "a-new-password" } });
+
+		expect(await getHostFromHeaders(auth, new Headers({ cookie }))).toBeNull();
+	});
+});
+
+function cookieHeader(response: Response): string {
+	return response.headers
+		.getSetCookie()
+		.map(cookie => cookie.split(";")[0])
+		.join("; ");
+}
+
+// Runs the whole "Sign in with Google" round trip: start it, then come back
+// to the callback as Google would. Google's token endpoint is mocked by MSW.
+async function signInWithGoogle(auth: Auth, profile: GoogleProfile): Promise<Response> {
+	mockGoogleSignIn(profile);
+	const start = await auth.api.signInSocial({
+		body: { provider: "google", callbackURL: "/events", errorCallbackURL: "/sign-in" },
+		asResponse: true
+	});
+	const { url } = (await start.json()) as { url: string };
+	const state = new URL(url).searchParams.get("state") ?? "";
+	return auth.handler(
+		new Request(`${baseURL}/api/auth/callback/google?code=google-code&state=${state}`, {
+			headers: { cookie: cookieHeader(start) }
+		})
+	);
+}
+
+describe("createAuth Google sign-in", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	const victim: GoogleProfile = {
+		sub: "google-user-1",
+		email: "amina@example.com",
+		emailVerified: true,
+		name: "Amina"
+	};
+
+	it("should sign a new host in when they use Google for the first time", async () => {
+		const response = await signInWithGoogle(auth, victim);
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toBe("/events");
+		const host = await getHostFromHeaders(auth, new Headers({ cookie: cookieHeader(response) }));
+		expect(host?.email).toBe("amina@example.com");
+	});
+
+	it("should keep the attacker out when someone pre-registered the victim's email before their Google sign-in", async () => {
+		// The attacker signs up with the victim's address and never verifies it.
+		await auth.api.signUpEmail({
+			body: { name: "Attacker", email: "amina@example.com", password: "attacker-password" }
+		});
+
+		const response = await signInWithGoogle(auth, victim);
+
+		// Google is not linked into the attacker's row...
+		expect(response.headers.get("location")).toMatch(/^\/sign-in\?error=account_not_linked/);
+		// ...so the row stays unverified and the attacker's password opens nothing.
+		await expect(
+			auth.api.signInEmail({
+				body: { email: "amina@example.com", password: "attacker-password" }
+			})
+		).rejects.toMatchObject({ body: { code: "EMAIL_NOT_VERIFIED" } });
+	});
+
+	it("should link Google into the host's account when they verified their email first", async () => {
+		await signUpAndVerify(auth, "amina@example.com");
+
+		const response = await signInWithGoogle(auth, victim);
+
+		expect(response.headers.get("location")).toBe("/events");
+		const host = await getHostFromHeaders(auth, new Headers({ cookie: cookieHeader(response) }));
+		expect(host?.email).toBe("amina@example.com");
+	});
+});
+
+describe("createAuth cookies", () => {
+	let testDb: TestDb;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	it.each([
+		["https://invito.example", true],
+		["http://localhost:3000", false]
+	])("should set a Secure session cookie only when the base URL is %s", async (url, secure) => {
+		const auth = buildAuth(testDb, url);
+		await signUpAndVerify(auth, "amina@example.com");
+
+		const response = await auth.api.signInEmail({
+			body: { email: "amina@example.com", password },
+			asResponse: true
+		});
+
+		const sessionCookie = response.headers
+			.getSetCookie()
+			.find(cookie => cookie.includes("better-auth.session_token="));
+		expect(sessionCookie?.startsWith("__Secure-")).toBe(secure);
+		expect(/;\s*Secure/i.test(sessionCookie ?? "")).toBe(secure);
+	});
+});

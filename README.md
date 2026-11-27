@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Invito
 
-## Getting Started
+A Next.js (App Router) app for digital invitations. Domain terms are in `GLOSSARY.md` and decisions
+are in `docs/adr/`.
 
-First, run the development server:
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local   # then fill in the values
+pnpm db:migrate              # create the tables in DATABASE_URL
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`pnpm dev` serves on port 3000 unless `PORT` is set in the shell, for example `PORT=3102 pnpm dev`.
+Next.js does not read `PORT` from `.env` files.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app validates its environment at startup. `next dev`, `next build` and `next start` load
+`next.config.ts`, which imports the two env modules. If a required variable is missing, blank or
+invalid, the app stops before serving anything and prints a list like this:
 
-## Learn More
+```text
+Invalid environment variables:
+  - DATABASE_URL is missing
+Set them in .env.local. See .env.example for the full list.
+```
 
-To learn more about Next.js, take a look at the following resources:
+| File                           | Holds                                                       |
+| ------------------------------ | ----------------------------------------------------------- |
+| `src/lib/env/server-schema.ts` | Server-only variables. Never prefixed with `NEXT_PUBLIC_`.  |
+| `src/lib/env/server.ts`        | Parses `process.env` against the server schema.             |
+| `src/lib/env/client.ts`        | Browser variables. Every key starts with `NEXT_PUBLIC_`.    |
+| `.env.example`                 | Every variable, with a short comment. Copy to `.env.local`. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To add a variable:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Add it to the schema in `server-schema.ts` or `client.ts`. For a `NEXT_PUBLIC_` variable, also
+   pass it by name in the `parseEnv` call in `client.ts`, because Next.js inlines only values that
+   code names in full.
+2. Add it to `.env.example` with a comment.
+3. Add it to the table below.
 
-## Deploy on Vercel
+| Variable               | Where  | Required | Purpose                                                                 |
+| ---------------------- | ------ | -------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`         | server | yes      | Postgres (Neon) connection string, `postgresql://...`                   |
+| `BETTER_AUTH_SECRET`   | server | yes      | Signs session cookies. At least 32 characters (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL`      | server | yes      | The app's own URL, for example `http://localhost:3000`. Must be `https://` in production (only localhost may use `http://`) |
+| `GOOGLE_CLIENT_ID`     | server | yes      | Google OAuth client id for "Sign in with Google"                        |
+| `GOOGLE_CLIENT_SECRET` | server | yes      | Google OAuth client secret                                              |
+| `RESEND_API_KEY`       | server | yes      | Resend API key (`re_...`) for the verify-email and reset-password emails |
+| `EMAIL_FROM`           | server | yes      | Sender of those emails, `Invito <auth@your-domain>`, on a domain verified in Resend |
+| `EMAIL_TRANSPORT`      | server | no       | `resend` (default) sends the emails; `log` writes them to `test-results/auth-emails.jsonl` instead. Must be `resend` in production |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`NODE_ENV` is set by Next.js and Vercel. The schema reads it only to require `https://` for
+`BETTER_AUTH_URL` in production, which makes Better Auth set `Secure` session cookies.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Playwright also reads `E2E_HOST_EMAIL` and `E2E_HOST_PASSWORD` from `.env.local` for the shared
+E2E host account. The app does not use them.
+
+### Email
+
+Resend sends two emails and nothing else: the link to verify a new email sign-up, and the link to
+reset a password. Guests never get email. The sender is `src/lib/email/auth-email.ts`;
+`src/lib/auth/create-auth.ts` calls it from Better Auth's `sendVerificationEmail` and
+`sendResetPassword` hooks. Email sign-in needs a verified address. Tests never call Resend. In
+Vitest, MSW answers `https://api.resend.com/emails` (`test/mocks/resend.ts`). The Playwright dev
+server runs with `EMAIL_TRANSPORT=log`, and E2E tests open the links from
+`test-results/auth-emails.jsonl` (`src/lib/email/log-email.ts`). The env schema and the sender
+both refuse `log` in production.
+
+In the Google Cloud console, add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorised
+redirect URI for each URL the app runs on.
+
+## Database
+
+Drizzle ORM on Postgres (Neon). The schema is in `src/lib/db/schema/`, the generated SQL
+migrations are in `drizzle/` and are committed. `drizzle.config.ts` reads `DATABASE_URL` from
+`.env.local`.
+
+1. Change the schema in `src/lib/db/schema/`.
+2. Run `pnpm db:generate --name <short-name>` to write a new migration. Never edit a committed
+   migration.
+3. Run `pnpm db:migrate` to apply it to `DATABASE_URL`.
+
+Code that reads or writes data takes a `Database` (`src/lib/db/types.ts`) as an argument. The app
+passes `db` from `src/lib/db`; tests pass an in-memory database from `createTestDb()` in
+`test/db.ts`.
+
+## Scripts
+
+| Command                  | What it does                                                         |
+| ------------------------ | -------------------------------------------------------------------- |
+| `pnpm dev`               | Start the dev server                                                 |
+| `pnpm lint`              | Run ESLint                                                           |
+| `pnpm exec tsc --noEmit` | Type-check                                                           |
+| `pnpm test`              | Run unit and component tests once (Vitest)                           |
+| `pnpm test:watch`        | Run Vitest in watch mode                                             |
+| `pnpm test <path>`       | Run one test file                                                    |
+| `pnpm test:e2e`          | Run Playwright E2E tests. Starts `pnpm dev` on `PORT` (default 3102) |
+| `pnpm db:generate`       | Write a SQL migration from schema changes (drizzle-kit)              |
+| `pnpm db:migrate`        | Apply pending migrations to `DATABASE_URL`                           |
+| `pnpm db:check`          | Check the migration history                                          |
+
+## Tests
+
+- Vitest with React Testing Library, user-event and jest-dom. Config: `vitest.config.mts`. Test
+  files are `*.test.ts(x)` beside their source in `src/`.
+- Shared setup is `test/setup.ts`. It starts the MSW server, cleans up after each test and mocks
+  `next/navigation` (spies in `test/mocks/next-navigation.ts`).
+- Render components with `renderWithProviders` from `test/utils/render.tsx`. It returns a `user`
+  from user-event.
+- Network mocks: default handlers in `test/mocks/handlers.ts`. Override one in a single test with
+  `server.use()` from `test/mocks/server.ts`. Unhandled requests fail the test.
+- Database tests use `createTestDb()` from `test/db.ts`: a fresh in-memory Postgres (PGlite) with
+  every migration applied. Start such a file with `// @vitest-environment node`.
+- Playwright E2E tests are `e2e/*.spec.ts`. Config: `playwright.config.ts`. Install the browser once
+  with `pnpm exec playwright install chromium`. They need `.env.local` with a real (non-production)
+  database, because they sign up and sign in through the app. A `setup` project signs the E2E host
+  in once and saves the session to `e2e/.auth/host.json` (ignored by git); tests run signed in
+  unless they call `test.use({ storageState: { cookies: [], origins: [] } })`.
+- The E2E dev server sends no email (`EMAIL_TRANSPORT=log`). Read a verification or reset link
+  with `waitForEmailLink` from `e2e/fixtures/emails.ts`. Playwright starts its own server on
+  `PORT` (default 3102). A dev server you started yourself on that port is not reused, because it
+  would send real email.
