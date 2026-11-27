@@ -35,18 +35,24 @@ describe("ResendVerificationForm", () => {
 		expect(body).toEqual({ email: "amina@example.com" });
 	});
 
-	it("should show the same status when the server rejects an unknown email", async () => {
-		failSendVerificationEmail(400, "USER_NOT_FOUND");
-		const { user } = renderWithProviders(<ResendVerificationForm />);
+	it.each([
+		{ status: 500, code: undefined },
+		{ status: 400, code: "USER_NOT_FOUND" }
+	])(
+		"should say the email was not sent when the server answers $status",
+		async ({ status, code }) => {
+			failSendVerificationEmail(status, code);
+			const { user } = renderWithProviders(<ResendVerificationForm />);
 
-		await user.type(screen.getByLabelText("Email"), "nobody@example.com");
-		await user.click(screen.getByRole("button", { name: /send a new link/i }));
+			await user.type(screen.getByLabelText("Email"), "amina@example.com");
+			await user.click(screen.getByRole("button", { name: /send a new link/i }));
 
-		expect(await screen.findByRole("status")).toHaveTextContent(
-			"If nobody@example.com needs verifying, we've sent a link."
-		);
-		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-	});
+			expect(await screen.findByRole("alert")).toHaveTextContent(
+				"We couldn't send the email. Try again."
+			);
+			expect(screen.queryByRole("status")).not.toBeInTheDocument();
+		}
+	);
 
 	it("should show the rate limit message when the server returns 429", async () => {
 		failSendVerificationEmail(429);

@@ -13,6 +13,8 @@ import { TextField } from "./text-field";
 import { type EmailOnlyValues, emailOnlySchema } from "@/features/auth/schemas/auth-schemas";
 import { toAuthFormError } from "@/features/auth/utils/auth-error";
 
+const notSentMessage = "We couldn't send the email. Try again.";
+
 // Sends the verification email again. The server points its link at the
 // email-verified page whatever this request asks for.
 export function ResendVerificationForm() {
@@ -25,10 +27,12 @@ export function ResendVerificationForm() {
 	async function onSubmit(values: EmailOnlyValues) {
 		setSentTo(null);
 		const { error } = await authClient.sendVerificationEmail({ email: values.email });
-		// Only rate limiting is shown. Any other error would tell a visitor
-		// whether this email has an account, so it gets the same status as success.
-		if (error?.status === 429) {
-			const { message } = toAuthFormError(error);
+		// Better Auth answers success for unknown and already-verified emails, so
+		// an error never says whether an account exists. Rate limiting gets its own
+		// message. Any other error means nothing was sent.
+		if (error) {
+			const message =
+				error.status === 429 ? toAuthFormError(error).message : notSentMessage;
 			form.setError("root", { message });
 			return;
 		}
