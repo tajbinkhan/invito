@@ -1,0 +1,39 @@
+import { io } from "next/cache";
+
+import { Skeleton } from "@/components/ui/skeleton";
+
+import { GuestPage } from "./guest-page";
+import { requireHost } from "@/features/auth/utils/session";
+import { invitations } from "@/features/invitations/utils/app-invitations";
+
+/**
+ * The host's preview of the guest page, for a draft or published event. It
+ * renders the guest page in preview mode and never RecordOpened, so nothing
+ * is written. Render it inside <Suspense>.
+ */
+export async function HostPreviewScreen({ eventId }: { eventId: string }) {
+	await io();
+	const host = await requireHost();
+	const page = await invitations.previewInvitation(host.id, eventId);
+	if (!page) {
+		return (
+			<main className="flex h-dvh items-center justify-center px-6 text-center">
+				<p className="text-muted-foreground text-sm">This event does not exist.</p>
+			</main>
+		);
+	}
+	return <GuestPage page={page} mode="preview" />;
+}
+
+export function HostPreviewSkeleton() {
+	return (
+		<main
+			className="flex h-dvh flex-col items-center gap-4 px-4 pt-4"
+			aria-busy="true"
+			aria-label="Loading the preview"
+		>
+			<Skeleton className="h-6 w-40" />
+			<Skeleton className="aspect-5/7 w-full max-w-sm" />
+		</main>
+	);
+}

@@ -4,7 +4,10 @@ import { z } from "zod";
 import { event, guest } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
-import type { OpenInvitationResult } from "@/features/invitations/types/guest-page-content";
+import type {
+	GuestPageContent,
+	OpenInvitationResult
+} from "@/features/invitations/types/guest-page-content";
 import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-page-content";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
 
@@ -17,6 +20,12 @@ export type InvitationPageOperations = {
 	/** The guest page for an invitation code, or unavailable. */
 	openInvitation(code: string): Promise<OpenInvitationResult>;
 	/**
+	 * The guest page as the host's own event would show it to a sample guest,
+	 * for a draft or a published event. It touches no guest, so nothing is
+	 * recorded. Null when the host does not own the event.
+	 */
+	previewInvitation(hostId: string, eventId: string): Promise<GuestPageContent | null>;
+	/**
 	 * Records that the guest opened their invitation, the first time only.
 	 * Nothing is recorded when the viewer is the event's host, or while the
 	 * invitation is unavailable. True when this call recorded it.
@@ -26,6 +35,11 @@ export type InvitationPageOperations = {
 
 /** 16 random bytes in base64url (createInvitationCode): exactly 22 characters. */
 export const invitationCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
+const eventIdSchema = z.uuid();
+
+/** The made-up guest the host's preview greets, in the event's language. */
+const sampleGuestNames = { bn: "রহিম উদ্দিন", en: "Guest Name" } as const;
 
 const unavailable: OpenInvitationResult = { status: "unavailable" };
 
@@ -55,6 +69,26 @@ export function createInvitationPageOperations(
 					}
 				})
 			};
+		},
+
+		async previewInvitation(hostId, eventId) {
+			if (!eventIdSchema.safeParse(eventId).success) return null;
+			const row = await db.query.event.findFirst({
+				where: and(eq(event.id, eventId), eq(event.hostId, hostId)),
+				with: { inviters: true }
+			});
+			if (!row) return null;
+
+			const { inviters, ...eventRow } = row;
+			const hostEvent = toHostEvent(eventRow, inviters);
+			return buildGuestPageContent({
+				designId: hostEvent.designId,
+				details: hostEvent.details,
+				guest: {
+					name: sampleGuestNames[hostEvent.details.language],
+					seatLimit: eventRow.defaultSeatLimit
+				}
+			});
 		},
 
 		async recordOpened(code, viewerHostId) {
