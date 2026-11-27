@@ -65,6 +65,20 @@ describe("GuestPageOpening", () => {
 		expect(screen.queryByRole("region", { name: "Your invitation" })).toBeNull();
 	});
 
+	it("should open the host's preview with the envelope too, labelled as a preview", async () => {
+		const { user } = renderWithProviders(
+			<GuestPageOpening page={buildGuestPage({ details: { language: "en" } })} mode="preview" />
+		);
+
+		expect(screen.getByRole("region", { name: "Your invitation" })).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "Skip" }));
+
+		expect(screen.getByText("Preview")).toBeVisible();
+		await user.click(screen.getByRole("button", { name: "RSVP" }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+		expect(within(panel).getByRole("button", { name: "Send answer" })).toBeDisabled();
+	});
+
 	it("should show the landed page with no envelope when the guest has reduced motion on", () => {
 		setReducedMotion(true);
 

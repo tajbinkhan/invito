@@ -73,7 +73,7 @@ describe("GuestPage", () => {
 		expect(await screen.findByText("The celebration has begun")).toBeVisible();
 	});
 
-	it("should link Add to Calendar to the calendar file, and hide it on a preview", async () => {
+	it("should link Add to Calendar to the calendar file, and turn it off on a preview", async () => {
 		const code = "A".repeat(22);
 		const guest = renderWithProviders(
 			<GuestPage page={buildGuestPage({ code, details: { language: "en" } })} mode="guest" />
@@ -90,6 +90,8 @@ describe("GuestPage", () => {
 		);
 		await preview.user.click(screen.getByRole("button", { name: "Show details" }));
 		expect(screen.queryByRole("link", { name: "Add to Calendar" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Add to Calendar" })).toBeDisabled();
+		expect(screen.getByText("The calendar file is not available in a preview.")).toBeVisible();
 	});
 
 	it("should open the details with the time, venue, directions and a call button for each inviter", async () => {

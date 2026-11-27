@@ -26,6 +26,8 @@ export type GuestPageText = {
 	invitedBy: string;
 	directions: string;
 	addToCalendar: string;
+	/** Under the turned-off Add to Calendar button in a preview. */
+	calendarPreviewOff: string;
 	call: string;
 	/** Accessible name of an inviter's call button. */
 	callInviter: (name: string) => string;
@@ -104,6 +106,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		invitedBy: "আমন্ত্রণে",
 		directions: "দিকনির্দেশনা",
 		addToCalendar: "ক্যালেন্ডারে যোগ করুন",
+		calendarPreviewOff: "প্রিভিউতে ক্যালেন্ডার ফাইল পাওয়া যায় না।",
 		call: "কল করুন",
 		callInviter: name => `${name}-কে কল করুন`,
 		preview: "প্রিভিউ",
@@ -157,6 +160,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		invitedBy: "Invited by",
 		directions: "Directions",
 		addToCalendar: "Add to Calendar",
+		calendarPreviewOff: "The calendar file is not available in a preview.",
 		call: "Call",
 		callInviter: name => `Call ${name}`,
 		preview: "Preview",

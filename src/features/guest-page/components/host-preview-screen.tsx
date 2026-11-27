@@ -2,14 +2,14 @@ import { io } from "next/cache";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { GuestPage } from "./guest-page";
+import { GuestPageOpening } from "./guest-page-opening";
 import { requireHost } from "@/features/auth/utils/session";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
 /**
  * The host's preview of the guest page, for a draft or published event. It
- * renders the guest page in preview mode and never RecordOpened, so nothing
- * is written. Render it inside <Suspense>.
+ * opens with the envelope as a guest's link does, in preview mode and with
+ * no RecordOpened, so nothing is written. Render it inside <Suspense>.
  */
 export async function HostPreviewScreen({ eventId }: { eventId: string }) {
 	await io();
@@ -22,7 +22,8 @@ export async function HostPreviewScreen({ eventId }: { eventId: string }) {
 			</main>
 		);
 	}
-	return <GuestPage page={page} mode="preview" />;
+	// No RSVP actions: the preview's form can be filled in but never sent.
+	return <GuestPageOpening page={page} mode="preview" />;
 }
 
 export function HostPreviewSkeleton() {

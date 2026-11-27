@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { EnvelopeScene } from "./envelope-scene";
-import { GuestPage, type GuestPageIntro } from "./guest-page";
+import { GuestPage, type GuestPageIntro, type GuestPageMode } from "./guest-page";
 import { useReducedMotion } from "@/features/guest-page/hooks/use-reduced-motion";
 import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 import { glideEasing, glideMs, handoffAtMs } from "@/features/guest-page/utils/envelope-motion";
@@ -28,15 +28,18 @@ const introStage: Record<Phase, GuestPageIntro["stage"]> = {
 };
 
 /**
- * A real guest's page: it opens with the sealed envelope, and the card glides
- * out of it into the full-screen page. With reduced motion on, or after Skip,
- * the page shows landed with nothing moving.
+ * The guest page as a guest first sees it. It opens with the sealed envelope,
+ * and the card glides out of it into the full-screen page. With reduced
+ * motion on, or after Skip, the page shows landed with nothing moving. The
+ * host's preview opens the same way.
  */
 export function GuestPageOpening({
 	page,
+	mode = "guest",
 	rsvpActions
 }: {
 	page: GuestPageContent;
+	mode?: GuestPageMode;
 	/** The RSVP Server Actions bound to the guest's code (see GuestPage). */
 	rsvpActions?: RsvpActions;
 }) {
@@ -97,7 +100,7 @@ export function GuestPageOpening({
 	return (
 		<GuestPage
 			page={page}
-			mode="guest"
+			mode={mode}
 			rsvpActions={rsvpActions}
 			intro={{ stage: introStage[shown], instant: skipped || reduced, cardSlotRef }}
 		>

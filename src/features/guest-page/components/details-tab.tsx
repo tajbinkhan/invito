@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -26,12 +26,23 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 						<a
 							href={page.calendarUrl}
 							download="invitation.ics"
-							className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gp-button-outline")}
+							className={cn(
+								buttonVariants({ variant: "outline", size: "lg" }),
+								"gp-button-outline"
+							)}
 						>
 							{text.addToCalendar}
 						</a>
 					</dd>
-				) : null}
+				) : (
+					// The host's preview has no invitation code, so no calendar file.
+					<dd className="mt-2 flex flex-col items-start gap-2">
+						<Button variant="outline" size="lg" className="gp-button-outline" disabled>
+							{text.addToCalendar}
+						</Button>
+						<span className="gp-muted text-sm">{text.calendarPreviewOff}</span>
+					</dd>
+				)}
 			</div>
 
 			<div className="flex flex-col gap-1 py-4">
