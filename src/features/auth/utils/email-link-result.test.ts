@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+
+import { resetLinkResult, verifyLinkResult } from "@/features/auth/utils/email-link-result";
+
+describe("verifyLinkResult", () => {
+	it.each([
+		[{}, "verified"],
+		[{ error: "TOKEN_EXPIRED" }, "expired"],
+		[{ error: "INVALID_TOKEN" }, "invalid"],
+		[{ error: "USER_NOT_FOUND" }, "invalid"],
+		[{ error: ["TOKEN_EXPIRED", "INVALID_TOKEN"] }, "expired"]
+	])("should read %j as %s", (searchParams, result) => {
+		expect(verifyLinkResult(searchParams)).toBe(result);
+	});
+});
+
+describe("resetLinkResult", () => {
+	it("should give the token when the link was valid", () => {
+		expect(resetLinkResult({ token: "abc" })).toEqual({ ok: true, token: "abc" });
+	});
+
+	it.each([
+		["an error", { error: "INVALID_TOKEN", token: "abc" }],
+		["no token", {}],
+		["an empty token", { token: "" }]
+	])("should refuse the link when it has %s", (_label, searchParams) => {
+		expect(resetLinkResult(searchParams)).toEqual({ ok: false });
+	});
+});

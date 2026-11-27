@@ -1,16 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
+import { authClient } from "@/lib/auth-client";
+import { forgotPasswordPath } from "@/lib/auth/auth-paths";
+
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
-import { type SignInValues, signInSchema } from "@/features/auth/schemas/auth-schemas";
-import { toAuthFormError } from "@/features/auth/utils/auth-error";
-import { authClient } from "@/lib/auth-client";
 
 import { TextField } from "./text-field";
+import { type SignInValues, signInSchema } from "@/features/auth/schemas/auth-schemas";
+import { toAuthFormError } from "@/features/auth/utils/auth-error";
 
 export const afterSignInPath = "/events";
 
@@ -56,6 +59,12 @@ export function SignInForm() {
 					autoComplete="current-password"
 					placeholder="Your password"
 				/>
+				<Link
+					href={forgotPasswordPath}
+					className="text-muted-foreground -mt-3 self-end text-sm underline underline-offset-4"
+				>
+					Forgot your password?
+				</Link>
 				{rootError ? <FieldError errors={[rootError]} /> : null}
 				<LoadingButton type="submit" size="lg" loading={form.formState.isSubmitting}>
 					Sign in

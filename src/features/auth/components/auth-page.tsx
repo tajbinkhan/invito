@@ -9,12 +9,13 @@ import { GoogleSignInButton } from "./google-sign-in-button";
 type AuthPageProps = {
 	title: string;
 	description: string;
-	googleLabel: string;
+	// Shows "Sign in with Google" above the form when set.
+	googleLabel?: string;
 	form: ReactNode;
-	footer: ReactNode;
+	footer?: ReactNode;
 };
 
-// The shared frame for the sign-in and sign-up pages.
+// The shared frame for the sign-in, sign-up and email pages.
 export function AuthPage({ title, description, googleLabel, form, footer }: AuthPageProps) {
 	return (
 		<main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
@@ -29,12 +30,16 @@ export function AuthPage({ title, description, googleLabel, form, footer }: Auth
 					<CardDescription>{description}</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-6">
-					<GoogleSignInButton label={googleLabel} />
-					<FieldSeparator>or use your email</FieldSeparator>
+					{googleLabel ? (
+						<>
+							<GoogleSignInButton label={googleLabel} />
+							<FieldSeparator>or use your email</FieldSeparator>
+						</>
+					) : null}
 					{form}
 				</CardContent>
 			</Card>
-			<p className="text-sm text-muted-foreground">{footer}</p>
+			{footer ? <p className="text-muted-foreground text-sm">{footer}</p> : null}
 		</main>
 	);
 }
