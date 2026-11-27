@@ -3,13 +3,18 @@
 import type { z } from "zod";
 
 import { requireHost } from "@/features/auth/utils/session";
+import { designIdSchema } from "@/features/designs/schemas/design-id";
 import { eventDetailsSchema } from "@/features/invitations/schemas/event-schemas";
+import type { ChangeDesignResult } from "@/features/invitations/types/change-design-result";
 import type { SaveEventResult, SaveFailure } from "@/features/invitations/types/save-event-result";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
 // Server Actions are public endpoints: each one gets the host from the
 // session, validates its input with the form's schema, and calls the
 // invitation module. The host id never comes from the client.
+
+const eventNotFound = "This event could not be found.";
+const pickADesign = "Pick a design for the card.";
 
 function invalidDetails(error: z.ZodError): SaveFailure {
 	return {
@@ -19,26 +24,48 @@ function invalidDetails(error: z.ZodError): SaveFailure {
 	};
 }
 
-export async function createDraftEventAction(input: unknown): Promise<SaveEventResult> {
+export async function createDraftEventAction(
+	input: unknown,
+	designId: unknown
+): Promise<SaveEventResult> {
 	const host = await requireHost();
+	const design = designIdSchema.safeParse(designId);
+	if (!design.success) return { ok: false, message: pickADesign, fieldErrors: [] };
 	const parsed = eventDetailsSchema.safeParse(input);
 	if (!parsed.success) return invalidDetails(parsed.error);
 
-	const created = await invitations.createDraftEvent(host.id, parsed.data);
+	const created = await invitations.createDraftEvent(host.id, parsed.data, design.data);
 	return { ok: true, eventId: created.id };
 }
 
-export async function updateEventAction(eventId: unknown, input: unknown): Promise<SaveEventResult> {
+export async function updateEventAction(
+	eventId: unknown,
+	input: unknown
+): Promise<SaveEventResult> {
 	const host = await requireHost();
 	const parsed = eventDetailsSchema.safeParse(input);
 	if (!parsed.success) return invalidDetails(parsed.error);
 	if (typeof eventId !== "string") {
-		return { ok: false, message: "This event could not be found.", fieldErrors: [] };
+		return { ok: false, message: eventNotFound, fieldErrors: [] };
 	}
 
 	const updated = await invitations.updateEvent(host.id, eventId, parsed.data);
 	if (!updated) {
-		return { ok: false, message: "This event could not be found.", fieldErrors: [] };
+		return { ok: false, message: eventNotFound, fieldErrors: [] };
 	}
 	return { ok: true, eventId: updated.id };
+}
+
+export async function changeDesignAction(
+	eventId: unknown,
+	designId: unknown
+): Promise<ChangeDesignResult> {
+	const host = await requireHost();
+	const design = designIdSchema.safeParse(designId);
+	if (!design.success) return { ok: false, message: pickADesign };
+	if (typeof eventId !== "string") return { ok: false, message: eventNotFound };
+
+	const changed = await invitations.changeDesign(host.id, eventId, design.data);
+	if (!changed) return { ok: false, message: eventNotFound };
+	return { ok: true, designId: changed.designId };
 }

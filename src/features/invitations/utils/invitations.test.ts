@@ -1,13 +1,12 @@
 // @vitest-environment node
+import { type TestDb, createTestDb } from "../../../../test/db";
+import { buildEventDetails, buildHonorees } from "../../../../test/factories/event-details.factory";
+import { type TestHost, createHost } from "../../../../test/factories/host.factory";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { eventLanguages } from "@/features/card-content/types/event-language";
 import { eventTypes } from "@/features/card-content/types/event-type";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
-
-import { type TestDb, createTestDb } from "../../../../test/db";
-import { buildEventDetails, buildHonorees } from "../../../../test/factories/event-details.factory";
-import { type TestHost, createHost } from "../../../../test/factories/host.factory";
 
 describe("invitations", () => {
 	let testDb: TestDb;
@@ -25,12 +24,12 @@ describe("invitations", () => {
 	});
 
 	describe("createDraftEvent", () => {
-		it("should save a draft in the Red and gold design when a host creates an event", async () => {
+		it("should save a draft in the chosen design when a host creates an event", async () => {
 			const details = buildEventDetails();
 
-			const created = await invitations.createDraftEvent(host.id, details);
+			const created = await invitations.createDraftEvent(host.id, details, "blush-florals");
 
-			expect(created).toMatchObject({ status: "draft", designId: "red-and-gold", details });
+			expect(created).toMatchObject({ status: "draft", designId: "blush-florals", details });
 			expect(await invitations.getEvent(host.id, created.id)).toEqual(created);
 		});
 
@@ -92,7 +91,12 @@ describe("invitations", () => {
 			const listed = await invitations.listEvents(host.id);
 			expect(listed).toHaveLength(combinations.length);
 			expect(
-				listed.map(({ eventType, language, status, title }) => ({ eventType, language, status, title }))
+				listed.map(({ eventType, language, status, title }) => ({
+					eventType,
+					language,
+					status,
+					title
+				}))
 			).toEqual(
 				expect.arrayContaining(
 					combinations.map(({ eventType, language }) => ({
@@ -113,9 +117,15 @@ describe("invitations", () => {
 
 		it("should list only the host's own events, newest first", async () => {
 			const otherHost = await createHost(testDb.db);
-			const first = await invitations.createDraftEvent(host.id, buildEventDetails({ title: "First" }));
+			const first = await invitations.createDraftEvent(
+				host.id,
+				buildEventDetails({ title: "First" })
+			);
 			await invitations.createDraftEvent(otherHost.id, buildEventDetails({ title: "Not mine" }));
-			const second = await invitations.createDraftEvent(host.id, buildEventDetails({ title: "Second" }));
+			const second = await invitations.createDraftEvent(
+				host.id,
+				buildEventDetails({ title: "Second" })
+			);
 
 			const listed = await invitations.listEvents(host.id);
 
@@ -190,5 +200,36 @@ describe("invitations", () => {
 
 			expect(result).toBeNull();
 		});
+	});
+
+	describe("changeDesign", () => {
+		it("should switch the event to the new design and keep its details when the host changes it", async () => {
+			const details = buildEventDetails();
+			const created = await invitations.createDraftEvent(host.id, details);
+
+			const changed = await invitations.changeDesign(host.id, created.id, "navy-jali");
+
+			expect(changed).toMatchObject({ id: created.id, designId: "navy-jali", details });
+			expect((await invitations.getEvent(host.id, created.id))?.designId).toBe("navy-jali");
+			const [summary] = await invitations.listEvents(host.id);
+			expect(summary.designId).toBe("navy-jali");
+		});
+
+		it("should refuse and keep the design when another host changes it", async () => {
+			const otherHost = await createHost(testDb.db);
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+
+			const result = await invitations.changeDesign(otherHost.id, created.id, "jamdani");
+
+			expect(result).toBeNull();
+			expect((await invitations.getEvent(host.id, created.id))?.designId).toBe("red-and-gold");
+		});
+
+		it.each(["00000000-0000-4000-8000-000000000000", "not-a-uuid"])(
+			"should return null when the event id is %j",
+			async eventId => {
+				expect(await invitations.changeDesign(host.id, eventId, "jamdani")).toBeNull();
+			}
+		);
 	});
 });
