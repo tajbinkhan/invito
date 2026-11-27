@@ -1,0 +1,88 @@
+import { relations } from "drizzle-orm";
+import {
+	boolean,
+	index,
+	integer,
+	jsonb,
+	pgEnum,
+	pgTable,
+	text,
+	timestamp,
+	uuid
+} from "drizzle-orm/pg-core";
+
+// Relative imports: drizzle-kit loads this file without the "@/" alias.
+import { eventLanguages } from "../../../features/card-content/types/event-language";
+import { eventTypes } from "../../../features/card-content/types/event-type";
+import { user } from "./auth";
+
+// Events and their inviters. Read and write them only through the invitation
+// module (src/features/invitations/utils/invitations.ts), which checks that the
+// host owns the event.
+
+export const eventTypeEnum = pgEnum("event_type", eventTypes);
+
+export const eventLanguageEnum = pgEnum("event_language", eventLanguages);
+
+export const eventStatusEnum = pgEnum("event_status", ["draft", "published"]);
+
+export const event = pgTable(
+	"event",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		hostId: text("host_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		type: eventTypeEnum("type").notNull(),
+		language: eventLanguageEnum("language").notNull(),
+		// A design id from src/features/designs/schemas/design-id.ts. Text, not an
+		// enum, so adding a design needs no migration.
+		designId: text("design_id").notNull(),
+		status: eventStatusEnum("status").notNull().default("draft"),
+		title: text("title").notNull(),
+		greeting: text("greeting").notNull(),
+		// Shape depends on the event type; the invitation module parses it with
+		// the honorees Zod schema on every read.
+		honorees: jsonb("honorees").$type<unknown>().notNull(),
+		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+		timeZone: text("time_zone").notNull(),
+		venueName: text("venue_name").notNull(),
+		address: text("address").notNull(),
+		mapsUrl: text("maps_url"),
+		bengaliDateOverride: text("bengali_date_override"),
+		note: text("note"),
+		bismillah: boolean("bismillah").notNull(),
+		rsvpDeadline: timestamp("rsvp_deadline", { withTimezone: true }),
+		defaultSeatLimit: integer("default_seat_limit").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	table => [index("event_host_id_idx").on(table.hostId)]
+);
+
+export const inviter = pgTable(
+	"inviter",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		eventId: uuid("event_id")
+			.notNull()
+			.references(() => event.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		relation: text("relation"),
+		phone: text("phone"),
+		position: integer("position").notNull()
+	},
+	table => [index("inviter_event_id_idx").on(table.eventId)]
+);
+
+export const eventRelations = relations(event, ({ one, many }) => ({
+	host: one(user, { fields: [event.hostId], references: [user.id] }),
+	inviters: many(inviter)
+}));
+
+export const inviterRelations = relations(inviter, ({ one }) => ({
+	event: one(event, { fields: [inviter.eventId], references: [event.id] })
+}));
