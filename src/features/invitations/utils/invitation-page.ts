@@ -38,7 +38,7 @@ export function createInvitationPageOperations(
 			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
 			const row = await db.query.guest.findFirst({
 				where: eq(guest.code, code),
-				with: { event: { with: { inviters: true } } }
+				with: { event: { with: { inviters: true } }, rsvp: true }
 			});
 			if (!row || row.event.status !== "published") return unavailable;
 
@@ -51,8 +51,10 @@ export function createInvitationPageOperations(
 					details: hostEvent.details,
 					guest: {
 						name: row.name,
-						seatLimit: row.seatLimitOverride ?? eventRow.defaultSeatLimit
-					}
+						seatLimit: row.seatLimitOverride ?? eventRow.defaultSeatLimit,
+						rsvp: row.rsvp ? { attending: row.rsvp.attending, partySize: row.rsvp.partySize } : null
+					},
+					now: now()
 				})
 			};
 		},

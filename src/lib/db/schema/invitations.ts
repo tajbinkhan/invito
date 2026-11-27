@@ -1,6 +1,7 @@
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 import {
 	boolean,
+	check,
 	index,
 	integer,
 	jsonb,
@@ -16,7 +17,7 @@ import { eventLanguages } from "../../../features/card-content/types/event-langu
 import { eventTypes } from "../../../features/card-content/types/event-type";
 import { user } from "./auth";
 
-// Events, their inviters and their guests. Read and write them only through
+// Events, their inviters, their guests and the guests' RSVPs. Read and write them only through
 // the invitation module (src/features/invitations/utils/invitations.ts), which
 // checks that the host owns the event.
 
@@ -107,6 +108,29 @@ export const guest = pgTable(
 	table => [index("guest_event_id_idx").on(table.eventId)]
 );
 
+// A guest's RSVP: at most one per guest (the guest id is the key). Cancelling
+// deletes the row, so "no answer" is no row. Attending needs a party size of
+// at least 1; not attending is always 0. The seat limit is checked by the
+// invitation module, not here, because lowering a limit keeps the RSVP.
+export const rsvp = pgTable(
+	"rsvp",
+	{
+		guestId: uuid("guest_id")
+			.primaryKey()
+			.references(() => guest.id, { onDelete: "cascade" }),
+		attending: boolean("attending").notNull(),
+		partySize: integer("party_size").notNull(),
+		createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true }).notNull()
+	},
+	table => [
+		check(
+			"rsvp_party_size_check",
+			sql`(${table.attending} and ${table.partySize} >= 1) or (not ${table.attending} and ${table.partySize} = 0)`
+		)
+	]
+);
+
 export const eventRelations = relations(event, ({ one, many }) => ({
 	host: one(user, { fields: [event.hostId], references: [user.id] }),
 	inviters: many(inviter),
@@ -118,5 +142,10 @@ export const inviterRelations = relations(inviter, ({ one }) => ({
 }));
 
 export const guestRelations = relations(guest, ({ one }) => ({
-	event: one(event, { fields: [guest.eventId], references: [event.id] })
+	event: one(event, { fields: [guest.eventId], references: [event.id] }),
+	rsvp: one(rsvp)
+}));
+
+export const rsvpRelations = relations(rsvp, ({ one }) => ({
+	guest: one(guest, { fields: [rsvp.guestId], references: [guest.id] })
 }));

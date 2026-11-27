@@ -2,7 +2,9 @@ import { localizeDigits } from "@/features/card-content/utils/format";
 import type { DesignId } from "@/features/designs/schemas/design-id";
 import type { EventDetails } from "@/features/invitations/schemas/event-schemas";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
+import type { GuestRsvp } from "@/features/invitations/types/rsvp";
 import { buildCardContent } from "@/features/invitations/utils/build-card-content";
+import { isRsvpClosed } from "@/features/invitations/utils/rsvp-window";
 import {
 	splitLocalDateTime,
 	zonedDateTimeToInstant
@@ -11,7 +13,10 @@ import {
 export type GuestPageInput = {
 	designId: DesignId;
 	details: EventDetails;
-	guest: { name: string; seatLimit: number };
+	/** `rsvp` is the guest's answer on record; leave it out for a preview's sample guest. */
+	guest: { name: string; seatLimit: number; rsvp?: GuestRsvp | null };
+	/** The time the page is built, for whether RSVPs are closed. Left out, they are open. */
+	now?: Date;
 };
 
 const bengaliDigits = "০১২৩৪৫৬৭৮৯";
@@ -38,17 +43,24 @@ function instantOrThrow(date: string, time: string, timeZone: string): Date {
 export function buildGuestPageContent({
 	designId,
 	details,
-	guest
+	guest,
+	now
 }: GuestPageInput): GuestPageContent {
 	const deadline = splitLocalDateTime(details.rsvpDeadline);
+	const startsAt = instantOrThrow(details.date, details.startTime, details.timeZone);
+	const rsvpDeadline = deadline
+		? instantOrThrow(deadline.date, deadline.time, details.timeZone)
+		: null;
 	return {
 		language: details.language,
 		designId,
 		guestName: guest.name,
 		seatLimit: guest.seatLimit,
-		startsAt: instantOrThrow(details.date, details.startTime, details.timeZone),
+		startsAt,
 		timeZone: details.timeZone,
-		rsvpDeadline: deadline ? instantOrThrow(deadline.date, deadline.time, details.timeZone) : null,
+		rsvpDeadline,
+		rsvp: guest.rsvp ?? null,
+		rsvpClosed: now ? isRsvpClosed({ startsAt, rsvpDeadline }, now) : false,
 		mapsUrl: details.mapsUrl.trim() || mapsSearchUrl(details.venueName, details.address),
 		card: buildCardContent(details),
 		inviters: details.inviters

@@ -5,7 +5,11 @@ import { buildNewGuest } from "../../../../test/factories/guest.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { recordOpenedAction } from "@/features/invitations/actions/invitation-actions";
+import {
+	cancelRsvpAction,
+	recordOpenedAction,
+	submitRsvpAction
+} from "@/features/invitations/actions/invitation-actions";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
 
 // The action runs against the real invitation module on PGlite. Only the app
@@ -81,4 +85,74 @@ describe("recordOpenedAction", () => {
 			await expect(recordOpenedAction(input)).resolves.toBeUndefined();
 		}
 	);
+});
+
+describe("RSVP actions", () => {
+	let testDb: TestDb;
+	let invitations: Invitations;
+	let host: TestHost;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		invitations = createInvitations(testDb.db, { now: () => new Date("2026-12-01T10:00:00Z") });
+		host = await createHost(testDb.db);
+		app.invitations = invitations;
+		app.viewer = null;
+	});
+
+	afterEach(async () => {
+		app.invitations = null;
+		await testDb.close();
+	});
+
+	async function publishedGuest() {
+		const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+		const added = await invitations.addGuest(host.id, created.id, buildNewGuest());
+		if (!added) throw new Error("The host should own the event");
+		await invitations.publishEvent(host.id, created.id);
+		return { eventId: created.id, guest: added.guests[0] };
+	}
+
+	it("should save the guest's answer", async () => {
+		const { eventId, guest } = await publishedGuest();
+
+		const result = await submitRsvpAction(guest.code, { attending: true, partySize: 2 });
+
+		expect(result).toEqual({ status: "saved", rsvp: { attending: true, partySize: 2 } });
+		expect((await invitations.listGuests(host.id, eventId))?.totals.attending.people).toBe(2);
+	});
+
+	it("should cancel the guest's answer", async () => {
+		const { eventId, guest } = await publishedGuest();
+		await submitRsvpAction(guest.code, { attending: false, partySize: 0 });
+
+		const result = await cancelRsvpAction(guest.code);
+
+		expect(result).toEqual({ status: "saved", rsvp: null });
+		expect((await invitations.listGuests(host.id, eventId))?.totals.noAnswer).toBe(1);
+	});
+
+	it.each([
+		{ attending: true, partySize: 0 },
+		{ attending: true, partySize: 1.5 },
+		{ attending: true, partySize: "2" },
+		{ attending: false, partySize: 2 },
+		{ attending: "yes", partySize: 1 },
+		{ attending: true },
+		null
+	])("should refuse the malformed answer %j", async answer => {
+		const { eventId, guest } = await publishedGuest();
+
+		const result = await submitRsvpAction(guest.code, answer);
+
+		expect(result).toEqual({ status: "invalid" });
+		expect((await invitations.listGuests(host.id, eventId))?.totals.noAnswer).toBe(1);
+	});
+
+	it.each([undefined, 42, { code: "x" }])("should refuse the code %j", async code => {
+		expect(await submitRsvpAction(code, { attending: true, partySize: 1 })).toEqual({
+			status: "invalid"
+		});
+		expect(await cancelRsvpAction(code)).toEqual({ status: "invalid" });
+	});
 });

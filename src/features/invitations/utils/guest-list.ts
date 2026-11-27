@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
-import { event, guest } from "@/lib/db/schema";
+import { event, guest, rsvp } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
 import type { NewGuest } from "@/features/invitations/schemas/guest-schemas";
@@ -29,6 +29,21 @@ export type Guest = {
 	openedAt: Date | null;
 	/** True when another guest of the event has the same name. */
 	hasDuplicateName: boolean;
+	/** The guest's RSVP, or null when they have not answered. */
+	rsvp: { attending: boolean; partySize: number; updatedAt: Date } | null;
+	/**
+	 * True when the RSVP's party size is over the guest's current seat limit,
+	 * which happens when the host lowers the limit after the guest answered.
+	 */
+	overLimit: boolean;
+};
+
+/** Counts over the whole guest list. */
+export type GuestListTotals = {
+	/** Guests attending, and the people coming with their party sizes added up. */
+	attending: { guests: number; people: number };
+	notAttending: number;
+	noAnswer: number;
 };
 
 export type GuestList = {
@@ -36,6 +51,7 @@ export type GuestList = {
 	defaultSeatLimit: number;
 	/** In the order the host added them. */
 	guests: Guest[];
+	totals: GuestListTotals;
 };
 
 /** What adding guests returns: the new guests and the names that now repeat. */
@@ -62,6 +78,7 @@ export type GuestOperations = {
 };
 
 type GuestRow = typeof guest.$inferSelect;
+type RsvpRow = typeof rsvp.$inferSelect;
 
 const idSchema = z.uuid();
 
@@ -84,19 +101,48 @@ function countNames(rows: Pick<GuestRow, "name">[]): Map<string, number> {
 	return counts;
 }
 
-function toGuest(row: GuestRow, defaultSeatLimit: number, nameCounts: Map<string, number>): Guest {
+function toGuest(
+	row: GuestRow,
+	rsvpRow: RsvpRow | null,
+	defaultSeatLimit: number,
+	nameCounts: Map<string, number>
+): Guest {
+	const seatLimit = row.seatLimitOverride ?? defaultSeatLimit;
 	return {
 		id: row.id,
 		eventId: row.eventId,
 		name: row.name,
 		phone: row.phone ?? "",
 		seatLimitOverride: row.seatLimitOverride,
-		seatLimit: row.seatLimitOverride ?? defaultSeatLimit,
+		seatLimit,
 		code: row.code,
 		sentAt: row.sentAt,
 		openedAt: row.openedAt,
-		hasDuplicateName: (nameCounts.get(nameKey(row.name)) ?? 0) > 1
+		hasDuplicateName: (nameCounts.get(nameKey(row.name)) ?? 0) > 1,
+		rsvp: rsvpRow
+			? { attending: rsvpRow.attending, partySize: rsvpRow.partySize, updatedAt: rsvpRow.updatedAt }
+			: null,
+		overLimit: rsvpRow !== null && rsvpRow.partySize > seatLimit
 	};
+}
+
+function totalsOf(guests: Guest[]): GuestListTotals {
+	const totals: GuestListTotals = {
+		attending: { guests: 0, people: 0 },
+		notAttending: 0,
+		noAnswer: 0
+	};
+	for (const entry of guests) {
+		if (!entry.rsvp) {
+			totals.noAnswer += 1;
+		} else if (!entry.rsvp.attending) {
+			totals.notAttending += 1;
+		} else {
+			totals.attending.guests += 1;
+			totals.attending.people += entry.rsvp.partySize;
+		}
+	}
+	return totals;
 }
 
 export function createGuestOperations(db: Database): GuestOperations {
@@ -109,8 +155,13 @@ export function createGuestOperations(db: Database): GuestOperations {
 		return row ?? null;
 	}
 
-	async function guestRows(eventId: string): Promise<GuestRow[]> {
-		return db.select().from(guest).where(eq(guest.eventId, eventId)).orderBy(asc(guest.listOrder));
+	async function guestRows(eventId: string): Promise<{ guest: GuestRow; rsvp: RsvpRow | null }[]> {
+		return db
+			.select()
+			.from(guest)
+			.leftJoin(rsvp, eq(rsvp.guestId, guest.id))
+			.where(eq(guest.eventId, eventId))
+			.orderBy(asc(guest.listOrder));
 	}
 
 	async function addGuests(
@@ -135,8 +186,8 @@ export function createGuestOperations(db: Database): GuestOperations {
 			.returning();
 		inserted.sort((a, b) => a.listOrder - b.listOrder);
 
-		const nameCounts = countNames(await guestRows(eventId));
-		const guests = inserted.map(row => toGuest(row, owned.defaultSeatLimit, nameCounts));
+		const nameCounts = countNames((await guestRows(eventId)).map(row => row.guest));
+		const guests = inserted.map(row => toGuest(row, null, owned.defaultSeatLimit, nameCounts));
 		const duplicateNames = new Map<string, string>();
 		for (const entry of guests) {
 			const key = nameKey(entry.name);
@@ -149,12 +200,11 @@ export function createGuestOperations(db: Database): GuestOperations {
 		const owned = await findOwnedEvent(hostId, eventId);
 		if (!owned) return null;
 		const rows = await guestRows(eventId);
-		const nameCounts = countNames(rows);
-		return {
-			eventId,
-			defaultSeatLimit: owned.defaultSeatLimit,
-			guests: rows.map(row => toGuest(row, owned.defaultSeatLimit, nameCounts))
-		};
+		const nameCounts = countNames(rows.map(row => row.guest));
+		const guests = rows.map(row =>
+			toGuest(row.guest, row.rsvp, owned.defaultSeatLimit, nameCounts)
+		);
+		return { eventId, defaultSeatLimit: owned.defaultSeatLimit, guests, totals: totalsOf(guests) };
 	}
 
 	// Guests whose event the host owns, as a subquery for guest-id operations.

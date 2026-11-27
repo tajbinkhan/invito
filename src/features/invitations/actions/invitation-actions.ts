@@ -1,6 +1,8 @@
 "use server";
 
 import { getCurrentHost } from "@/features/auth/utils/session";
+import { rsvpAnswerSchema } from "@/features/invitations/schemas/rsvp-schemas";
+import type { RsvpActionResult } from "@/features/invitations/types/rsvp";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
 // Guest-side Server Actions. Guests never sign in (ADR 0002): the invitation
@@ -15,4 +17,20 @@ export async function recordOpenedAction(code: unknown): Promise<void> {
 	if (typeof code !== "string") return;
 	const viewer = await getCurrentHost();
 	await invitations.recordOpened(code, viewer?.id ?? null);
+}
+
+/**
+ * Gives or changes the guest's RSVP. The invitation module checks the party
+ * size against the guest's seat limit and refuses once RSVPs are closed.
+ */
+export async function submitRsvpAction(code: unknown, answer: unknown): Promise<RsvpActionResult> {
+	const parsed = rsvpAnswerSchema.safeParse(answer);
+	if (typeof code !== "string" || !parsed.success) return { status: "invalid" };
+	return invitations.submitRsvp(code, parsed.data);
+}
+
+/** Cancels the guest's RSVP, so they have not answered. */
+export async function cancelRsvpAction(code: unknown): Promise<RsvpActionResult> {
+	if (typeof code !== "string") return { status: "invalid" };
+	return invitations.cancelRsvp(code);
 }

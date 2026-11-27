@@ -269,11 +269,12 @@ describe("invitations: guest list", () => {
 	});
 
 	describe("listGuests", () => {
-		it("should return an empty list when the event has no guests", async () => {
+		it("should return an empty list with zero totals when the event has no guests", async () => {
 			expect(await invitations.listGuests(host.id, eventId)).toEqual({
 				eventId,
 				defaultSeatLimit: 2,
-				guests: []
+				guests: [],
+				totals: { attending: { guests: 0, people: 0 }, notAttending: 0, noAnswer: 0 }
 			});
 		});
 

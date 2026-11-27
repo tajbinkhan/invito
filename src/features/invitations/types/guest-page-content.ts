@@ -1,6 +1,7 @@
 import type { CardContent } from "@/features/card-content/types/card-content";
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import type { DesignId } from "@/features/designs/schemas/design-id";
+import type { GuestRsvp } from "@/features/invitations/types/rsvp";
 
 export type GuestPageInviter = {
 	name: string;
@@ -25,6 +26,10 @@ export type GuestPageContent = {
 	startsAt: Date;
 	timeZone: string;
 	rsvpDeadline: Date | null;
+	/** The guest's answer on record, or null when they have not answered (always null in a preview). */
+	rsvp: GuestRsvp | null;
+	/** True once the RSVP deadline, or the start when there is no deadline, has passed. */
+	rsvpClosed: boolean;
 	/** The host's Google Maps link, or a Maps search for the venue and address. */
 	mapsUrl: string;
 	/** The card, which also carries the date, time, Bengali date and venue lines. */
