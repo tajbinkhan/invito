@@ -1,7 +1,7 @@
 import type { CoupleEventType, EventType } from "@/features/card-content/types/event-type";
 import type { Honorees } from "@/features/invitations/schemas/event-schemas";
 
-/** Which honorees an event has: a groom and a bride, an anniversary pair, one person, or none. */
+/** Which honorees an event has. A couple is a groom and a bride; the others are an anniversary pair, one person, or none. */
 export type HonoreeShape = "couple" | "anniversary" | "birthday" | "none";
 
 // The one place that groups event types by their honorees.

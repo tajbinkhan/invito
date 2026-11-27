@@ -10,8 +10,8 @@ import type { AuthEmail, SendAuthEmail } from "./auth-email";
 export const authEmailLogFile = "test-results/auth-emails.jsonl";
 
 // Writes each email to a local file instead of sending it, so E2E tests can
-// open the links in it without a real inbox. Never used in production: the
-// env schema and createEmailSender both refuse it there.
+// open the links in it without a real inbox. The env schema and
+// createEmailSender both refuse it in production.
 export function createLogEmailSender(logFile: string): SendAuthEmail {
 	return async ({ to, kind, url }) => {
 		await mkdir(dirname(logFile), { recursive: true });

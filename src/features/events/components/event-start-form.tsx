@@ -42,7 +42,7 @@ type EventStartFormProps = {
 	onStart: (values: EventStartValues) => void;
 };
 
-/** The create flow's first step: the event type and the event language. */
+/** The create flow's first step, which picks the event type and the event language. */
 export function EventStartForm({ onStart }: EventStartFormProps) {
 	const form = useForm({
 		resolver: zodResolver(eventStartSchema),

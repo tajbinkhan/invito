@@ -49,7 +49,7 @@ function rawLinesProblem(text: string): string | null {
 }
 
 /**
- * The paste form's schema: checks every pasted line. The form validates with
+ * The paste form's schema, which checks every pasted line. The form validates with
  * it; the Server Action uses pastedGuestsSchema, which runs the same checks
  * and turns the text into guests.
  */

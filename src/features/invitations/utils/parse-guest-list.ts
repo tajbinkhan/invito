@@ -54,8 +54,8 @@ function splitLine(text: string): { name: string; phone: string } {
 }
 
 /**
- * Reads a pasted guest list: one guest per line, with an optional phone
- * number at the end of the line. Blank lines are skipped; line numbers count
+ * Reads a pasted guest list with one guest per line and an optional phone
+ * number at the end of each line. Blank lines are skipped; line numbers count
  * every line so errors can point at the right one. A line with only a phone
  * number comes back with an empty name for the caller to reject.
  */

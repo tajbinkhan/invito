@@ -19,8 +19,8 @@ function calendarUid(code: string): string {
 }
 
 /**
- * The response for /i/{code}/calendar.ics: the calendar file, or a 404 with
- * no file for any code the guest page would call "no longer available".
+ * The response for /i/{code}/calendar.ics. It is the calendar file, or a 404
+ * with no file for any code the guest page would call "no longer available".
  */
 export async function buildCalendarResponse(
 	invitations: Pick<Invitations, "openInvitation">,

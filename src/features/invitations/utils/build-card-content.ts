@@ -50,7 +50,7 @@ function celebratesMarriage(honorees: Honorees): boolean {
 
 /**
  * Everything a design prints, from the event details. It also takes the
- * event form's unfinished values, for the live preview: lines that cannot be
+ * event form's unfinished values, for the live preview. Lines that cannot be
  * worked out yet (no date picked) come back empty.
  */
 export function buildCardContent(details: EventDetails): CardContent {

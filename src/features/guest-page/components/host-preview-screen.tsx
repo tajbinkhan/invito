@@ -22,7 +22,7 @@ export async function HostPreviewScreen({ eventId }: { eventId: string }) {
 			</main>
 		);
 	}
-	// No RSVP actions: the preview's form can be filled in but never sent.
+	// The preview gets no RSVP actions, so its form can be filled in but never sent.
 	return <GuestPageOpening page={page} mode="preview" />;
 }
 
