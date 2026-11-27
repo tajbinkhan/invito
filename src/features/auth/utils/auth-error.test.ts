@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+
+import { toAuthFormError } from "@/features/auth/utils/auth-error";
+
+describe("toAuthFormError", () => {
+	it.each([
+		["INVALID_EMAIL_OR_PASSWORD", "root", "That email and password don't match an account."],
+		[
+			"USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL",
+			"email",
+			"An account with this email already exists. Sign in instead."
+		],
+		["USER_ALREADY_EXISTS", "email", "An account with this email already exists. Sign in instead."],
+		["INVALID_EMAIL", "email", "Enter a valid email"],
+		["PASSWORD_TOO_SHORT", "password", "Use at least 8 characters"],
+		["PASSWORD_TOO_LONG", "password", "Use at most 128 characters"]
+	])("should map %s to the %s field", (code, field, message) => {
+		expect(toAuthFormError({ code })).toEqual({ field, message });
+	});
+
+	it.each([
+		["an unknown code", { code: "SOMETHING_NEW" }],
+		["no code", {}]
+	])("should give a general error when the response has %s", (_label, error) => {
+		expect(toAuthFormError(error)).toEqual({
+			field: "root",
+			message: "Something went wrong. Try again."
+		});
+	});
+
+	it("should ask the host to wait when the server is rate limiting", () => {
+		expect(toAuthFormError({ status: 429 })).toEqual({
+			field: "root",
+			message: "Too many attempts. Wait a minute and try again."
+		});
+	});
+});
