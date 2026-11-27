@@ -1,5 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// The E2E host account and the database cleanup read .env.local. The dev
+// server that Playwright starts loads it on its own.
+try {
+	process.loadEnvFile(".env.local");
+} catch {
+	// No .env.local (CI): use the environment as it is.
+}
+
 // Next.js reads PORT too, so one variable picks the port for both the server
 // and the tests. Never point this at production.
 const port = Number(process.env.PORT ?? 3102);
@@ -16,7 +24,15 @@ export default defineConfig({
 		baseURL,
 		trace: "on-first-retry"
 	},
-	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+	projects: [
+		// Signs the E2E host in once and saves the session to e2e/.auth/host.json.
+		{ name: "setup", testMatch: /fixtures\/auth\.setup\.ts/ },
+		{
+			name: "chromium",
+			use: { ...devices["Desktop Chrome"], storageState: "e2e/.auth/host.json" },
+			dependencies: ["setup"]
+		}
+	],
 	webServer: {
 		command: "pnpm dev",
 		url: baseURL,

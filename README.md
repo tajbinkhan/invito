@@ -7,7 +7,8 @@ are in `docs/adr/`.
 
 ```bash
 pnpm install
-cp .env.example .env.local
+cp .env.example .env.local   # then fill in the values
+pnpm db:migrate              # create the tables in DATABASE_URL
 pnpm dev
 ```
 
@@ -26,25 +27,49 @@ Invalid environment variables:
 Set them in .env.local. See .env.example for the full list.
 ```
 
-| File                    | Holds                                                       |
-| ----------------------- | ----------------------------------------------------------- |
-| `src/lib/env/server.ts` | Server-only variables. Never prefixed with `NEXT_PUBLIC_`.  |
-| `src/lib/env/client.ts` | Browser variables. Every key starts with `NEXT_PUBLIC_`.    |
-| `.env.example`          | Every variable, with a short comment. Copy to `.env.local`. |
-
-No variables are required yet.
+| File                           | Holds                                                       |
+| ------------------------------ | ----------------------------------------------------------- |
+| `src/lib/env/server-schema.ts` | Server-only variables. Never prefixed with `NEXT_PUBLIC_`.  |
+| `src/lib/env/server.ts`        | Parses `process.env` against the server schema.             |
+| `src/lib/env/client.ts`        | Browser variables. Every key starts with `NEXT_PUBLIC_`.    |
+| `.env.example`                 | Every variable, with a short comment. Copy to `.env.local`. |
 
 To add a variable:
 
-1. Add it to the schema in `server.ts` or `client.ts`. For a `NEXT_PUBLIC_` variable, also pass it
-   by name in the `parseEnv` call in `client.ts`, because Next.js inlines only values that code
-   names in full.
+1. Add it to the schema in `server-schema.ts` or `client.ts`. For a `NEXT_PUBLIC_` variable, also
+   pass it by name in the `parseEnv` call in `client.ts`, because Next.js inlines only values that
+   code names in full.
 2. Add it to `.env.example` with a comment.
 3. Add it to the table below.
 
-| Variable | Where | Required | Purpose |
-| -------- | ----- | -------- | ------- |
-| (none)   |       |          |         |
+| Variable               | Where  | Required | Purpose                                                                 |
+| ---------------------- | ------ | -------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`         | server | yes      | Postgres (Neon) connection string, `postgresql://...`                   |
+| `BETTER_AUTH_SECRET`   | server | yes      | Signs session cookies. At least 32 characters (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL`      | server | yes      | The app's own URL, for example `http://localhost:3000`                  |
+| `GOOGLE_CLIENT_ID`     | server | yes      | Google OAuth client id for "Sign in with Google"                        |
+| `GOOGLE_CLIENT_SECRET` | server | yes      | Google OAuth client secret                                              |
+
+Playwright also reads `E2E_HOST_EMAIL` and `E2E_HOST_PASSWORD` from `.env.local` for the shared
+E2E host account. The app does not use them.
+
+In the Google Cloud console, add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorised
+redirect URI for each URL the app runs on.
+
+## Database
+
+Drizzle ORM on Postgres (Neon). The schema is in `src/lib/db/schema/`, the generated SQL
+migrations are in `drizzle/` and are committed. `drizzle.config.ts` reads `DATABASE_URL` from
+`.env.local`.
+
+1. Change the schema in `src/lib/db/schema/`.
+2. Run `pnpm db:generate --name <short-name>` to write a new migration. Never edit a committed
+   migration.
+3. Run `pnpm db:migrate` to apply it to `DATABASE_URL`.
+
+Code that reads or writes data takes a `Database` (`src/lib/db/types.ts`) as an argument. The app
+passes `db` from `src/lib/db`; tests pass an in-memory database from `createTestDb()` in
+`test/db.ts`.
 
 ## Scripts
 
@@ -57,6 +82,9 @@ To add a variable:
 | `pnpm test:watch`        | Run Vitest in watch mode                                             |
 | `pnpm test <path>`       | Run one test file                                                    |
 | `pnpm test:e2e`          | Run Playwright E2E tests. Starts `pnpm dev` on `PORT` (default 3102) |
+| `pnpm db:generate`       | Write a SQL migration from schema changes (drizzle-kit)              |
+| `pnpm db:migrate`        | Apply pending migrations to `DATABASE_URL`                           |
+| `pnpm db:check`          | Check the migration history                                          |
 
 ## Tests
 
@@ -68,5 +96,10 @@ To add a variable:
   from user-event.
 - Network mocks: default handlers in `test/mocks/handlers.ts`. Override one in a single test with
   `server.use()` from `test/mocks/server.ts`. Unhandled requests fail the test.
+- Database tests use `createTestDb()` from `test/db.ts`: a fresh in-memory Postgres (PGlite) with
+  every migration applied. Start such a file with `// @vitest-environment node`.
 - Playwright E2E tests are `e2e/*.spec.ts`. Config: `playwright.config.ts`. Install the browser once
-  with `pnpm exec playwright install chromium`.
+  with `pnpm exec playwright install chromium`. They need `.env.local` with a real (non-production)
+  database, because they sign up and sign in through the app. A `setup` project signs the E2E host
+  in once and saves the session to `e2e/.auth/host.json` (ignored by git); tests run signed in
+  unless they call `test.use({ storageState: { cookies: [], origins: [] } })`.
