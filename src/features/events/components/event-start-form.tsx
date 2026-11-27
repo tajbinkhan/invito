@@ -1,23 +1,21 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 
+import { RadioCardField, type RadioCardOption } from "@/components/form/radio-card-field";
 import { Button } from "@/components/ui/button";
-import {
-	Field,
-	FieldContent,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-	FieldLegend,
-	FieldSet,
-	FieldTitle
-} from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 import type { EventLanguage } from "@/features/card-content/types/event-language";
-import { type EventType, eventTypeNames, eventTypes } from "@/features/card-content/types/event-type";
-import { type EventStartValues, eventStartSchema } from "@/features/events/schemas/event-start-schema";
+import {
+	type EventType,
+	eventTypeNames,
+	eventTypes
+} from "@/features/card-content/types/event-type";
+import {
+	type EventStartValues,
+	eventStartSchema
+} from "@/features/events/schemas/event-start-schema";
 
 const eventTypeHints: Record<EventType, string> = {
 	wedding: "Groom and bride, with their parents",
@@ -29,7 +27,13 @@ const eventTypeHints: Record<EventType, string> = {
 	other: "Any other occasion, with no honorees"
 };
 
-const languageOptions: { value: EventLanguage; title: string; hint: string }[] = [
+const eventTypeOptions: RadioCardOption<EventType>[] = eventTypes.map(eventType => ({
+	value: eventType,
+	title: eventTypeNames[eventType],
+	hint: eventTypeHints[eventType]
+}));
+
+const languageOptions: RadioCardOption<EventLanguage>[] = [
 	{ value: "bn", title: "Bengali", hint: "বাংলা, with Bengali digits and the Bengali date" },
 	{ value: "en", title: "English", hint: "Card and guest page in English" }
 ];
@@ -53,71 +57,21 @@ export function EventStartForm({ onStart }: EventStartFormProps) {
 			)}
 			className="flex flex-col gap-10"
 		>
-			<Controller
+			<RadioCardField
 				control={form.control}
 				name="eventType"
-				render={({ field, fieldState }) => (
-					<FieldSet data-invalid={fieldState.invalid}>
-						<FieldLegend>Event type</FieldLegend>
-						<FieldDescription>
-							It sets the starting wording on the card and which honorees to fill in.
-						</FieldDescription>
-						<RadioGroup
-							name={field.name}
-							value={field.value ?? null}
-							onValueChange={value => field.onChange(value)}
-							inputRef={field.ref}
-							aria-invalid={fieldState.invalid}
-							className="grid gap-3 sm:grid-cols-2"
-						>
-							{eventTypes.map(eventType => (
-								<FieldLabel key={eventType} htmlFor={`event-type-${eventType}`}>
-									<Field orientation="horizontal">
-										<FieldContent>
-											<FieldTitle>{eventTypeNames[eventType]}</FieldTitle>
-											<FieldDescription>{eventTypeHints[eventType]}</FieldDescription>
-										</FieldContent>
-										<RadioGroupItem value={eventType} id={`event-type-${eventType}`} />
-									</Field>
-								</FieldLabel>
-							))}
-						</RadioGroup>
-						{fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
-					</FieldSet>
-				)}
+				legend="Event type"
+				description="It sets the starting wording on the card and which honorees to fill in."
+				options={eventTypeOptions}
+				className="grid gap-3 sm:grid-cols-2"
 			/>
-			<Controller
+			<RadioCardField
 				control={form.control}
 				name="language"
-				render={({ field, fieldState }) => (
-					<FieldSet data-invalid={fieldState.invalid}>
-						<FieldLegend>Event language</FieldLegend>
-						<FieldDescription>
-							The language of the card and the guest page. Your own screens stay in English.
-						</FieldDescription>
-						<RadioGroup
-							name={field.name}
-							value={field.value ?? null}
-							onValueChange={value => field.onChange(value)}
-							inputRef={field.ref}
-							aria-invalid={fieldState.invalid}
-							className="grid gap-3 sm:grid-cols-2"
-						>
-							{languageOptions.map(option => (
-								<FieldLabel key={option.value} htmlFor={`event-language-${option.value}`}>
-									<Field orientation="horizontal">
-										<FieldContent>
-											<FieldTitle>{option.title}</FieldTitle>
-											<FieldDescription>{option.hint}</FieldDescription>
-										</FieldContent>
-										<RadioGroupItem value={option.value} id={`event-language-${option.value}`} />
-									</Field>
-								</FieldLabel>
-							))}
-						</RadioGroup>
-						{fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
-					</FieldSet>
-				)}
+				legend="Event language"
+				description="The language of the card and the guest page. Your own screens stay in English."
+				options={languageOptions}
+				className="grid gap-3 sm:grid-cols-2"
 			/>
 			<Button type="submit" size="lg" className="self-start">
 				Continue

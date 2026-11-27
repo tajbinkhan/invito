@@ -1,20 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useId } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-	FieldLegend,
-	FieldSet,
-	FieldTitle
-} from "@/components/ui/field";
+import { RadioCardField } from "@/components/form/radio-card-field";
+import { FieldError } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 import { PartySizeStepper } from "./party-size-stepper";
 import type { EventLanguage } from "@/features/card-content/types/event-language";
@@ -48,7 +39,6 @@ function defaultValues(initial: GuestRsvp | null, seatLimit: number): RsvpFormVa
 
 /** Coming or not, and when coming, how many people (up to the seat limit). */
 export function RsvpForm({ text, language, seatLimit, initial, canSend, onSubmit }: RsvpFormProps) {
-	const legendId = useId();
 	const seats = formatNumber(seatLimit, language);
 	const form = useForm<RsvpFormValues>({
 		resolver: zodResolver(
@@ -82,44 +72,23 @@ export function RsvpForm({ text, language, seatLimit, initial, canSend, onSubmit
 		}
 	}
 
-	const idPrefix = useId();
 	const rootError = form.formState.errors.root;
 
 	return (
 		<form noValidate onSubmit={form.handleSubmit(submit)} className="flex flex-col gap-6">
-			<Controller
+			<RadioCardField
 				control={form.control}
 				name="attending"
-				render={({ field, fieldState }) => (
-					<FieldSet data-invalid={fieldState.invalid}>
-						<FieldLegend id={legendId}>{text.question}</FieldLegend>
-						<FieldDescription className="gp-muted">
-							{text.seatLimit(seats, seatLimit)}
-						</FieldDescription>
-						<RadioGroup
-							name={field.name}
-							value={field.value === "" ? null : field.value}
-							onValueChange={value => field.onChange(value)}
-							inputRef={field.ref}
-							aria-labelledby={legendId}
-							aria-invalid={fieldState.invalid}
-						>
-							{(["yes", "no"] as const).map(choice => (
-								<FieldLabel key={choice} htmlFor={`${idPrefix}-${choice}`} className="gp-choice">
-									<Field orientation="horizontal">
-										<RadioGroupItem
-											value={choice}
-											id={`${idPrefix}-${choice}`}
-											className="gp-radio"
-										/>
-										<FieldTitle>{choice === "yes" ? text.yes : text.no}</FieldTitle>
-									</Field>
-								</FieldLabel>
-							))}
-						</RadioGroup>
-						{fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
-					</FieldSet>
-				)}
+				legend={text.question}
+				description={text.seatLimit(seats, seatLimit)}
+				descriptionClassName="gp-muted"
+				options={[
+					{ value: "yes", title: text.yes },
+					{ value: "no", title: text.no }
+				]}
+				radioPlacement="start"
+				cardClassName="gp-choice"
+				radioClassName="gp-radio"
 			/>
 
 			{attending === "yes" ? (
