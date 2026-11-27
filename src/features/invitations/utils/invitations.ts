@@ -11,14 +11,17 @@ import {
 	defaultDesignId,
 	designIdSchema
 } from "@/features/designs/schemas/design-id";
+import { type EventDetails, type Inviter } from "@/features/invitations/schemas/event-schemas";
+import { toHostEvent } from "@/features/invitations/utils/event-mapping";
 import {
-	type EventDetails,
-	type Inviter,
-	honoreesSchema
-} from "@/features/invitations/schemas/event-schemas";
-import { type GuestOperations, createGuestOperations } from "@/features/invitations/utils/guest-list";
+	type GuestOperations,
+	createGuestOperations
+} from "@/features/invitations/utils/guest-list";
 import {
-	instantToZonedDateTime,
+	type InvitationPageOperations,
+	createInvitationPageOperations
+} from "@/features/invitations/utils/invitation-page";
+import {
 	splitLocalDateTime,
 	zonedDateTimeToInstant
 } from "@/features/invitations/utils/zoned-time";
@@ -39,6 +42,8 @@ export type HostEvent = {
 	details: EventDetails;
 	createdAt: Date;
 	updatedAt: Date;
+	/** When the host first published the event; null while it is a draft. */
+	publishedAt: Date | null;
 };
 
 /** What the host's events list shows for each event. */
@@ -54,7 +59,7 @@ export type EventSummary = {
 	venueName: string;
 };
 
-export type Invitations = EventOperations & GuestOperations;
+export type Invitations = EventOperations & GuestOperations & InvitationPageOperations;
 
 type EventOperations = {
 	/** Saves a new draft event owned by the host, in the chosen design (the default one if none). */
@@ -67,10 +72,17 @@ type EventOperations = {
 	changeDesign(hostId: string, eventId: string, designId: DesignId): Promise<HostEvent | null>;
 	/** The host's own events, newest first. */
 	listEvents(hostId: string): Promise<EventSummary[]>;
+	/**
+	 * Publishes the event, so its invitation links start working. Publishing a
+	 * published event changes nothing. Null when the host does not own it.
+	 */
+	publishEvent(hostId: string, eventId: string): Promise<HostEvent | null>;
 };
 
-type EventRow = typeof event.$inferSelect;
-type InviterRow = typeof inviter.$inferSelect;
+export type InvitationsOptions = {
+	/** The clock. Tests pass a fixed one. */
+	now?: () => Date;
+};
 
 const eventIdSchema = z.uuid();
 
@@ -116,48 +128,16 @@ function toInviterRows(eventId: string, inviters: Inviter[]) {
 	}));
 }
 
-function toHostEvent(row: EventRow, inviterRows: InviterRow[]): HostEvent {
-	const start = instantToZonedDateTime(row.startsAt, row.timeZone);
-	const deadline = row.rsvpDeadline ? instantToZonedDateTime(row.rsvpDeadline, row.timeZone) : null;
+export function createInvitations(db: Database, options: InvitationsOptions = {}): Invitations {
+	const now = options.now ?? (() => new Date());
 	return {
-		id: row.id,
-		status: row.status,
-		designId: designIdSchema.catch(defaultDesignId).parse(row.designId),
-		createdAt: row.createdAt,
-		updatedAt: row.updatedAt,
-		details: {
-			eventType: row.type,
-			language: row.language,
-			title: row.title,
-			greeting: row.greeting,
-			honorees: honoreesSchema.parse(row.honorees),
-			date: start.date,
-			startTime: start.time,
-			timeZone: row.timeZone,
-			venueName: row.venueName,
-			address: row.address,
-			mapsUrl: row.mapsUrl ?? "",
-			inviters: [...inviterRows]
-				.sort((a, b) => a.position - b.position)
-				.map(entry => ({
-					name: entry.name,
-					relation: entry.relation ?? "",
-					phone: entry.phone ?? ""
-				})),
-			note: row.note ?? "",
-			bismillah: row.bismillah,
-			bengaliDate: row.bengaliDateOverride ?? "",
-			rsvpDeadline: deadline ? `${deadline.date}T${deadline.time}` : "",
-			defaultSeatLimit: row.defaultSeatLimit
-		}
+		...createEventOperations(db, now),
+		...createGuestOperations(db),
+		...createInvitationPageOperations(db, now)
 	};
 }
 
-export function createInvitations(db: Database): Invitations {
-	return { ...createEventOperations(db), ...createGuestOperations(db) };
-}
-
-function createEventOperations(db: Database): EventOperations {
+function createEventOperations(db: Database, now: () => Date): EventOperations {
 	async function getEvent(hostId: string, eventId: string): Promise<HostEvent | null> {
 		if (!eventIdSchema.safeParse(eventId).success) return null;
 		const row = await db.query.event.findFirst({
@@ -232,6 +212,15 @@ function createEventOperations(db: Database): EventOperations {
 				...row,
 				designId: designIdSchema.catch(defaultDesignId).parse(row.designId)
 			}));
+		},
+
+		async publishEvent(hostId, eventId) {
+			if (!eventIdSchema.safeParse(eventId).success) return null;
+			await db
+				.update(event)
+				.set({ status: "published", publishedAt: now() })
+				.where(and(eq(event.id, eventId), eq(event.hostId, hostId), eq(event.status, "draft")));
+			return getEvent(hostId, eventId);
 		}
 	};
 }

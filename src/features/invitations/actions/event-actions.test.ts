@@ -2,11 +2,13 @@
 import { type TestDb, createTestDb } from "../../../../test/db";
 import { buildEventDetails } from "../../../../test/factories/event-details.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
+import { refreshMock } from "../../../../test/mocks/next-cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	changeDesignAction,
-	createDraftEventAction
+	createDraftEventAction,
+	publishEventAction
 } from "@/features/invitations/actions/event-actions";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
 
@@ -108,6 +110,38 @@ describe("event actions", () => {
 				const result = await changeDesignAction(eventId, "navy-jali");
 
 				expect(result).toEqual({ ok: false, message: "This event could not be found." });
+			}
+		);
+	});
+
+	describe("publishEventAction", () => {
+		it("should publish the event and refresh the page when the signed-in host owns it", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+
+			const result = await publishEventAction(created.id);
+
+			expect(result).toEqual({ ok: true });
+			expect((await invitations.getEvent(host.id, created.id))?.status).toBe("published");
+			expect(refreshMock).toHaveBeenCalled();
+		});
+
+		it("should refuse and keep the draft when another host is signed in", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+			app.host = await createHost(testDb.db);
+
+			const result = await publishEventAction(created.id);
+
+			expect(result).toEqual({ ok: false, message: "This event could not be found." });
+			expect((await invitations.getEvent(host.id, created.id))?.status).toBe("draft");
+		});
+
+		it.each([[123], [undefined], ["not-a-uuid"]])(
+			"should report the event as missing when the event id is %j",
+			async eventId => {
+				expect(await publishEventAction(eventId)).toEqual({
+					ok: false,
+					message: "This event could not be found."
+				});
 			}
 		);
 	});

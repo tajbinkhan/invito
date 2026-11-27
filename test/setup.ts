@@ -3,12 +3,14 @@ import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
 import { installBrowserMocks } from "./mocks/browser";
+import { nextCacheMock } from "./mocks/next-cache";
 import { nextFontGoogleMock } from "./mocks/next-font";
 import { nextNavigationMock } from "./mocks/next-navigation";
 import { server } from "./mocks/server";
 
 vi.mock("next/navigation", () => nextNavigationMock);
 vi.mock("next/font/google", () => nextFontGoogleMock);
+vi.mock("next/cache", () => nextCacheMock);
 
 installBrowserMocks();
 

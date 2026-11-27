@@ -1,11 +1,13 @@
 "use server";
 
+import { refresh } from "next/cache";
 import type { z } from "zod";
 
 import { requireHost } from "@/features/auth/utils/session";
 import { designIdSchema } from "@/features/designs/schemas/design-id";
 import { eventDetailsSchema } from "@/features/invitations/schemas/event-schemas";
 import type { ChangeDesignResult } from "@/features/invitations/types/change-design-result";
+import type { PublishEventResult } from "@/features/invitations/types/publish-event-result";
 import type { SaveEventResult, SaveFailure } from "@/features/invitations/types/save-event-result";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
@@ -68,4 +70,14 @@ export async function changeDesignAction(
 	const changed = await invitations.changeDesign(host.id, eventId, design.data);
 	if (!changed) return { ok: false, message: eventNotFound };
 	return { ok: true, designId: changed.designId };
+}
+
+export async function publishEventAction(eventId: unknown): Promise<PublishEventResult> {
+	const host = await requireHost();
+	if (typeof eventId !== "string") return { ok: false, message: eventNotFound };
+
+	const published = await invitations.publishEvent(host.id, eventId);
+	if (!published) return { ok: false, message: eventNotFound };
+	refresh();
+	return { ok: true };
 }

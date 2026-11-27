@@ -1,0 +1,38 @@
+import type { CardContent } from "@/features/card-content/types/card-content";
+import type { EventLanguage } from "@/features/card-content/types/event-language";
+import type { DesignId } from "@/features/designs/schemas/design-id";
+
+export type GuestPageInviter = {
+	name: string;
+	relation: string;
+	/** Shown on the page, in the event language's digits. "" when there is no phone. */
+	phone: string;
+	/** A tel: link with plain digits, or "" when there is no phone. */
+	phoneHref: string;
+};
+
+/**
+ * Everything one guest's page shows. openInvitation builds it for a real
+ * guest; the host's preview builds it for a sample guest.
+ */
+export type GuestPageContent = {
+	language: EventLanguage;
+	designId: DesignId;
+	guestName: string;
+	/** How many people the guest may bring, themselves included. */
+	seatLimit: number;
+	/** The event's start as an instant. The countdown counts down to it. */
+	startsAt: Date;
+	timeZone: string;
+	rsvpDeadline: Date | null;
+	/** The host's Google Maps link, or a Maps search for the venue and address. */
+	mapsUrl: string;
+	/** The card, which also carries the date, time, Bengali date and venue lines. */
+	card: CardContent;
+	inviters: GuestPageInviter[];
+};
+
+export type OpenInvitationResult =
+	| { status: "available"; page: GuestPageContent }
+	/** Unknown code, removed guest, deleted event or draft event: the page says the same for all. */
+	| { status: "unavailable" };

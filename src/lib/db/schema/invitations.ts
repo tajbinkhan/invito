@@ -54,6 +54,8 @@ export const event = pgTable(
 		bismillah: boolean("bismillah").notNull(),
 		rsvpDeadline: timestamp("rsvp_deadline", { withTimezone: true }),
 		defaultSeatLimit: integer("default_seat_limit").notNull(),
+		// When the host first published the event. Null while it is a draft.
+		publishedAt: timestamp("published_at", { withTimezone: true }),
 		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()
