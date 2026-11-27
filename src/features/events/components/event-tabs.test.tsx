@@ -1,27 +1,61 @@
 import { renderWithProviders, screen } from "../../../../test/utils/render";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { EventTabs } from "@/features/events/components/event-tabs";
 
-describe("EventTabs", () => {
-	it("should show the event content first", () => {
-		renderWithProviders(
-			<EventTabs eventId="e1">
-				<p>Event form</p>
-			</EventTabs>
-		);
+function renderTabs() {
+	return renderWithProviders(
+		<EventTabs
+			eventId="e1"
+			details={<p>Details form</p>}
+			guests={<p>Guest list</p>}
+			share={<p>Share message</p>}
+		/>
+	);
+}
 
-		expect(screen.getByText("Event form")).toBeVisible();
+describe("EventTabs", () => {
+	it("should offer the Details, Guests, Share and Preview tabs in that order", () => {
+		renderTabs();
+
+		expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
+			"Details",
+			"Guests",
+			"Share",
+			"Preview"
+		]);
+	});
+
+	it("should show the details first", () => {
+		renderTabs();
+
+		expect(screen.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByText("Details form")).toBeVisible();
+		expect(screen.queryByText("Guest list")).not.toBeVisible();
+	});
+
+	it.each([
+		["Guests", "Guest list"],
+		["Share", "Share message"]
+	])("should show the %s tab's content when the host opens it", async (tab, content) => {
+		const { user } = renderTabs();
+
+		await user.click(screen.getByRole("tab", { name: tab }));
+
+		expect(screen.getByText(content)).toBeVisible();
+		expect(screen.queryByText("Details form")).not.toBeVisible();
+	});
+
+	it("should keep the details form mounted while another tab is open", async () => {
+		const { user } = renderTabs();
+
+		await user.click(screen.getByRole("tab", { name: "Guests" }));
+
+		expect(screen.getByText("Details form")).toBeInTheDocument();
 	});
 
 	it("should show the guest page preview frame when the host opens the Preview tab", async () => {
-		const user = userEvent.setup();
-		renderWithProviders(
-			<EventTabs eventId="e1">
-				<p>Event form</p>
-			</EventTabs>
-		);
+		const { user } = renderTabs();
 
 		await user.click(screen.getByRole("tab", { name: "Preview" }));
 

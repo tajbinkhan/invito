@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { CreateEventFlow } from "./create-event-flow";
@@ -82,22 +81,27 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 					{event.status === "draft" ? <PublishEvent eventId={event.id} /> : null}
 				</div>
 			</header>
-			<EventTabs eventId={event.id}>
-				<EditEventForm
-					eventId={event.id}
-					status={event.status}
-					designId={event.designId}
-					details={event.details}
-				/>
-				<Separator />
-				<Suspense fallback={<EventShareSkeleton />}>
-					<EventShare eventId={event.id} />
-				</Suspense>
-				<Separator />
-				<Suspense fallback={<EventGuestsSkeleton />}>
-					<EventGuests eventId={event.id} canShare={event.status === "published"} />
-				</Suspense>
-			</EventTabs>
+			<EventTabs
+				eventId={event.id}
+				details={
+					<EditEventForm
+						eventId={event.id}
+						status={event.status}
+						designId={event.designId}
+						details={event.details}
+					/>
+				}
+				guests={
+					<Suspense fallback={<EventGuestsSkeleton />}>
+						<EventGuests eventId={event.id} canShare={event.status === "published"} />
+					</Suspense>
+				}
+				share={
+					<Suspense fallback={<EventShareSkeleton />}>
+						<EventShare eventId={event.id} />
+					</Suspense>
+				}
+			/>
 		</div>
 	);
 }
