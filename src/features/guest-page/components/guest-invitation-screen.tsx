@@ -5,6 +5,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GuestPage } from "./guest-page";
 import { InvitationUnavailable } from "./invitation-unavailable";
 import { RecordOpened } from "./record-opened";
+import {
+	cancelRsvpAction,
+	submitRsvpAction
+} from "@/features/invitations/actions/invitation-actions";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
 /**
@@ -19,9 +23,16 @@ export async function GuestInvitationScreen({ code }: { code: string }) {
 	const result = await invitations.openInvitation(code);
 	if (result.status === "unavailable") return <InvitationUnavailable />;
 
+	// The RSVP actions are bound to this invitation's code, which the guest's
+	// link already carries; the server checks it on every call.
+	const rsvpActions = {
+		submit: submitRsvpAction.bind(null, code),
+		cancel: cancelRsvpAction.bind(null, code)
+	};
+
 	return (
 		<>
-			<GuestPage page={result.page} mode="guest" />
+			<GuestPage page={result.page} mode="guest" rsvpActions={rsvpActions} />
 			<RecordOpened code={code} />
 		</>
 	);

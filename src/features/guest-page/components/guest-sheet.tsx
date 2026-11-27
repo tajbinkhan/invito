@@ -7,12 +7,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { DetailsTab } from "./details-tab";
 import { EventCountdown } from "./event-countdown";
+import { RsvpTab } from "./rsvp-tab";
+import type { UseRsvp } from "@/features/guest-page/hooks/use-rsvp";
+import { rsvpChip } from "@/features/guest-page/utils/describe-rsvp";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
 type GuestSheetProps = {
 	page: GuestPageContent;
 	text: GuestPageText;
+	rsvp: UseRsvp;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
@@ -20,17 +24,21 @@ type GuestSheetProps = {
 type SheetTab = { value: string; label: string; content: ReactNode };
 
 /**
- * The panel at the bottom of the guest page. Closed, it shows the date and
- * the live countdown. Open, it holds the tabs.
+ * The panel at the bottom of the guest page. Closed, it shows the date, the
+ * live countdown and the RSVP button, or the guest's answer once they have
+ * given one. Open, it holds the Details and RSVP tabs.
  */
-export function GuestSheet({ page, text, open, onOpenChange }: GuestSheetProps) {
+export function GuestSheet({ page, text, rsvp, open, onOpenChange }: GuestSheetProps) {
 	const panelId = useId();
 	const [tab, setTab] = useState("details");
 
-	// #8: add { value: "rsvp", label, content: <RsvpTab/> } here, and put the
-	// RSVP button (or the guest's answer) in the peek row below.
 	const tabs: SheetTab[] = [
-		{ value: "details", label: text.details, content: <DetailsTab page={page} text={text} /> }
+		{ value: "details", label: text.details, content: <DetailsTab page={page} text={text} /> },
+		{
+			value: "rsvp",
+			label: text.rsvp.tab,
+			content: <RsvpTab page={page} text={text} rsvp={rsvp} />
+		}
 	];
 
 	function openTo(value: string) {
@@ -63,9 +71,21 @@ export function GuestSheet({ page, text, open, onOpenChange }: GuestSheetProps) 
 					<p className="gp-muted truncate text-sm">{page.card.dateLabel}</p>
 					<EventCountdown startsAt={page.startsAt} language={page.language} />
 				</div>
-				<Button size="lg" className="gp-button-accent shrink-0" onClick={() => openTo("details")}>
-					{text.details}
-				</Button>
+				{rsvp.rsvp ? (
+					<Button
+						size="lg"
+						variant="outline"
+						className="gp-button-outline shrink-0"
+						onClick={() => openTo("rsvp")}
+					>
+						<span className="sr-only">{text.rsvp.yourAnswer}: </span>
+						{rsvpChip(rsvp.rsvp, text.rsvp, page.language)}
+					</Button>
+				) : (
+					<Button size="lg" className="gp-button-accent shrink-0" onClick={() => openTo("rsvp")}>
+						{text.rsvp.open}
+					</Button>
+				)}
 			</div>
 
 			<div id={panelId} inert={!open} className="gp-sheet-panel flex min-h-0 flex-1 flex-col px-5">

@@ -1,8 +1,10 @@
 import { buildGuestPage } from "../../../../test/factories/guest-page.factory";
 import { renderWithProviders, screen, within } from "../../../../test/utils/render";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GuestPage } from "@/features/guest-page/components/guest-page";
+import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 
 describe("GuestPage", () => {
 	beforeEach(() => {
@@ -137,5 +139,244 @@ describe("GuestPage", () => {
 		);
 
 		expect(screen.getByText("Preview")).toBeVisible();
+	});
+});
+
+describe("GuestPage RSVP", () => {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T10:00:00Z") });
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	const english = { language: "en", title: "Walima" } as const;
+
+	/** RSVP actions that save whatever they are given, as the server would. */
+	function savingActions() {
+		return {
+			submit: vi.fn<RsvpActions["submit"]>(async answer => ({ status: "saved", rsvp: answer })),
+			cancel: vi.fn<RsvpActions["cancel"]>(async () => ({ status: "saved", rsvp: null }))
+		};
+	}
+
+	async function openRsvp(user: UserEvent) {
+		await user.click(screen.getByRole("button", { name: "RSVP" }));
+		return screen.getByRole("tabpanel", { name: "RSVP" });
+	}
+
+	it("should ask whether the guest is coming, with the deadline, when they have not answered", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({
+					details: { ...english, rsvpDeadline: "2026-12-10T21:00" },
+					seatLimit: 3
+				})}
+				mode="guest"
+				rsvpActions={savingActions()}
+			/>
+		);
+
+		const panel = await openRsvp(user);
+
+		expect(within(panel).getByRole("radiogroup", { name: "Will you come?" })).toBeVisible();
+		expect(within(panel).getByRole("radio", { name: "Yes, I'll come" })).not.toBeChecked();
+		expect(within(panel).getByRole("radio", { name: "Sorry, I can't come" })).not.toBeChecked();
+		expect(within(panel).queryByLabelText("How many people, you included?")).toBeNull();
+		expect(
+			within(panel).getByText("Please answer by Thursday, 10 December 2026, 9:00 PM.")
+		).toBeVisible();
+	});
+
+	it("should ask the guest to choose when they send without an answer", async () => {
+		const actions = savingActions();
+		const { user } = renderWithProviders(
+			<GuestPage page={buildGuestPage({ details: english })} mode="guest" rsvpActions={actions} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(await within(panel).findByText("Choose an answer.")).toBeVisible();
+		expect(actions.submit).not.toHaveBeenCalled();
+	});
+
+	it("should send not coming with a party size of 0 and confirm it", async () => {
+		const actions = savingActions();
+		const { user } = renderWithProviders(
+			<GuestPage page={buildGuestPage({ details: english })} mode="guest" rsvpActions={actions} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+		expect(within(panel).queryByLabelText("How many people, you included?")).toBeNull();
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(actions.submit).toHaveBeenCalledWith({ attending: false, partySize: 0 });
+		expect(await within(panel).findByText("Thank you! We have your answer.")).toBeVisible();
+		expect(within(panel).getByText("Not coming")).toBeVisible();
+	});
+
+	it("should let an attending guest step the party size from 1 up to their seat limit", async () => {
+		const actions = savingActions();
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: english, seatLimit: 3 })}
+				mode="guest"
+				rsvpActions={actions}
+			/>
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Yes, I'll come" }));
+		const partySize = within(panel).getByLabelText("How many people, you included?");
+		expect(partySize).toHaveTextContent("1");
+		expect(within(panel).getByRole("button", { name: "One fewer" })).toBeDisabled();
+		expect(within(panel).getByText("You can bring up to 3 people, you included.")).toBeVisible();
+
+		await user.click(within(panel).getByRole("button", { name: "One more" }));
+		await user.click(within(panel).getByRole("button", { name: "One more" }));
+
+		expect(partySize).toHaveTextContent("3");
+		expect(within(panel).getByRole("button", { name: "One more" })).toBeDisabled();
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+		expect(actions.submit).toHaveBeenCalledWith({ attending: true, partySize: 3 });
+		expect(await within(panel).findByText("Coming, 3 people")).toBeVisible();
+	});
+
+	it("should show the answer in Bengali digits in the closed panel after sending it", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage page={buildGuestPage()} mode="guest" rsvpActions={savingActions()} />
+		);
+		await user.click(screen.getByRole("button", { name: "উপস্থিতি জানান" }));
+		const panel = screen.getByRole("tabpanel", { name: "উপস্থিতি" });
+
+		await user.click(within(panel).getByRole("radio", { name: "হ্যাঁ, আসছি" }));
+		await user.click(within(panel).getByRole("button", { name: "একজন বেশি" }));
+		await user.click(within(panel).getByRole("button", { name: "উত্তর পাঠান" }));
+		await within(panel).findByText("ধন্যবাদ! আপনার উত্তর পেয়েছি।");
+		await user.click(screen.getAllByRole("button", { name: "বন্ধ করুন" })[0]);
+
+		expect(screen.getByRole("button", { name: /✓ ২ জন/ })).toBeVisible();
+	});
+
+	it("should show an earlier answer and let the guest change it", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({
+					details: english,
+					seatLimit: 3,
+					rsvp: { attending: true, partySize: 2 }
+				})}
+				mode="guest"
+				rsvpActions={savingActions()}
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: /✓ 2 people/ }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+		expect(within(panel).getByText("Coming, 2 people")).toBeVisible();
+
+		await user.click(within(panel).getByRole("button", { name: "Change answer" }));
+
+		expect(within(panel).getByRole("radio", { name: "Yes, I'll come" })).toBeChecked();
+		expect(within(panel).getByLabelText("How many people, you included?")).toHaveTextContent("2");
+	});
+
+	it("should cancel the answer and ask again", async () => {
+		const actions = savingActions();
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: english, rsvp: { attending: false, partySize: 0 } })}
+				mode="guest"
+				rsvpActions={actions}
+			/>
+		);
+		await user.click(screen.getByRole("button", { name: /✕ Not coming/ }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+
+		await user.click(within(panel).getByRole("button", { name: "Cancel answer" }));
+
+		expect(actions.cancel).toHaveBeenCalledOnce();
+		expect(await within(panel).findByText("Your answer was cancelled.")).toBeVisible();
+		expect(within(panel).getByRole("radio", { name: "Sorry, I can't come" })).not.toBeChecked();
+		expect(screen.getByRole("button", { name: "RSVP" })).toBeInTheDocument();
+	});
+
+	it("should say RSVPs are closed and keep showing the answer once they are", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({
+					details: english,
+					rsvp: { attending: true, partySize: 1 },
+					rsvpClosed: true
+				})}
+				mode="guest"
+				rsvpActions={savingActions()}
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: /✓ 1 person/ }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+
+		expect(within(panel).getByText("RSVPs are closed.")).toBeVisible();
+		expect(within(panel).getByText("Coming, 1 person")).toBeVisible();
+		expect(within(panel).queryByRole("radio")).toBeNull();
+		expect(within(panel).queryByRole("button", { name: "Change answer" })).toBeNull();
+		expect(within(panel).queryByRole("button", { name: "Cancel answer" })).toBeNull();
+	});
+
+	it("should lock the form when the server says RSVPs have closed", async () => {
+		const actions: RsvpActions = {
+			submit: vi.fn<RsvpActions["submit"]>(async () => ({ status: "closed" })),
+			cancel: vi.fn<RsvpActions["cancel"]>()
+		};
+		const { user } = renderWithProviders(
+			<GuestPage page={buildGuestPage({ details: english })} mode="guest" rsvpActions={actions} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(await within(panel).findByText("RSVPs are closed.")).toBeVisible();
+		expect(within(panel).queryByRole("radio")).toBeNull();
+	});
+
+	it("should show the new seat limit when the host lowered it before the guest sent", async () => {
+		const actions: RsvpActions = {
+			submit: vi.fn<RsvpActions["submit"]>(async () => ({ status: "party-size", seatLimit: 1 })),
+			cancel: vi.fn<RsvpActions["cancel"]>()
+		};
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: english, seatLimit: 3 })}
+				mode="guest"
+				rsvpActions={actions}
+			/>
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Yes, I'll come" }));
+		await user.click(within(panel).getByRole("button", { name: "One more" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(await within(panel).findByText("Choose from 1 to 1 people.")).toBeVisible();
+		expect(within(panel).getByText("You can bring up to 1 person, you included.")).toBeVisible();
+	});
+
+	it("should never send an RSVP from the host's preview", async () => {
+		const actions = savingActions();
+		const { user } = renderWithProviders(
+			<GuestPage page={buildGuestPage({ details: english })} mode="preview" rsvpActions={actions} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+
+		expect(within(panel).getByText("RSVPs are off in a preview.")).toBeVisible();
+		expect(within(panel).getByRole("button", { name: "Send answer" })).toBeDisabled();
+		expect(actions.submit).not.toHaveBeenCalled();
 	});
 });

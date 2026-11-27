@@ -30,6 +30,46 @@ export type GuestPageText = {
 	callInviter: (name: string) => string;
 	/** Shown on the host's preview of the page. */
 	preview: string;
+	rsvp: RsvpText;
+};
+
+/** The RSVP tab and the answer in the closed panel. */
+export type RsvpText = {
+	/** The tab's label. */
+	tab: string;
+	/** The closed panel's button before the guest has answered. */
+	open: string;
+	question: string;
+	yes: string;
+	no: string;
+	partySize: string;
+	fewer: string;
+	more: string;
+	/** "You can bring up to {n} people, you included." */
+	seatLimit: (seats: string, count: number) => string;
+	/** "Please answer by {date}." */
+	answerBy: (date: string) => string;
+	send: string;
+	chooseAnswer: string;
+	/** The party size is not from 1 to the seat limit. */
+	partySizeError: (seats: string) => string;
+	thanks: string;
+	/** Heading over the answer on record. */
+	yourAnswer: string;
+	/** "Coming, {n} people." */
+	coming: (people: string, count: number) => string;
+	notComing: string;
+	/** The answer in the closed panel: "✓ ২ জন". */
+	chipComing: (people: string, count: number) => string;
+	chipNotComing: string;
+	change: string;
+	cancel: string;
+	cancelled: string;
+	closed: string;
+	closedHelp: string;
+	previewOff: string;
+	unavailable: string;
+	failed: string;
 };
 
 const bengaliUnits: Record<CountdownUnit, string> = {
@@ -62,7 +102,36 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		directions: "দিকনির্দেশনা",
 		call: "কল করুন",
 		callInviter: name => `${name}-কে কল করুন`,
-		preview: "প্রিভিউ"
+		preview: "প্রিভিউ",
+		rsvp: {
+			tab: "উপস্থিতি",
+			open: "উপস্থিতি জানান",
+			question: "আপনি কি আসছেন?",
+			yes: "হ্যাঁ, আসছি",
+			no: "দুঃখিত, আসতে পারছি না",
+			partySize: "আপনিসহ কতজন আসছেন?",
+			fewer: "একজন কম",
+			more: "একজন বেশি",
+			seatLimit: seats => `আপনিসহ সর্বোচ্চ ${seats} জন আসতে পারবেন।`,
+			answerBy: date => `অনুগ্রহ করে ${date}-এর মধ্যে জানান।`,
+			send: "উত্তর পাঠান",
+			chooseAnswer: "একটি উত্তর বেছে নিন।",
+			partySizeError: seats => `১ থেকে ${seats} জনের মধ্যে বেছে নিন।`,
+			thanks: "ধন্যবাদ! আপনার উত্তর পেয়েছি।",
+			yourAnswer: "আপনার উত্তর",
+			coming: people => `আসছেন, ${people} জন`,
+			notComing: "আসছেন না",
+			chipComing: people => `✓ ${people} জন`,
+			chipNotComing: "✕ আসছেন না",
+			change: "উত্তর বদলান",
+			cancel: "উত্তর বাতিল করুন",
+			cancelled: "আপনার উত্তর বাতিল হয়েছে।",
+			closed: "উত্তর দেওয়ার সময় শেষ।",
+			closedHelp: "উত্তর বদলাতে যিনি আমন্ত্রণ জানিয়েছেন, তাঁর সঙ্গে যোগাযোগ করুন।",
+			previewOff: "প্রিভিউতে উত্তর পাঠানো যায় না।",
+			unavailable: "এই আমন্ত্রণটি আর পাওয়া যাচ্ছে না।",
+			failed: "উত্তর পাঠানো যায়নি। আবার চেষ্টা করুন।"
+		}
 	},
 	en: {
 		dear: "Dear",
@@ -79,7 +148,37 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		directions: "Directions",
 		call: "Call",
 		callInviter: name => `Call ${name}`,
-		preview: "Preview"
+		preview: "Preview",
+		rsvp: {
+			tab: "RSVP",
+			open: "RSVP",
+			question: "Will you come?",
+			yes: "Yes, I'll come",
+			no: "Sorry, I can't come",
+			partySize: "How many people, you included?",
+			fewer: "One fewer",
+			more: "One more",
+			seatLimit: (seats, count) =>
+				`You can bring up to ${seats} ${count === 1 ? "person" : "people"}, you included.`,
+			answerBy: date => `Please answer by ${date}.`,
+			send: "Send answer",
+			chooseAnswer: "Choose an answer.",
+			partySizeError: seats => `Choose from 1 to ${seats} people.`,
+			thanks: "Thank you! We have your answer.",
+			yourAnswer: "Your answer",
+			coming: (people, count) => `Coming, ${people} ${count === 1 ? "person" : "people"}`,
+			notComing: "Not coming",
+			chipComing: (people, count) => `✓ ${people} ${count === 1 ? "person" : "people"}`,
+			chipNotComing: "✕ Not coming",
+			change: "Change answer",
+			cancel: "Cancel answer",
+			cancelled: "Your answer was cancelled.",
+			closed: "RSVPs are closed.",
+			closedHelp: "To change your answer, contact the person who invited you.",
+			previewOff: "RSVPs are off in a preview.",
+			unavailable: "This invitation is no longer available.",
+			failed: "Your answer could not be sent. Please try again."
+		}
 	}
 };
 

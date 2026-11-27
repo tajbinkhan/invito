@@ -197,6 +197,29 @@
 	color: var(--gp-on-accent);
 }
 
+/* The RSVP answer choices: cards on the page surface, the accent when picked. */
+.gp-choice {
+	border-color: var(--gp-line);
+	background: var(--gp-surface);
+	color: var(--gp-ink);
+}
+
+.gp-choice:has([data-checked]) {
+	border-color: var(--gp-accent);
+}
+
+.gp-radio {
+	background: var(--gp-line);
+}
+
+.gp-radio[data-checked] {
+	background: var(--gp-accent);
+}
+
+.gp-radio [data-slot="radio-group-indicator"] span {
+	background: var(--gp-on-accent);
+}
+
 .gp-divide > * + * {
 	border-top: 1px solid var(--gp-line);
 }

@@ -11,6 +11,8 @@ import "./guest-page.css";
 import { GuestSheet } from "./guest-sheet";
 import { InvitationCard } from "@/features/designs/components/invitation-card";
 import { cardFontVariables } from "@/features/designs/utils/card-fonts";
+import { useRsvp } from "@/features/guest-page/hooks/use-rsvp";
+import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
@@ -20,6 +22,11 @@ export type GuestPageMode = "guest" | "preview";
 export type GuestPageProps = {
 	page: GuestPageContent;
 	mode: GuestPageMode;
+	/**
+	 * The RSVP Server Actions bound to the guest's code. Used only when mode is
+	 * "guest": a preview never sends an RSVP, whatever it is given.
+	 */
+	rsvpActions?: RsvpActions;
 };
 
 /**
@@ -28,9 +35,10 @@ export type GuestPageProps = {
  * guest route and the host's preview both render it; recording opened is the
  * route's job (RecordOpened), never this component's.
  */
-export function GuestPage({ page, mode }: GuestPageProps) {
+export function GuestPage({ page, mode, rsvpActions }: GuestPageProps) {
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const text = guestPageText[page.language];
+	const rsvp = useRsvp(page, mode === "guest" ? (rsvpActions ?? null) : null);
 
 	return (
 		<main
@@ -76,7 +84,13 @@ export function GuestPage({ page, mode }: GuestPageProps) {
 				/>
 			) : null}
 
-			<GuestSheet page={page} text={text} open={sheetOpen} onOpenChange={setSheetOpen} />
+			<GuestSheet
+				page={page}
+				text={text}
+				rsvp={rsvp}
+				open={sheetOpen}
+				onOpenChange={setSheetOpen}
+			/>
 		</main>
 	);
 }

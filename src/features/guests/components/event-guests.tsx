@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { GuestListEditor } from "./guest-list-editor";
+import { GuestTotals } from "./guest-totals";
 import { requireHost } from "@/features/auth/utils/session";
 import { toGuestRow } from "@/features/guests/utils/guest-row";
 import { invitations } from "@/features/invitations/utils/app-invitations";
@@ -24,6 +25,7 @@ export async function EventGuests({ eventId }: { eventId: string }) {
 					included, unless you give them their own seat limit.
 				</p>
 			</header>
+			{count > 0 ? <GuestTotals totals={list.totals} /> : null}
 			<GuestListEditor
 				eventId={list.eventId}
 				defaultSeatLimit={list.defaultSeatLimit}

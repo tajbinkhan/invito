@@ -23,7 +23,19 @@ type GuestTableProps = {
 	onRemove: (guestId: string) => Promise<GuestActionResult>;
 };
 
-/** The event's guests with their phone number, seat limit and whether they opened the invitation, and edit and remove buttons. */
+/** A guest's RSVP and party size, flagged when the party is over their current seat limit. */
+function GuestRsvpCell({ guest }: { guest: GuestRow }) {
+	if (!guest.rsvp) return <span className="text-muted-foreground">No answer</span>;
+	if (!guest.rsvp.attending) return <Badge variant="outline">Not coming</Badge>;
+	return (
+		<div className="flex flex-wrap items-center gap-2">
+			<Badge variant="secondary">Coming, {guest.rsvp.partySize}</Badge>
+			{guest.overLimit ? <Badge variant="destructive">Over seat limit</Badge> : null}
+		</div>
+	);
+}
+
+/** The event's guests with their phone number, seat limit, whether they opened the invitation and their RSVP, and edit and remove buttons. */
 export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove }: GuestTableProps) {
 	return (
 		<Table>
@@ -33,6 +45,7 @@ export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove }: Guest
 					<TableHead>Phone</TableHead>
 					<TableHead>Seats</TableHead>
 					<TableHead>Opened</TableHead>
+					<TableHead>RSVP</TableHead>
 					<TableHead>
 						<span className="sr-only">Actions</span>
 					</TableHead>
@@ -60,6 +73,9 @@ export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove }: Guest
 							) : (
 								<span className="text-muted-foreground">Not yet</span>
 							)}
+						</TableCell>
+						<TableCell className="whitespace-normal">
+							<GuestRsvpCell guest={guest} />
 						</TableCell>
 						<TableCell>
 							<div className="flex justify-end gap-2">

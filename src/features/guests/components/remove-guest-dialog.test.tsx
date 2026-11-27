@@ -1,19 +1,11 @@
+import { buildGuestRow } from "../../../../test/factories/guest-row.factory";
 import { renderWithProviders, screen } from "../../../../test/utils/render";
 import { describe, expect, it, vi } from "vitest";
 
 import { RemoveGuestDialog } from "@/features/guests/components/remove-guest-dialog";
-import type { GuestRow } from "@/features/guests/utils/guest-row";
 import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
 
-const guest: GuestRow = {
-	id: "8d3c1c1e-6a3b-4d4e-9a52-2f0e7f1d9b10",
-	name: "Rahim Uddin",
-	phone: "",
-	seatLimit: 2,
-	seatLimitOverride: null,
-	hasDuplicateName: false,
-	opened: false
-};
+const guest = buildGuestRow({ id: "8d3c1c1e-6a3b-4d4e-9a52-2f0e7f1d9b10", name: "Rahim Uddin" });
 
 function renderDialog(result: GuestActionResult = { ok: true }) {
 	const onRemove = vi.fn<(guestId: string) => Promise<GuestActionResult>>();
