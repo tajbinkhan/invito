@@ -25,7 +25,9 @@ export function ResendVerificationForm() {
 	async function onSubmit(values: EmailOnlyValues) {
 		setSentTo(null);
 		const { error } = await authClient.sendVerificationEmail({ email: values.email });
-		if (error) {
+		// Only rate limiting is shown. Any other error would tell a visitor
+		// whether this email has an account, so it gets the same status as success.
+		if (error?.status === 429) {
 			const { message } = toAuthFormError(error);
 			form.setError("root", { message });
 			return;
@@ -49,7 +51,7 @@ export function ResendVerificationForm() {
 				{rootError ? <FieldError errors={[rootError]} /> : null}
 				{sentTo ? (
 					<FieldDescription role="status">
-						If {sentTo} needs verifying, a new link is on its way.
+						If {sentTo} needs verifying, we&apos;ve sent a link.
 					</FieldDescription>
 				) : null}
 				<LoadingButton type="submit" variant="outline" loading={form.formState.isSubmitting}>
