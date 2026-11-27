@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CreateEventFlow } from "./create-event-flow";
 import { EditEventForm } from "./edit-event-form";
 import { DeleteEvent } from "./delete-event";
+import { EventTabs } from "./event-tabs";
 import { PublishEvent } from "./publish-event";
 import { requireHost } from "@/features/auth/utils/session";
 import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
@@ -80,16 +81,18 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 					{event.status === "draft" ? <PublishEvent eventId={event.id} /> : null}
 				</div>
 			</header>
-			<EditEventForm
-				eventId={event.id}
-				status={event.status}
-				designId={event.designId}
-				details={event.details}
-			/>
-			<Separator />
-			<Suspense fallback={<EventGuestsSkeleton />}>
-				<EventGuests eventId={event.id} />
-			</Suspense>
+			<EventTabs eventId={event.id}>
+				<EditEventForm
+					eventId={event.id}
+					status={event.status}
+					designId={event.designId}
+					details={event.details}
+				/>
+				<Separator />
+				<Suspense fallback={<EventGuestsSkeleton />}>
+					<EventGuests eventId={event.id} />
+				</Suspense>
+			</EventTabs>
 		</div>
 	);
 }

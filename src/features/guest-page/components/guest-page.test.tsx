@@ -3,6 +3,11 @@ import { renderWithProviders, screen, within } from "../../../../test/utils/rend
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GuestPage } from "@/features/guest-page/components/guest-page";
+import { recordOpenedAction } from "@/features/invitations/actions/invitation-actions";
+
+vi.mock("@/features/invitations/actions/invitation-actions", () => ({
+	recordOpenedAction: vi.fn(async () => undefined)
+}));
 
 describe("GuestPage", () => {
 	beforeEach(() => {
@@ -156,5 +161,11 @@ describe("GuestPage", () => {
 		);
 
 		expect(screen.getByText("Preview")).toBeVisible();
+	});
+
+	it("should record no opened from the host's preview", () => {
+		renderWithProviders(<GuestPage page={buildGuestPage()} mode="preview" />);
+
+		expect(recordOpenedAction).not.toHaveBeenCalled();
 	});
 });
