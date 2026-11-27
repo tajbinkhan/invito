@@ -1,0 +1,77 @@
+import { describe, expect, it } from "vitest";
+
+import { buildShareMessage, defaultShareTemplate } from "@/features/sharing/utils/share-message";
+
+const link = "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv";
+
+describe("buildShareMessage", () => {
+	it("should fill the English default with the guest, the event and the link", () => {
+		const message = buildShareMessage({
+			template: defaultShareTemplate("en"),
+			guestName: "Rahim Uddin",
+			eventTitle: "Walima Invitation",
+			link
+		});
+
+		expect(message).toBe(
+			`Dear Rahim Uddin,\n\nWalima Invitation\n\nPlease open your personal invitation here:\n${link}`
+		);
+	});
+
+	it("should fill the Bengali default with the guest, the event and the link", () => {
+		const message = buildShareMessage({
+			template: defaultShareTemplate("bn"),
+			guestName: "রহিম উদ্দিন",
+			eventTitle: "ওয়ালিমার দাওয়াত",
+			link
+		});
+
+		expect(message).toBe(
+			`প্রিয় রহিম উদ্দিন,\n\nওয়ালিমার দাওয়াত\n\nআপনার ব্যক্তিগত আমন্ত্রণপত্রটি এখানে দেখুন:\n${link}`
+		);
+	});
+
+	it("should fill every copy of a placeholder in the host's own message", () => {
+		const message = buildShareMessage({
+			template: "{guest}! {event} for {guest}: {link}",
+			guestName: "Selina",
+			eventTitle: "Birthday Celebration",
+			link
+		});
+
+		expect(message).toBe(`Selina! Birthday Celebration for Selina: ${link}`);
+	});
+
+	it("should keep placeholder text that is part of a name as it is", () => {
+		const message = buildShareMessage({
+			template: "Hi {guest}, see {link}",
+			guestName: "Karim {link} $& Mia",
+			eventTitle: "Engagement",
+			link
+		});
+
+		expect(message).toBe(`Hi Karim {link} $& Mia, see ${link}`);
+	});
+
+	it("should add the link on its own line when the message has no {link}", () => {
+		const message = buildShareMessage({
+			template: "Dear {guest}, come to {event}.",
+			guestName: "Selina",
+			eventTitle: "Holud",
+			link
+		});
+
+		expect(message).toBe(`Dear Selina, come to Holud.\n${link}`);
+	});
+
+	it("should leave unknown braces alone", () => {
+		const message = buildShareMessage({
+			template: "{name} {Guest} {link}",
+			guestName: "Selina",
+			eventTitle: "Holud",
+			link
+		});
+
+		expect(message).toBe(`{name} {Guest} ${link}`);
+	});
+});

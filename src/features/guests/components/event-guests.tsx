@@ -5,12 +5,22 @@ import { GuestTotals } from "./guest-totals";
 import { requireHost } from "@/features/auth/utils/session";
 import { toGuestRow } from "@/features/guests/utils/guest-row";
 import { invitations } from "@/features/invitations/utils/app-invitations";
+import { appUrl } from "@/features/sharing/utils/app-url";
+
+type EventGuestsProps = {
+	eventId: string;
+	/** True once the event is published, so its invitation links work. */
+	canShare: boolean;
+};
 
 /** The Guests area of the event page. Reads the session and the database. */
-export async function EventGuests({ eventId }: { eventId: string }) {
+export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 	const host = await requireHost();
-	const list = await invitations.listGuests(host.id, eventId);
-	if (!list) return null;
+	const [list, shareSettings] = await Promise.all([
+		invitations.listGuests(host.id, eventId),
+		invitations.getShareSettings(host.id, eventId)
+	]);
+	if (!list || !shareSettings) return null;
 
 	const count = list.guests.length;
 	return (
@@ -24,12 +34,22 @@ export async function EventGuests({ eventId }: { eventId: string }) {
 					{list.defaultSeatLimit} {list.defaultSeatLimit === 1 ? "person" : "people"}, themselves
 					included, unless you give them their own seat limit.
 				</p>
+				{canShare ? null : (
+					<p className="text-muted-foreground text-sm">
+						Publish the event to send invitations. Its links don&apos;t work while it is a draft.
+					</p>
+				)}
 			</header>
 			{count > 0 ? <GuestTotals totals={list.totals} /> : null}
 			<GuestListEditor
 				eventId={list.eventId}
 				defaultSeatLimit={list.defaultSeatLimit}
-				guests={list.guests.map(toGuestRow)}
+				guests={list.guests.map(entry => toGuestRow(entry, appUrl))}
+				share={{
+					eventTitle: shareSettings.eventTitle,
+					template: shareSettings.template,
+					canShare
+				}}
 			/>
 		</section>
 	);

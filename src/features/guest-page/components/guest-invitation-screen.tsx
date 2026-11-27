@@ -1,15 +1,13 @@
-import { io } from "next/cache";
-
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { GuestPageOpening } from "./guest-page-opening";
 import { InvitationUnavailable } from "./invitation-unavailable";
 import { RecordOpened } from "./record-opened";
+import { loadInvitation } from "@/features/guest-page/utils/load-invitation";
 import {
 	cancelRsvpAction,
 	submitRsvpAction
 } from "@/features/invitations/actions/invitation-actions";
-import { invitations } from "@/features/invitations/utils/app-invitations";
 
 /**
  * The guest route's screen. It reads the invitation from the database on
@@ -17,10 +15,7 @@ import { invitations } from "@/features/invitations/utils/app-invitations";
  * Render it inside <Suspense>.
  */
 export async function GuestInvitationScreen({ code }: { code: string }) {
-	// Request time only: the database driver must not run while Next.js
-	// prerenders the route's shell (Cache Components).
-	await io();
-	const result = await invitations.openInvitation(code);
+	const result = await loadInvitation(code);
 	if (result.status === "unavailable") return <InvitationUnavailable />;
 
 	// The RSVP actions are bound to this invitation's code, which the guest's

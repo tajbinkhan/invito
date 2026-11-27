@@ -23,6 +23,10 @@ import {
 } from "@/features/invitations/utils/invitation-page";
 import { type RsvpOperations, createRsvpOperations } from "@/features/invitations/utils/rsvp";
 import {
+	type SharingOperations,
+	createSharingOperations
+} from "@/features/invitations/utils/sharing";
+import {
 	splitLocalDateTime,
 	zonedDateTimeToInstant
 } from "@/features/invitations/utils/zoned-time";
@@ -63,7 +67,8 @@ export type EventSummary = {
 export type Invitations = EventOperations &
 	GuestOperations &
 	InvitationPageOperations &
-	RsvpOperations;
+	RsvpOperations &
+	SharingOperations;
 
 type EventOperations = {
 	/** Saves a new draft event owned by the host, in the chosen design (the default one if none). */
@@ -144,7 +149,8 @@ export function createInvitations(db: Database, options: InvitationsOptions = {}
 		...createEventOperations(db, now),
 		...createGuestOperations(db),
 		...createInvitationPageOperations(db, now),
-		...createRsvpOperations(db, now)
+		...createRsvpOperations(db, now),
+		...createSharingOperations(db, now)
 	};
 }
 
