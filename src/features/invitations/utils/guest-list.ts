@@ -46,6 +46,26 @@ export type GuestListTotals = {
 	noAnswer: number;
 };
 
+/** One guest as a row of the exported guest list. */
+export type GuestExportRow = {
+	name: string;
+	/** "" when the guest has no phone number. */
+	phone: string;
+	sent: boolean;
+	opened: boolean;
+	rsvp: "Coming" | "Not coming" | "No answer";
+	/** People coming (0 when not coming); null until the guest answers. */
+	partySize: number | null;
+	/** The seat limit that applies to the guest. */
+	seatLimit: number;
+};
+
+export type GuestExport = {
+	eventTitle: string;
+	/** In the order the host added the guests. */
+	rows: GuestExportRow[];
+};
+
 export type GuestList = {
 	eventId: string;
 	defaultSeatLimit: number;
@@ -75,6 +95,8 @@ export type GuestOperations = {
 	removeGuest(hostId: string, guestId: string): Promise<boolean>;
 	/** The event's guest list. Null when the host does not own the event. */
 	listGuests(hostId: string, eventId: string): Promise<GuestList | null>;
+	/** The event's guests as rows for a CSV file. Null when the host does not own the event. */
+	exportGuests(hostId: string, eventId: string): Promise<GuestExport | null>;
 };
 
 type GuestRow = typeof guest.$inferSelect;
@@ -126,6 +148,18 @@ function toGuest(
 	};
 }
 
+function toExportRow(entry: Guest): GuestExportRow {
+	return {
+		name: entry.name,
+		phone: entry.phone,
+		sent: entry.sentAt !== null,
+		opened: entry.openedAt !== null,
+		rsvp: !entry.rsvp ? "No answer" : entry.rsvp.attending ? "Coming" : "Not coming",
+		partySize: entry.rsvp ? entry.rsvp.partySize : null,
+		seatLimit: entry.seatLimit
+	};
+}
+
 function totalsOf(guests: Guest[]): GuestListTotals {
 	const totals: GuestListTotals = {
 		attending: { guests: 0, people: 0 },
@@ -149,7 +183,7 @@ export function createGuestOperations(db: Database): GuestOperations {
 	async function findOwnedEvent(hostId: string, eventId: string) {
 		if (!idSchema.safeParse(eventId).success) return null;
 		const [row] = await db
-			.select({ id: event.id, defaultSeatLimit: event.defaultSeatLimit })
+			.select({ id: event.id, title: event.title, defaultSeatLimit: event.defaultSeatLimit })
 			.from(event)
 			.where(and(eq(event.id, eventId), eq(event.hostId, hostId)));
 		return row ?? null;
@@ -196,7 +230,7 @@ export function createGuestOperations(db: Database): GuestOperations {
 		return { guests, duplicateNames: [...duplicateNames.values()] };
 	}
 
-	async function listGuests(hostId: string, eventId: string): Promise<GuestList | null> {
+	async function loadGuestList(hostId: string, eventId: string) {
 		const owned = await findOwnedEvent(hostId, eventId);
 		if (!owned) return null;
 		const rows = await guestRows(eventId);
@@ -204,7 +238,17 @@ export function createGuestOperations(db: Database): GuestOperations {
 		const guests = rows.map(row =>
 			toGuest(row.guest, row.rsvp, owned.defaultSeatLimit, nameCounts)
 		);
-		return { eventId, defaultSeatLimit: owned.defaultSeatLimit, guests, totals: totalsOf(guests) };
+		const list: GuestList = {
+			eventId,
+			defaultSeatLimit: owned.defaultSeatLimit,
+			guests,
+			totals: totalsOf(guests)
+		};
+		return { list, eventTitle: owned.title };
+	}
+
+	async function listGuests(hostId: string, eventId: string): Promise<GuestList | null> {
+		return (await loadGuestList(hostId, eventId))?.list ?? null;
 	}
 
 	// Guests whose event the host owns, as a subquery for guest-id operations.
@@ -213,6 +257,12 @@ export function createGuestOperations(db: Database): GuestOperations {
 
 	return {
 		addGuests,
+
+		async exportGuests(hostId, eventId) {
+			const loaded = await loadGuestList(hostId, eventId);
+			if (!loaded) return null;
+			return { eventTitle: loaded.eventTitle, rows: loaded.list.guests.map(toExportRow) };
+		},
 
 		async addGuest(hostId, eventId, newGuest) {
 			return addGuests(hostId, eventId, [newGuest]);

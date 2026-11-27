@@ -286,6 +286,79 @@ describe("invitations: guest list", () => {
 		);
 	});
 
+	describe("exportGuests", () => {
+		beforeEach(() => {
+			invitations = createInvitations(testDb.db, { now: () => new Date("2026-12-01T10:00:00Z") });
+		});
+
+		it("should return the event title and no rows when the event has no guests", async () => {
+			expect(await invitations.exportGuests(host.id, eventId)).toEqual({
+				eventTitle: buildEventDetails().title,
+				rows: []
+			});
+		});
+
+		it("should return one row per guest in the order added, with sent, opened, RSVP and seat limit", async () => {
+			const added = await invitations.addGuests(host.id, eventId, [
+				buildNewGuest({ name: "Coming Guest", phone: "01711-223344" }),
+				buildNewGuest({ name: "Declined Guest" }),
+				buildNewGuest({ name: "Silent Guest" })
+			]);
+			if (!added) throw new Error("The host should own the event");
+			const [coming, declined] = added.guests;
+			await invitations.updateGuest(host.id, coming.id, {
+				name: coming.name,
+				phone: coming.phone,
+				seatLimit: 4
+			});
+			await invitations.publishEvent(host.id, eventId);
+			await invitations.markSent(host.id, coming.id);
+			await invitations.recordOpened(coming.code, null);
+			await invitations.recordOpened(declined.code, null);
+			await invitations.submitRsvp(coming.code, { attending: true, partySize: 3 });
+			await invitations.submitRsvp(declined.code, { attending: false, partySize: 0 });
+
+			const result = await invitations.exportGuests(host.id, eventId);
+
+			expect(result?.rows).toEqual([
+				{
+					name: "Coming Guest",
+					phone: "01711-223344",
+					sent: true,
+					opened: true,
+					rsvp: "Coming",
+					partySize: 3,
+					seatLimit: 4
+				},
+				{
+					name: "Declined Guest",
+					phone: "",
+					sent: false,
+					opened: true,
+					rsvp: "Not coming",
+					partySize: 0,
+					seatLimit: 2
+				},
+				{
+					name: "Silent Guest",
+					phone: "",
+					sent: false,
+					opened: false,
+					rsvp: "No answer",
+					partySize: null,
+					seatLimit: 2
+				}
+			]);
+		});
+
+		it.each([missingId, "not-a-uuid", ""])(
+			"should return null when the event id is %j",
+			async id => {
+				expect(await invitations.exportGuests(host.id, id)).toBeNull();
+			}
+		);
+	});
+
 	describe("host ownership", () => {
 		let otherHost: TestHost;
 		let guestId: string;
@@ -293,6 +366,10 @@ describe("invitations: guest list", () => {
 		beforeEach(async () => {
 			otherHost = await createHost(testDb.db);
 			guestId = (await addOne()).id;
+		});
+
+		it("should refuse to export another host's guest list", async () => {
+			expect(await invitations.exportGuests(otherHost.id, eventId)).toBeNull();
 		});
 
 		it("should refuse to add guests to another host's event", async () => {

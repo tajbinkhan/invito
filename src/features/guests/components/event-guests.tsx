@@ -1,3 +1,7 @@
+import { Download01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { GuestListEditor } from "./guest-list-editor";
@@ -26,9 +30,21 @@ export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 	return (
 		<section aria-labelledby="guests-heading" className="flex flex-col gap-6">
 			<header className="flex flex-col gap-1">
-				<h2 id="guests-heading" className="font-heading text-xl font-semibold">
-					Guests
-				</h2>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<h2 id="guests-heading" className="font-heading text-xl font-semibold">
+						Guests
+					</h2>
+					{count > 0 ? (
+						<Button
+							variant="outline"
+							size="sm"
+							render={<a href={`/events/${list.eventId}/guests.csv`} download />}
+						>
+							<HugeiconsIcon icon={Download01Icon} strokeWidth={2} data-icon="inline-start" />
+							Download CSV
+						</Button>
+					) : null}
+				</div>
 				<p className="text-muted-foreground text-sm">
 					{count === 1 ? "1 guest" : `${count} guests`}. Each guest can bring up to{" "}
 					{list.defaultSeatLimit} {list.defaultSeatLimit === 1 ? "person" : "people"}, themselves
