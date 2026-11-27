@@ -205,9 +205,76 @@
 	background: var(--gp-surface);
 }
 
+/*
+ * The page coming in after the envelope (GuestPageIntro). The panel's dock
+ * holds the panel just below the screen until the card has landed, then
+ * slides it up. Only transform and opacity change.
+ */
+.gp-sheet-dock {
+	position: absolute;
+	inset: 0;
+	z-index: 30;
+	pointer-events: none;
+	transition: transform 420ms var(--gp-ease-out);
+}
+
+.gp-sheet-dock > * {
+	pointer-events: auto;
+}
+
+.gp-root[data-intro="waiting"] .gp-sheet-dock,
+.gp-root[data-intro="landing"] .gp-sheet-dock {
+	/* The peek row plus the panel's shadow, so the whole slide is on screen. */
+	transform: translateY(calc(var(--gp-peek) + 3.5rem));
+}
+
+.gp-greeting {
+	transition: opacity 400ms var(--gp-ease-out) 150ms;
+}
+
+.gp-root[data-intro="waiting"] .gp-greeting {
+	opacity: 0;
+}
+
+/* visibility, never display: the slot must keep its size to be measured. */
+.gp-root[data-intro="waiting"] .gp-card-slot {
+	visibility: hidden;
+}
+
+.gp-root[data-intro="waiting"] .gp-card-stage,
+.gp-root[data-intro="landing"] .gp-card-stage {
+	pointer-events: none;
+}
+
+.gp-root[data-intro-instant] .gp-greeting,
+.gp-root[data-intro-instant] .gp-sheet-dock {
+	transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.gp-root * {
 		transition-duration: 0ms !important;
 		transition-delay: 0ms !important;
+	}
+
+	/*
+	 * Before the page hydrates, the server's HTML still holds the sealed
+	 * envelope (the server cannot see this setting). Show the landed page
+	 * from the first paint; the browser then drops the envelope.
+	 */
+	.gp-root[data-intro] .gp-envelope {
+		display: none;
+	}
+
+	.gp-root[data-intro] .gp-greeting {
+		opacity: 1;
+	}
+
+	.gp-root[data-intro] .gp-card-slot {
+		visibility: visible;
+	}
+
+	.gp-root[data-intro] .gp-sheet-dock {
+		transform: none;
 	}
 }

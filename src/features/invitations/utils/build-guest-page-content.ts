@@ -9,6 +9,8 @@ import {
 } from "@/features/invitations/utils/zoned-time";
 
 export type GuestPageInput = {
+	/** The guest's invitation code. Leave out for a preview, which has no calendar file. */
+	code?: string;
 	designId: DesignId;
 	details: EventDetails;
 	guest: { name: string; seatLimit: number };
@@ -36,6 +38,7 @@ function instantOrThrow(date: string, time: string, timeZone: string): Date {
 
 /** The guest page for one guest of an event, from the event's saved details. */
 export function buildGuestPageContent({
+	code,
 	designId,
 	details,
 	guest
@@ -49,6 +52,7 @@ export function buildGuestPageContent({
 		startsAt: instantOrThrow(details.date, details.startTime, details.timeZone),
 		timeZone: details.timeZone,
 		rsvpDeadline: deadline ? instantOrThrow(deadline.date, deadline.time, details.timeZone) : null,
+		calendarUrl: code ? `/i/${code}/calendar.ics` : null,
 		mapsUrl: details.mapsUrl.trim() || mapsSearchUrl(details.venueName, details.address),
 		card: buildCardContent(details),
 		inviters: details.inviters

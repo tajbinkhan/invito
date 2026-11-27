@@ -27,6 +27,8 @@ export type GuestPageContent = {
 	rsvpDeadline: Date | null;
 	/** The host's Google Maps link, or a Maps search for the venue and address. */
 	mapsUrl: string;
+	/** The guest's calendar file, or null on the host's preview. */
+	calendarUrl: string | null;
 	/** The card, which also carries the date, time, Bengali date and venue lines. */
 	card: CardContent;
 	inviters: GuestPageInviter[];

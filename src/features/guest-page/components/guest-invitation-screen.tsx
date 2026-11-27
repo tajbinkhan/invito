@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { GuestPage } from "./guest-page";
+import { GuestPageOpening } from "./guest-page-opening";
 import { InvitationUnavailable } from "./invitation-unavailable";
 import { RecordOpened } from "./record-opened";
 import { loadInvitation } from "@/features/guest-page/utils/load-invitation";
@@ -16,7 +16,7 @@ export async function GuestInvitationScreen({ code }: { code: string }) {
 
 	return (
 		<>
-			<GuestPage page={result.page} mode="guest" />
+			<GuestPageOpening page={result.page} />
 			<RecordOpened code={code} />
 		</>
 	);

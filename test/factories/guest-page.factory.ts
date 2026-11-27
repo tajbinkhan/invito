@@ -9,6 +9,7 @@ import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-
 type GuestPageOverrides = {
 	details?: Partial<EventDetails>;
 	designId?: DesignId;
+	code?: string;
 	guestName?: string;
 	seatLimit?: number;
 };
@@ -16,6 +17,7 @@ type GuestPageOverrides = {
 /** One guest's page: a Bengali walima on 12 December 2026, 13:30 in Dhaka, unless overridden. */
 export function buildGuestPage(overrides: GuestPageOverrides = {}): GuestPageContent {
 	return buildGuestPageContent({
+		code: overrides.code,
 		designId: overrides.designId ?? "red-and-gold",
 		details: buildEventDetails(overrides.details),
 		guest: { name: overrides.guestName ?? "Rahim Uddin", seatLimit: overrides.seatLimit ?? 2 }
