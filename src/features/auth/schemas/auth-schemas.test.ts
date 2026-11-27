@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { signInSchema, signUpSchema } from "@/features/auth/schemas/auth-schemas";
+import {
+	emailOnlySchema,
+	resetPasswordSchema,
+	signInSchema,
+	signUpSchema
+} from "@/features/auth/schemas/auth-schemas";
 
 function firstMessage(result: { success: boolean; error?: { issues: { message: string }[] } }) {
 	return result.error?.issues[0]?.message;
@@ -83,5 +88,55 @@ describe("signUpSchema", () => {
 		const result = signUpSchema.safeParse({ ...valid, password: "short" });
 
 		expect(firstMessage(result)).toBe("Use at least 8 characters");
+	});
+});
+
+describe("emailOnlySchema", () => {
+	it("should accept and trim an email when it is valid", () => {
+		const result = emailOnlySchema.safeParse({ email: " amina@example.com " });
+
+		expect(result.data).toEqual({ email: "amina@example.com" });
+	});
+
+	it.each([
+		["empty", "", "Enter your email"],
+		["not an email", "amina", "Enter a valid email"]
+	])("should reject an email that is %s", (_label, email, message) => {
+		expect(firstMessage(emailOnlySchema.safeParse({ email }))).toBe(message);
+	});
+});
+
+describe("resetPasswordSchema", () => {
+	it("should accept a new password when the confirmation matches", () => {
+		const result = resetPasswordSchema.safeParse({
+			password: "password",
+			confirmPassword: "password"
+		});
+
+		expect(result.success).toBe(true);
+	});
+
+	it.each([
+		["reject", 7, "Use at least 8 characters"],
+		["accept", 8, undefined],
+		["accept", 128, undefined],
+		["reject", 129, "Use at most 128 characters"]
+	])("should %s a new password of %i characters", (_verb, length, message) => {
+		const password = "a".repeat(length);
+
+		const result = resetPasswordSchema.safeParse({ password, confirmPassword: password });
+
+		expect(firstMessage(result)).toBe(message);
+	});
+
+	it("should put the error on the confirmation when the two passwords differ", () => {
+		const result = resetPasswordSchema.safeParse({
+			password: "password",
+			confirmPassword: "passw0rd"
+		});
+
+		expect(result.error?.issues).toEqual([
+			expect.objectContaining({ path: ["confirmPassword"], message: "The passwords don't match" })
+		]);
 	});
 });

@@ -58,7 +58,9 @@ describe("serverEnvSchema", () => {
 		BETTER_AUTH_SECRET: "a".repeat(32),
 		BETTER_AUTH_URL: "http://localhost:3000",
 		GOOGLE_CLIENT_ID: "client-id.apps.googleusercontent.com",
-		GOOGLE_CLIENT_SECRET: "client-secret"
+		GOOGLE_CLIENT_SECRET: "client-secret",
+		RESEND_API_KEY: "re_123456789",
+		EMAIL_FROM: "Invito <auth@invito.example>"
 	};
 
 	it("should accept an environment when every server variable is valid", () => {
@@ -74,7 +76,9 @@ describe("serverEnvSchema", () => {
 				"  - BETTER_AUTH_SECRET is missing",
 				"  - BETTER_AUTH_URL is missing",
 				"  - GOOGLE_CLIENT_ID is missing",
-				"  - GOOGLE_CLIENT_SECRET is missing"
+				"  - GOOGLE_CLIENT_SECRET is missing",
+				"  - RESEND_API_KEY is missing",
+				"  - EMAIL_FROM is missing"
 			].join("\n")
 		);
 	});
@@ -99,5 +103,60 @@ describe("serverEnvSchema", () => {
 		});
 
 		expect(result.success).toBe(ok);
+	});
+
+	it.each([
+		["reject", "123456789", false],
+		["reject", "re_", false],
+		["accept", "re_1", true]
+	])("should %s a RESEND_API_KEY of %s", (_verb, value, ok) => {
+		const result = serverEnvSchema.safeParse({ ...validServerEnv, RESEND_API_KEY: value });
+
+		expect(result.success).toBe(ok);
+	});
+
+	it.each([
+		["accept", "auth@invito.example", true],
+		["accept", "Invito <auth@invito.example>", true],
+		["reject", "Invito", false],
+		["reject", "Invito <not-an-email>", false]
+	])("should %s an EMAIL_FROM of %s", (_verb, value, ok) => {
+		const result = serverEnvSchema.safeParse({ ...validServerEnv, EMAIL_FROM: value });
+
+		expect(result.success).toBe(ok);
+	});
+
+	it.each([
+		["production", "http://invito.example", false],
+		["production", "http://localhost.invito.example", false],
+		["production", "https://invito.example", true],
+		// `next build` and `next typegen` run as production on a laptop too.
+		["production", "http://localhost:3000", true],
+		["production", "http://127.0.0.1:3000", true],
+		["development", "http://localhost:3000", true],
+		["test", "http://localhost:3000", true]
+	])(
+		"should check that BETTER_AUTH_URL is https when NODE_ENV is %s and the URL is %s",
+		(nodeEnv, url, ok) => {
+			const result = serverEnvSchema.safeParse({
+				...validServerEnv,
+				NODE_ENV: nodeEnv,
+				BETTER_AUTH_URL: url
+			});
+
+			expect(result.success).toBe(ok);
+		}
+	);
+
+	it("should name BETTER_AUTH_URL with the https rule when production uses http", () => {
+		const source = {
+			...validServerEnv,
+			NODE_ENV: "production",
+			BETTER_AUTH_URL: "http://invito.example"
+		};
+
+		expect(() => parseEnv(serverEnvSchema, source)).toThrow(
+			"  - BETTER_AUTH_URL: must be an https:// URL in production"
+		);
 	});
 });

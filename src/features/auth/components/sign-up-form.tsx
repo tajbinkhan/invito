@@ -4,18 +4,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
+import { authClient } from "@/lib/auth-client";
+import { checkEmailPath } from "@/lib/auth/auth-paths";
+
 import { FieldDescription, FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
+
+import { TextField } from "./text-field";
 import {
 	type SignUpValues,
 	passwordMinLength,
 	signUpSchema
 } from "@/features/auth/schemas/auth-schemas";
 import { toAuthFormError } from "@/features/auth/utils/auth-error";
-import { authClient } from "@/lib/auth-client";
-
-import { afterSignInPath } from "./sign-in-form";
-import { TextField } from "./text-field";
 
 export function SignUpForm() {
 	const router = useRouter();
@@ -35,8 +36,8 @@ export function SignUpForm() {
 			form.setError(field, { message });
 			return;
 		}
-		router.push(afterSignInPath);
-		router.refresh();
+		// No session yet: the host signs in by opening the link in the email.
+		router.push(checkEmailPath);
 	}
 
 	const rootError = form.formState.errors.root;
