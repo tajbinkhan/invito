@@ -1,0 +1,14 @@
+node_modules
+.next
+.claude
+out
+build
+coverage
+pnpm-lock.yaml
+tsconfig.tsbuildinfo
+next-env.d.ts
+# Written by `next dev` (generate-agent-files.js); formatting it starts a fight
+# between prettier and the generator that neither wins.
+AGENTS.md
+public
+.git
