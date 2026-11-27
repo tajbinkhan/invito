@@ -2,6 +2,8 @@
 
 import { type ReactNode, useId, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -10,6 +12,13 @@ import { EventCountdown } from "./event-countdown";
 import { RsvpTab } from "./rsvp-tab";
 import type { UseRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import { rsvpChip } from "@/features/guest-page/utils/describe-rsvp";
+import {
+	accentButtonClass,
+	handleButtonClass,
+	outlineButtonClass,
+	tabClass,
+	tabsListClass
+} from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
@@ -60,7 +69,7 @@ export function GuestSheet({ page, text, rsvp, open, onOpenChange }: GuestSheetP
 				aria-expanded={open}
 				aria-controls={panelId}
 				aria-label={open ? text.closeDetails : text.showDetails}
-				className="gp-handle-button mx-auto mt-2 h-6 w-24"
+				className={cn(handleButtonClass, "mx-auto mt-2 h-6 w-24")}
 				onClick={() => onOpenChange(!open)}
 			>
 				<span className="gp-handle block h-1.5 w-10 rounded-full" />
@@ -75,14 +84,18 @@ export function GuestSheet({ page, text, rsvp, open, onOpenChange }: GuestSheetP
 					<Button
 						size="lg"
 						variant="outline"
-						className="gp-button-outline shrink-0"
+						className={cn(outlineButtonClass, "shrink-0")}
 						onClick={() => openTo("rsvp")}
 					>
 						<span className="sr-only">{text.rsvp.yourAnswer}: </span>
 						{rsvpChip(rsvp.rsvp, text.rsvp, page.language)}
 					</Button>
 				) : (
-					<Button size="lg" className="gp-button-accent shrink-0" onClick={() => openTo("rsvp")}>
+					<Button
+						size="lg"
+						className={cn(accentButtonClass, "shrink-0")}
+						onClick={() => openTo("rsvp")}
+					>
 						{text.rsvp.open}
 					</Button>
 				)}
@@ -90,9 +103,9 @@ export function GuestSheet({ page, text, rsvp, open, onOpenChange }: GuestSheetP
 
 			<div id={panelId} inert={!open} className="gp-sheet-panel flex min-h-0 flex-1 flex-col px-5">
 				<Tabs value={tab} onValueChange={value => setTab(String(value))} className="min-h-0 flex-1">
-					<TabsList className="gp-tabs-list w-full">
+					<TabsList className={cn(tabsListClass, "w-full")}>
 						{tabs.map(entry => (
-							<TabsTrigger key={entry.value} value={entry.value} className="gp-tab">
+							<TabsTrigger key={entry.value} value={entry.value} className={tabClass}>
 								{entry.label}
 							</TabsTrigger>
 						))}

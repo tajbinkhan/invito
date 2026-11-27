@@ -10,6 +10,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import { formatNumber } from "@/features/card-content/utils/format";
+import { outlineButtonClass } from "@/features/guest-page/utils/guest-page-classes";
 import type { RsvpText } from "@/features/guest-page/utils/guest-page-text";
 import type { RsvpFormValues } from "@/features/invitations/schemas/rsvp-schemas";
 
@@ -41,7 +42,7 @@ export function PartySizeStepper({ control, name, max, text, language }: PartySi
 							variant="outline"
 							size="icon-lg"
 							aria-label={text.fewer}
-							className="gp-button-outline"
+							className={outlineButtonClass}
 							disabled={field.value <= 1}
 							onClick={() => field.onChange(field.value - 1)}
 						>
@@ -59,7 +60,7 @@ export function PartySizeStepper({ control, name, max, text, language }: PartySi
 							variant="outline"
 							size="icon-lg"
 							aria-label={text.more}
-							className="gp-button-outline"
+							className={outlineButtonClass}
 							disabled={field.value >= max}
 							onClick={() => field.onChange(field.value + 1)}
 						>

@@ -9,6 +9,10 @@ import { LoadingButton } from "@/components/ui/loading-button";
 import { RsvpForm } from "./rsvp-form";
 import type { UseRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import { describeDeadline, describeRsvp } from "@/features/guest-page/utils/describe-rsvp";
+import {
+	outlineButtonClass,
+	surfaceButtonClass
+} from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
@@ -83,7 +87,7 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 					<Button
 						size="lg"
 						variant="outline"
-						className="gp-button-outline"
+						className={outlineButtonClass}
 						disabled={!rsvp.canSend}
 						onClick={() => {
 							setNotice(null);
@@ -95,7 +99,7 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 					<LoadingButton
 						size="lg"
 						variant="ghost"
-						className="gp-button-surface"
+						className={surfaceButtonClass}
 						disabled={!rsvp.canSend}
 						loading={cancelling}
 						onClick={cancel}

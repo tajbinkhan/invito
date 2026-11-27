@@ -101,44 +101,12 @@
 	transition: opacity 160ms var(--gp-ease-out);
 }
 
-/* The button covers the drawing; the drawing shows through it. */
-.gp-envelope-button,
-.gp-envelope-button:hover,
-.gp-envelope-button:disabled {
-	position: absolute;
-	inset: 0;
-	z-index: 20;
-	width: 100%;
-	height: 100%;
-	padding: 0;
-	border-radius: 6px;
-	background: transparent;
-	box-shadow: none;
-	opacity: 1;
-	translate: none;
-	cursor: pointer;
-}
-
-.gp-envelope-button:focus-visible {
-	outline: 2px solid var(--gp-accent);
-	outline-offset: 8px;
-}
-
 .gp-envelope-greeting {
 	transition: opacity 300ms var(--gp-ease-out);
 }
 
 .gp-envelope-hint {
 	transition: opacity 200ms var(--gp-ease-out);
-}
-
-.gp-envelope-skip,
-.gp-envelope-skip:hover {
-	color: var(--gp-muted);
-}
-
-.gp-envelope-skip:hover {
-	color: var(--gp-ink);
 }
 
 /* Opening: the flap turns open, then the card rises. */

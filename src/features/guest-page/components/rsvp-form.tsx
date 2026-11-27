@@ -10,6 +10,11 @@ import { LoadingButton } from "@/components/ui/loading-button";
 import { PartySizeStepper } from "./party-size-stepper";
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import { formatNumber } from "@/features/card-content/utils/format";
+import {
+	accentButtonClass,
+	choiceCardClass,
+	choiceRadioClass
+} from "@/features/guest-page/utils/guest-page-classes";
 import type { RsvpText } from "@/features/guest-page/utils/guest-page-text";
 import {
 	type RsvpAnswer,
@@ -87,8 +92,8 @@ export function RsvpForm({ text, language, seatLimit, initial, canSend, onSubmit
 					{ value: "no", title: text.no }
 				]}
 				radioPlacement="start"
-				cardClassName="gp-choice"
-				radioClassName="gp-radio"
+				cardClassName={choiceCardClass}
+				radioClassName={choiceRadioClass}
 			/>
 
 			{attending === "yes" ? (
@@ -107,7 +112,7 @@ export function RsvpForm({ text, language, seatLimit, initial, canSend, onSubmit
 				<LoadingButton
 					type="submit"
 					size="lg"
-					className="gp-button-accent"
+					className={accentButtonClass}
 					disabled={!canSend}
 					loading={form.formState.isSubmitting}
 				>

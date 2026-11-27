@@ -13,6 +13,7 @@ import { InvitationCard } from "@/features/designs/components/invitation-card";
 import { cardFontVariables } from "@/features/designs/utils/card-fonts";
 import { useRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
+import { badgeClass, scrimButtonClass } from "@/features/guest-page/utils/guest-page-classes";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
@@ -80,7 +81,7 @@ export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPag
 				className="gp-card-stage absolute inset-x-0 top-0 z-10 flex flex-col items-center px-4 pt-4"
 			>
 				{mode === "preview" ? (
-					<Badge variant="outline" className="gp-badge mb-2 shrink-0">
+					<Badge variant="outline" className={cn(badgeClass, "mb-2 shrink-0")}>
 						{text.preview}
 					</Badge>
 				) : null}
@@ -104,7 +105,7 @@ export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPag
 					variant="ghost"
 					tabIndex={-1}
 					aria-label={text.closeDetails}
-					className="gp-scrim absolute inset-0 z-20 h-auto rounded-none"
+					className={cn(scrimButtonClass, "absolute inset-0 z-20 h-auto rounded-none")}
 					onClick={() => setSheetOpen(false)}
 				/>
 			) : null}

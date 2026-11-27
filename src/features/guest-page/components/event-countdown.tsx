@@ -2,11 +2,14 @@
 
 import { Fragment } from "react";
 
+import { cn } from "@/lib/utils";
+
 import { Skeleton } from "@/components/ui/skeleton";
 
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import { useNow } from "@/features/guest-page/hooks/use-now";
 import { countdownTo, formatCountdown } from "@/features/guest-page/utils/countdown";
+import { skeletonClass } from "@/features/guest-page/utils/guest-page-classes";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
 
 type EventCountdownProps = {
@@ -20,7 +23,7 @@ export function EventCountdown({ startsAt, language }: EventCountdownProps) {
 	const text = guestPageText[language];
 
 	// One fixed-height row in every state, so the closed panel never clips it.
-	if (!now) return <Skeleton className="gp-skeleton h-11 w-48" />;
+	if (!now) return <Skeleton className={cn(skeletonClass, "h-11 w-48")} />;
 
 	const left = countdownTo(startsAt, now);
 	if (!left) return <p className="flex h-11 items-center font-semibold">{text.started}</p>;

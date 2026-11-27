@@ -8,6 +8,10 @@ import "./envelope.css";
 import type { CardContent } from "@/features/card-content/types/card-content";
 import { InvitationCard } from "@/features/designs/components/invitation-card";
 import type { DesignId } from "@/features/designs/schemas/design-id";
+import {
+	envelopeButtonClass,
+	envelopeSkipClass
+} from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 
 type EnvelopeSceneProps = {
@@ -81,13 +85,13 @@ export function EnvelopeScene({
 					aria-label={text.envelope.open}
 					disabled={opening}
 					onClick={onOpen}
-					className="gp-envelope-button"
+					className={envelopeButtonClass}
 				/>
 			</div>
 
 			<div inert={opening} className="gp-envelope-hint flex flex-col items-center gap-3">
 				<p>{text.envelope.tapToOpen}</p>
-				<Button variant="link" className="gp-envelope-skip" onClick={onSkip}>
+				<Button variant="link" className={envelopeSkipClass} onClick={onSkip}>
 					{text.envelope.skip}
 				</Button>
 			</div>

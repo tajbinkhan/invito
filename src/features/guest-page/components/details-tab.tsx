@@ -2,6 +2,10 @@ import { cn } from "@/lib/utils";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 
+import {
+	outlineButtonClass,
+	surfaceButtonClass
+} from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
@@ -26,10 +30,7 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 						<a
 							href={page.calendarUrl}
 							download="invitation.ics"
-							className={cn(
-								buttonVariants({ variant: "outline", size: "lg" }),
-								"gp-button-outline"
-							)}
+							className={cn(buttonVariants({ variant: "outline", size: "lg" }), outlineButtonClass)}
 						>
 							{text.addToCalendar}
 						</a>
@@ -37,7 +38,7 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 				) : (
 					// The host's preview has no invitation code, so no calendar file.
 					<dd className="mt-2 flex flex-col items-start gap-2">
-						<Button variant="outline" size="lg" className="gp-button-outline" disabled>
+						<Button variant="outline" size="lg" className={outlineButtonClass} disabled>
 							{text.addToCalendar}
 						</Button>
 						<span className="gp-muted text-sm">{text.calendarPreviewOff}</span>
@@ -54,7 +55,7 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 						href={page.mapsUrl}
 						target="_blank"
 						rel="noreferrer"
-						className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gp-button-outline")}
+						className={cn(buttonVariants({ variant: "outline", size: "lg" }), outlineButtonClass)}
 					>
 						{text.directions}
 					</a>
@@ -80,7 +81,7 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 								<a
 									href={inviter.phoneHref}
 									aria-label={text.callInviter(inviter.name)}
-									className={cn(buttonVariants({ size: "lg" }), "gp-button-surface")}
+									className={cn(buttonVariants({ size: "lg" }), surfaceButtonClass)}
 								>
 									{text.call}
 								</a>
