@@ -10,6 +10,7 @@ import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-
 type GuestPageOverrides = {
 	details?: Partial<EventDetails>;
 	designId?: DesignId;
+	code?: string;
 	guestName?: string;
 	seatLimit?: number;
 	rsvp?: GuestRsvp | null;
@@ -22,6 +23,7 @@ type GuestPageOverrides = {
  */
 export function buildGuestPage(overrides: GuestPageOverrides = {}): GuestPageContent {
 	const page = buildGuestPageContent({
+		code: overrides.code,
 		designId: overrides.designId ?? "red-and-gold",
 		details: buildEventDetails(overrides.details),
 		guest: {

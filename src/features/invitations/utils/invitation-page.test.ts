@@ -3,10 +3,7 @@ import { type TestDb, createTestDb } from "../../../../test/db";
 import { buildEventDetails } from "../../../../test/factories/event-details.factory";
 import { buildNewGuest } from "../../../../test/factories/guest.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
-import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-
-import { event } from "@/lib/db/schema";
 
 import type { EventDetails } from "@/features/invitations/schemas/event-schemas";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
@@ -246,6 +243,36 @@ describe("invitations: publishing and opening", () => {
 			expect(page.card.venueName).toBe("New Hall");
 		});
 
+		it("should show a changed date and time the next time the guest opens it", async () => {
+			const { eventId, guest } = await publishedInvitation({
+				date: "2026-12-12",
+				startTime: "18:00"
+			});
+			const before = await openPage(guest.code);
+
+			await invitations.updateEvent(
+				host.id,
+				eventId,
+				buildEventDetails({ date: "2026-12-19", startTime: "20:30" })
+			);
+
+			const after = await openPage(guest.code);
+			expect(after.startsAt.getTime()).toBeGreaterThan(before.startsAt.getTime());
+			expect(after.card.dateLabel).not.toBe(before.card.dateLabel);
+			expect(after.card.timeLabel).not.toBe(before.card.timeLabel);
+		});
+
+		it("should keep the guests and their codes when the host edits a published event", async () => {
+			// RSVPs (ticket #8) hang off the guest row, so they survive the same way.
+			const { eventId, guest } = await publishedInvitation();
+
+			await invitations.updateEvent(host.id, eventId, buildEventDetails({ title: "New title" }));
+
+			const list = await invitations.listGuests(host.id, eventId);
+			expect(list?.guests.map(entry => entry.code)).toEqual([guest.code]);
+			expect((await invitations.getEvent(host.id, eventId))?.status).toBe("published");
+		});
+
 		it("should be unavailable while the event is a draft", async () => {
 			const { guest } = await draftInvitation();
 
@@ -261,7 +288,7 @@ describe("invitations: publishing and opening", () => {
 
 		it("should be unavailable when the event was deleted", async () => {
 			const { eventId, guest } = await publishedInvitation();
-			await testDb.db.delete(event).where(eq(event.id, eventId));
+			await invitations.deleteEvent(host.id, eventId);
 
 			expect(await invitations.openInvitation(guest.code)).toEqual({ status: "unavailable" });
 		});
@@ -274,6 +301,70 @@ describe("invitations: publishing and opening", () => {
 				expect(await invitations.openInvitation(code)).toEqual({ status: "unavailable" });
 			}
 		);
+	});
+
+	describe("previewInvitation", () => {
+		it("should build the guest page for a sample guest from the host's published event", async () => {
+			const { eventId } = await publishedInvitation({ title: "Walima" }, "Rahim Uddin");
+
+			const page = await invitations.previewInvitation(host.id, eventId);
+
+			expect(page).toEqual(
+				expect.objectContaining({
+					language: "bn",
+					designId: "green-arch",
+					guestName: "রহিম উদ্দিন",
+					seatLimit: 2
+				})
+			);
+			expect(page?.card.title).toBe("Walima");
+		});
+
+		it("should work for a draft event", async () => {
+			const { eventId } = await draftInvitation();
+
+			const page = await invitations.previewInvitation(host.id, eventId);
+
+			expect(page?.designId).toBe("red-and-gold");
+		});
+
+		it("should use an English sample name on an English event", async () => {
+			const draft = await invitations.createDraftEvent(
+				host.id,
+				buildEventDetails({ language: "en" })
+			);
+
+			const page = await invitations.previewInvitation(host.id, draft.id);
+
+			expect(page?.guestName).toBe("Guest Name");
+		});
+
+		it("should not use any real guest's name", async () => {
+			const { eventId } = await publishedInvitation({}, "Rahim Uddin");
+
+			const page = await invitations.previewInvitation(host.id, eventId);
+
+			expect(page?.guestName).not.toBe("Rahim Uddin");
+		});
+
+		it("should refuse another host's event", async () => {
+			const { eventId } = await publishedInvitation();
+			const otherHost = await createHost(testDb.db);
+
+			expect(await invitations.previewInvitation(otherHost.id, eventId)).toBeNull();
+		});
+
+		it.each([missingId, "not-a-uuid"])("should return null when the event id is %s", async id => {
+			expect(await invitations.previewInvitation(host.id, id)).toBeNull();
+		});
+
+		it("should record no opened on the event's guests", async () => {
+			const { eventId, guest } = await publishedInvitation();
+
+			await invitations.previewInvitation(host.id, eventId);
+
+			expect(await openedAtOf(eventId, guest.id)).toBeNull();
+		});
 	});
 
 	describe("recordOpened", () => {

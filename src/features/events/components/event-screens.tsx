@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { CreateEventFlow } from "./create-event-flow";
 import { EditEventForm } from "./edit-event-form";
+import { DeleteEvent } from "./delete-event";
+import { EventTabs } from "./event-tabs";
 import { PublishEvent } from "./publish-event";
 import { requireHost } from "@/features/auth/utils/session";
 import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
@@ -74,22 +76,23 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 				<Badge variant={event.status === "draft" ? "secondary" : "default"}>
 					{event.status === "draft" ? "Draft" : "Published"}
 				</Badge>
-				{event.status === "draft" ? (
-					<div className="ms-auto">
-						<PublishEvent eventId={event.id} />
-					</div>
-				) : null}
+				<div className="ms-auto flex flex-wrap items-center gap-2">
+					<DeleteEvent eventId={event.id} />
+					{event.status === "draft" ? <PublishEvent eventId={event.id} /> : null}
+				</div>
 			</header>
-			<EditEventForm
-				eventId={event.id}
-				status={event.status}
-				designId={event.designId}
-				details={event.details}
-			/>
-			<Separator />
-			<Suspense fallback={<EventGuestsSkeleton />}>
-				<EventGuests eventId={event.id} />
-			</Suspense>
+			<EventTabs eventId={event.id}>
+				<EditEventForm
+					eventId={event.id}
+					status={event.status}
+					designId={event.designId}
+					details={event.details}
+				/>
+				<Separator />
+				<Suspense fallback={<EventGuestsSkeleton />}>
+					<EventGuests eventId={event.id} />
+				</Suspense>
+			</EventTabs>
 		</div>
 	);
 }

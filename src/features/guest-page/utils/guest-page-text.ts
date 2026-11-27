@@ -25,11 +25,14 @@ export type GuestPageText = {
 	where: string;
 	invitedBy: string;
 	directions: string;
+	addToCalendar: string;
 	call: string;
 	/** Accessible name of an inviter's call button. */
 	callInviter: (name: string) => string;
 	/** Shown on the host's preview of the page. */
 	preview: string;
+	/** The sealed envelope the page opens with. */
+	envelope: { region: string; open: string; tapToOpen: string; skip: string };
 	rsvp: RsvpText;
 };
 
@@ -100,9 +103,16 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		where: "কোথায়",
 		invitedBy: "আমন্ত্রণে",
 		directions: "দিকনির্দেশনা",
+		addToCalendar: "ক্যালেন্ডারে যোগ করুন",
 		call: "কল করুন",
 		callInviter: name => `${name}-কে কল করুন`,
 		preview: "প্রিভিউ",
+		envelope: {
+			region: "আপনার আমন্ত্রণ",
+			open: "খামটি খুলুন",
+			tapToOpen: "খুলতে ট্যাপ করুন",
+			skip: "এড়িয়ে যান"
+		},
 		rsvp: {
 			tab: "উপস্থিতি",
 			open: "উপস্থিতি জানান",
@@ -146,9 +156,16 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		where: "Where",
 		invitedBy: "Invited by",
 		directions: "Directions",
+		addToCalendar: "Add to Calendar",
 		call: "Call",
 		callInviter: name => `Call ${name}`,
 		preview: "Preview",
+		envelope: {
+			region: "Your invitation",
+			open: "Open the envelope",
+			tapToOpen: "Tap to open",
+			skip: "Skip"
+		},
 		rsvp: {
 			tab: "RSVP",
 			open: "RSVP",

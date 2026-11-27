@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 
-import { installBrowserMocks } from "./mocks/browser";
+import { installBrowserMocks, resetBrowserMocks } from "./mocks/browser";
 import { nextCacheMock } from "./mocks/next-cache";
 import { nextFontGoogleMock } from "./mocks/next-font";
 import { nextNavigationMock } from "./mocks/next-navigation";
@@ -21,6 +21,7 @@ beforeAll(() => {
 afterEach(() => {
 	// Vitest globals are off, so Testing Library cannot register its own cleanup.
 	cleanup();
+	resetBrowserMocks();
 	server.resetHandlers();
 	vi.clearAllMocks();
 });

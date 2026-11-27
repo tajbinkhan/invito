@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -19,6 +19,21 @@ import type { GuestPageContent } from "@/features/invitations/types/guest-page-c
 /** "guest": a real guest's link. "preview": the host's view as a sample guest. */
 export type GuestPageMode = "guest" | "preview";
 
+/**
+ * Lets an opening scene (the envelope) bring the page in.
+ * - "waiting": the greeting, card and panel are hidden, but the card slot
+ *   keeps its final size so it can be measured.
+ * - "landing": the card shows (the opening scene moves it into place) and
+ *   the greeting fades in; the panel stays down.
+ * - "landed": the panel slides up.
+ * `instant` drops the transitions, for a guest who skipped the opening.
+ */
+export type GuestPageIntro = {
+	stage: "waiting" | "landing" | "landed";
+	instant: boolean;
+	cardSlotRef: Ref<HTMLDivElement>;
+};
+
 export type GuestPageProps = {
 	page: GuestPageContent;
 	mode: GuestPageMode;
@@ -27,6 +42,10 @@ export type GuestPageProps = {
 	 * "guest": a preview never sends an RSVP, whatever it is given.
 	 */
 	rsvpActions?: RsvpActions;
+	/** Without an intro the page renders landed. */
+	intro?: GuestPageIntro;
+	/** Drawn under the card, such as the envelope while it is open. */
+	children?: ReactNode;
 };
 
 /**
@@ -35,22 +54,29 @@ export type GuestPageProps = {
  * guest route and the host's preview both render it; recording opened is the
  * route's job (RecordOpened), never this component's.
  */
-export function GuestPage({ page, mode, rsvpActions }: GuestPageProps) {
+export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPageProps) {
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const text = guestPageText[page.language];
 	const rsvp = useRsvp(page, mode === "guest" ? (rsvpActions ?? null) : null);
+	const hidden = intro !== undefined && intro.stage !== "landed";
 
 	return (
 		<main
 			lang={page.language}
+			data-intro={intro?.stage}
+			data-intro-instant={intro?.instant || undefined}
 			className={cn(
 				"gp-root relative h-dvh overflow-hidden",
 				`gp-design-${page.designId}`,
 				cardFontVariables
 			)}
 		>
+			{children}
+
 			<div
 				data-sheet-open={sheetOpen || undefined}
+				inert={hidden}
+				aria-hidden={hidden || undefined}
 				className="gp-card-stage absolute inset-x-0 top-0 z-10 flex flex-col items-center px-4 pt-4"
 			>
 				{mode === "preview" ? (
@@ -58,13 +84,12 @@ export function GuestPage({ page, mode, rsvpActions }: GuestPageProps) {
 						{text.preview}
 					</Badge>
 				) : null}
-				<p className="mb-3 shrink-0 text-center">
+				<p className="gp-greeting mb-3 shrink-0 text-center">
 					<span className="gp-muted">{text.dear} </span>
 					<span className="gp-name">{page.guestName}</span>
 				</p>
-				{/* #9: the envelope hands the card over to this slot (FLIP on .ic-frame). */}
 				<div className="flex min-h-0 w-full flex-1 items-start justify-center">
-					<div className="gp-card-slot aspect-5/7 h-full max-w-full">
+					<div ref={intro?.cardSlotRef} className="gp-card-slot aspect-5/7 h-full max-w-full">
 						<InvitationCard
 							designId={page.designId}
 							content={page.card}
@@ -84,13 +109,15 @@ export function GuestPage({ page, mode, rsvpActions }: GuestPageProps) {
 				/>
 			) : null}
 
-			<GuestSheet
-				page={page}
-				text={text}
-				rsvp={rsvp}
-				open={sheetOpen}
-				onOpenChange={setSheetOpen}
-			/>
+			<div inert={hidden} aria-hidden={hidden || undefined} className="gp-sheet-dock">
+				<GuestSheet
+					page={page}
+					text={text}
+					rsvp={rsvp}
+					open={sheetOpen}
+					onOpenChange={setSheetOpen}
+				/>
+			</div>
 		</main>
 	);
 }

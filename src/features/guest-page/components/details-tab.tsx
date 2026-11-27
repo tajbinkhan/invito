@@ -21,7 +21,17 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 				<dt className="gp-muted text-sm">{text.when}</dt>
 				<dd className="text-lg font-semibold">{card.dateLabel}</dd>
 				{timeLine ? <dd className="gp-muted text-sm">{timeLine}</dd> : null}
-				{/* #11: the Add to Calendar button goes here, under the time. */}
+				{page.calendarUrl ? (
+					<dd className="mt-2">
+						<a
+							href={page.calendarUrl}
+							download="invitation.ics"
+							className={cn(buttonVariants({ variant: "outline", size: "lg" }), "gp-button-outline")}
+						>
+							{text.addToCalendar}
+						</a>
+					</dd>
+				) : null}
 			</div>
 
 			<div className="flex flex-col gap-1 py-4">
