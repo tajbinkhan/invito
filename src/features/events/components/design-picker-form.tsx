@@ -24,8 +24,9 @@ import {
 	type DesignChoiceInput,
 	designChoiceSchema
 } from "@/features/events/schemas/design-choice-schema";
+import type { ActionFailure } from "@/features/invitations/types/action-failure";
 
-export type ChooseDesignResult = { ok: true } | { ok: false; message: string };
+export type ChooseDesignResult = { ok: true } | ActionFailure;
 
 type DesignPickerFormProps = {
 	/** What every design is filled with: sample content, or the event's own. */
