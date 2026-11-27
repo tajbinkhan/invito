@@ -1,11 +1,12 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
-import { z } from "zod";
 
 import { event, guest, rsvp } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
 import type { NewGuest } from "@/features/invitations/schemas/guest-schemas";
+import { idSchema } from "@/features/invitations/schemas/id-schema";
+import { ownedEvent } from "@/features/invitations/utils/owned-event";
 
 // The guest side of the invitation module, for the host. Merged into
 // createInvitations; callers use the Invitations interface. Every operation
@@ -102,8 +103,6 @@ export type GuestOperations = {
 type GuestRow = typeof guest.$inferSelect;
 type RsvpRow = typeof rsvp.$inferSelect;
 
-const idSchema = z.uuid();
-
 /** 16 random bytes in base64url: 22 characters that can't be guessed (ADR 0002). */
 export function createInvitationCode(): string {
 	return randomBytes(16).toString("base64url");
@@ -185,7 +184,7 @@ export function createGuestOperations(db: Database): GuestOperations {
 		const [row] = await db
 			.select({ id: event.id, title: event.title, defaultSeatLimit: event.defaultSeatLimit })
 			.from(event)
-			.where(and(eq(event.id, eventId), eq(event.hostId, hostId)));
+			.where(ownedEvent(hostId, eventId));
 		return row ?? null;
 	}
 

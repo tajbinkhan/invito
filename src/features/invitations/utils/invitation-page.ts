@@ -4,12 +4,14 @@ import { z } from "zod";
 import { event, guest } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
+import { idSchema } from "@/features/invitations/schemas/id-schema";
 import type {
 	GuestPageContent,
 	OpenInvitationResult
 } from "@/features/invitations/types/guest-page-content";
 import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-page-content";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
+import { ownedEvent } from "@/features/invitations/utils/owned-event";
 
 // The guest side of the invitation module: everything a guest does with their
 // invitation code (ADR 0002). Merged into createInvitations. An invitation
@@ -35,8 +37,6 @@ export type InvitationPageOperations = {
 
 /** 16 random bytes in base64url (createInvitationCode): exactly 22 characters. */
 export const invitationCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
-
-const eventIdSchema = z.uuid();
 
 /** The made-up guest the host's preview greets, in the event's language. */
 const sampleGuestNames = { bn: "রহিম উদ্দিন", en: "Guest Name" } as const;
@@ -75,9 +75,9 @@ export function createInvitationPageOperations(
 		},
 
 		async previewInvitation(hostId, eventId) {
-			if (!eventIdSchema.safeParse(eventId).success) return null;
+			if (!idSchema.safeParse(eventId).success) return null;
 			const row = await db.query.event.findFirst({
-				where: and(eq(event.id, eventId), eq(event.hostId, hostId)),
+				where: ownedEvent(hostId, eventId),
 				with: { inviters: true }
 			});
 			if (!row) return null;

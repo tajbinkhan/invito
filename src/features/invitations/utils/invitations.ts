@@ -1,5 +1,4 @@
 import { and, asc, desc, eq } from "drizzle-orm";
-import { z } from "zod";
 
 import { event, inviter } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
@@ -12,6 +11,7 @@ import {
 	designIdSchema
 } from "@/features/designs/schemas/design-id";
 import { type EventDetails, type Inviter } from "@/features/invitations/schemas/event-schemas";
+import { idSchema } from "@/features/invitations/schemas/id-schema";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
 import {
 	type GuestOperations,
@@ -21,6 +21,7 @@ import {
 	type InvitationPageOperations,
 	createInvitationPageOperations
 } from "@/features/invitations/utils/invitation-page";
+import { ownedEvent } from "@/features/invitations/utils/owned-event";
 import { type RsvpOperations, createRsvpOperations } from "@/features/invitations/utils/rsvp";
 import {
 	type SharingOperations,
@@ -99,8 +100,6 @@ export type InvitationsOptions = {
 	now?: () => Date;
 };
 
-const eventIdSchema = z.uuid();
-
 const emptyToNull = (value: string) => (value === "" ? null : value);
 
 function toInstant(date: string, time: string, timeZone: string): Date {
@@ -156,9 +155,9 @@ export function createInvitations(db: Database, options: InvitationsOptions = {}
 
 function createEventOperations(db: Database, now: () => Date): EventOperations {
 	async function getEvent(hostId: string, eventId: string): Promise<HostEvent | null> {
-		if (!eventIdSchema.safeParse(eventId).success) return null;
+		if (!idSchema.safeParse(eventId).success) return null;
 		const row = await db.query.event.findFirst({
-			where: and(eq(event.id, eventId), eq(event.hostId, hostId)),
+			where: ownedEvent(hostId, eventId),
 			with: { inviters: true }
 		});
 		return row ? toHostEvent(row, row.inviters) : null;
@@ -182,12 +181,12 @@ function createEventOperations(db: Database, now: () => Date): EventOperations {
 		},
 
 		async updateEvent(hostId, eventId, details) {
-			if (!eventIdSchema.safeParse(eventId).success) return null;
+			if (!idSchema.safeParse(eventId).success) return null;
 			return db.transaction(async tx => {
 				const [row] = await tx
 					.update(event)
 					.set(toEventColumns(details))
-					.where(and(eq(event.id, eventId), eq(event.hostId, hostId)))
+					.where(ownedEvent(hostId, eventId))
 					.returning();
 				if (!row) return null;
 				await tx.delete(inviter).where(eq(inviter.eventId, eventId));
@@ -200,11 +199,11 @@ function createEventOperations(db: Database, now: () => Date): EventOperations {
 		},
 
 		async changeDesign(hostId, eventId, designId) {
-			if (!eventIdSchema.safeParse(eventId).success) return null;
+			if (!idSchema.safeParse(eventId).success) return null;
 			const [row] = await db
 				.update(event)
 				.set({ designId })
-				.where(and(eq(event.id, eventId), eq(event.hostId, hostId)))
+				.where(ownedEvent(hostId, eventId))
 				.returning({ id: event.id });
 			return row ? getEvent(hostId, row.id) : null;
 		},
@@ -232,20 +231,20 @@ function createEventOperations(db: Database, now: () => Date): EventOperations {
 		},
 
 		async publishEvent(hostId, eventId) {
-			if (!eventIdSchema.safeParse(eventId).success) return null;
+			if (!idSchema.safeParse(eventId).success) return null;
 			await db
 				.update(event)
 				.set({ status: "published", publishedAt: now() })
-				.where(and(eq(event.id, eventId), eq(event.hostId, hostId), eq(event.status, "draft")));
+				.where(and(ownedEvent(hostId, eventId), eq(event.status, "draft")));
 			return getEvent(hostId, eventId);
 		},
 
 		async deleteEvent(hostId, eventId) {
-			if (!eventIdSchema.safeParse(eventId).success) return false;
+			if (!idSchema.safeParse(eventId).success) return false;
 			// Guests and inviters go with the event (on delete cascade).
 			const deleted = await db
 				.delete(event)
-				.where(and(eq(event.id, eventId), eq(event.hostId, hostId)))
+				.where(ownedEvent(hostId, eventId))
 				.returning({ id: event.id });
 			return deleted.length > 0;
 		}

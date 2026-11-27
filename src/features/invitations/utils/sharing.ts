@@ -1,10 +1,11 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { z } from "zod";
 
 import { event, guest } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
 import type { EventLanguage } from "@/features/card-content/types/event-language";
+import { idSchema } from "@/features/invitations/schemas/id-schema";
+import { ownedEvent } from "@/features/invitations/utils/owned-event";
 import { defaultShareTemplate } from "@/features/sharing/utils/share-message";
 
 // The sharing side of the invitation module, for the host: the event's share
@@ -40,8 +41,6 @@ export type SharingOperations = {
 	markSent(hostId: string, guestId: string): Promise<Date | null>;
 };
 
-const idSchema = z.uuid();
-
 type ShareColumns = { title: string; language: EventLanguage; shareMessage: string | null };
 
 function toShareSettings(row: ShareColumns): ShareSettings {
@@ -60,9 +59,6 @@ const shareColumns = {
 };
 
 export function createSharingOperations(db: Database, now: () => Date): SharingOperations {
-	const ownedEvent = (hostId: string, eventId: string) =>
-		and(eq(event.id, eventId), eq(event.hostId, hostId));
-
 	// Guests whose event the host owns.
 	const ownedGuest = (hostId: string, guestId: string) =>
 		and(
