@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Invito
 
-## Getting Started
+A Next.js (App Router) app for digital invitations. Domain terms are in `GLOSSARY.md` and decisions
+are in `docs/adr/`.
 
-First, run the development server:
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+cp .env.example .env.local
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`pnpm dev` serves on port 3000 unless `PORT` is set in the shell, for example `PORT=3102 pnpm dev`.
+Next.js does not read `PORT` from `.env` files.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app validates its environment at startup. `next dev`, `next build` and `next start` load
+`next.config.ts`, which imports the two env modules. If a required variable is missing, blank or
+invalid, the app stops before serving anything and prints a list like this:
 
-## Learn More
+```text
+Invalid environment variables:
+  - DATABASE_URL is missing
+Set them in .env.local. See .env.example for the full list.
+```
 
-To learn more about Next.js, take a look at the following resources:
+| File                    | Holds                                                       |
+| ----------------------- | ----------------------------------------------------------- |
+| `src/lib/env/server.ts` | Server-only variables. Never prefixed with `NEXT_PUBLIC_`.  |
+| `src/lib/env/client.ts` | Browser variables. Every key starts with `NEXT_PUBLIC_`.    |
+| `.env.example`          | Every variable, with a short comment. Copy to `.env.local`. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+No variables are required yet.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+To add a variable:
 
-## Deploy on Vercel
+1. Add it to the schema in `server.ts` or `client.ts`. For a `NEXT_PUBLIC_` variable, also pass it
+   by name in the `parseEnv` call in `client.ts`, because Next.js inlines only values that code
+   names in full.
+2. Add it to `.env.example` with a comment.
+3. Add it to the table below.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Where | Required | Purpose |
+| -------- | ----- | -------- | ------- |
+| (none)   |       |          |         |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Command                  | What it does                                                         |
+| ------------------------ | -------------------------------------------------------------------- |
+| `pnpm dev`               | Start the dev server                                                 |
+| `pnpm lint`              | Run ESLint                                                           |
+| `pnpm exec tsc --noEmit` | Type-check                                                           |
+| `pnpm test`              | Run unit and component tests once (Vitest)                           |
+| `pnpm test:watch`        | Run Vitest in watch mode                                             |
+| `pnpm test <path>`       | Run one test file                                                    |
+| `pnpm test:e2e`          | Run Playwright E2E tests. Starts `pnpm dev` on `PORT` (default 3102) |
+
+## Tests
+
+- Vitest with React Testing Library, user-event and jest-dom. Config: `vitest.config.mts`. Test
+  files are `*.test.ts(x)` beside their source in `src/`.
+- Shared setup is `test/setup.ts`. It starts the MSW server, cleans up after each test and mocks
+  `next/navigation` (spies in `test/mocks/next-navigation.ts`).
+- Render components with `renderWithProviders` from `test/utils/render.tsx`. It returns a `user`
+  from user-event.
+- Network mocks: default handlers in `test/mocks/handlers.ts`. Override one in a single test with
+  `server.use()` from `test/mocks/server.ts`. Unhandled requests fail the test.
+- Playwright E2E tests are `e2e/*.spec.ts`. Config: `playwright.config.ts`. Install the browser once
+  with `pnpm exec playwright install chromium`.
