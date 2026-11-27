@@ -6,10 +6,10 @@ import { useForm } from "react-hook-form";
 
 import { authClient } from "@/lib/auth-client";
 
+import { TextInputField } from "@/components/form/form-fields";
 import { FieldDescription, FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-import { TextField } from "./text-field";
 import { type EmailOnlyValues, emailOnlySchema } from "@/features/auth/schemas/auth-schemas";
 import { toAuthFormError } from "@/features/auth/utils/auth-error";
 
@@ -31,8 +31,7 @@ export function ResendVerificationForm() {
 		// an error never says whether an account exists. Rate limiting gets its own
 		// message. Any other error means nothing was sent.
 		if (error) {
-			const message =
-				error.status === 429 ? toAuthFormError(error).message : notSentMessage;
+			const message = error.status === 429 ? toAuthFormError(error).message : notSentMessage;
 			form.setError("root", { message });
 			return;
 		}
@@ -44,7 +43,7 @@ export function ResendVerificationForm() {
 	return (
 		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
-				<TextField
+				<TextInputField
 					control={form.control}
 					name="email"
 					label="Email"

@@ -4,17 +4,24 @@ import { Add01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type Control, useFieldArray, useFormState } from "react-hook-form";
 
+import { TextInputField } from "@/components/form/form-fields";
 import { Button } from "@/components/ui/button";
-import { FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
-import { type EventDetailsInput, maxInviters } from "@/features/invitations/schemas/event-schemas";
+import {
+	FieldDescription,
+	FieldError,
+	FieldGroup,
+	FieldLegend,
+	FieldSet
+} from "@/components/ui/field";
 
-import { TextInputField } from "./form-fields";
+import { type EventDetailsInput, maxInviters } from "@/features/invitations/schemas/event-schemas";
 
 /** The inviters printed at the bottom of the card, in order. At least one. */
 export function InviterFields({ control }: { control: Control<EventDetailsInput> }) {
 	const { fields, append, remove } = useFieldArray({ control, name: "inviters" });
 	const { errors } = useFormState({ control, name: "inviters" });
-	const listError = errors.inviters?.root ?? (errors.inviters?.message ? errors.inviters : undefined);
+	const listError =
+		errors.inviters?.root ?? (errors.inviters?.message ? errors.inviters : undefined);
 
 	return (
 		<FieldSet>

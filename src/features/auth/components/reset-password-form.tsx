@@ -7,11 +7,11 @@ import { useForm } from "react-hook-form";
 
 import { authClient } from "@/lib/auth-client";
 
+import { TextInputField } from "@/components/form/form-fields";
 import { buttonVariants } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-import { TextField } from "./text-field";
 import {
 	type ResetPasswordValues,
 	passwordMinLength,
@@ -67,7 +67,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 	return (
 		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
-				<TextField
+				<TextInputField
 					control={form.control}
 					name="password"
 					label="New password"
@@ -75,7 +75,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 					autoComplete="new-password"
 					placeholder={`At least ${passwordMinLength} characters`}
 				/>
-				<TextField
+				<TextInputField
 					control={form.control}
 					name="confirmPassword"
 					label="Confirm new password"

@@ -2,11 +2,11 @@
 
 import type { Control } from "react-hook-form";
 
+import { NumberField, TextInputField } from "@/components/form/form-fields";
 import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
+
 import type { EventType } from "@/features/card-content/types/event-type";
 import type { EventDetailsInput } from "@/features/invitations/schemas/event-schemas";
-
-import { NumberField, TextInputField } from "./form-fields";
 
 type HonoreeFieldsProps = {
 	control: Control<EventDetailsInput>;

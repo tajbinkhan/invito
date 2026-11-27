@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { type FieldPath, useForm } from "react-hook-form";
 
+import { NumberField, TextInputField } from "@/components/form/form-fields";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -17,7 +18,6 @@ import {
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-import { NumberField, TextInputField } from "@/features/events/components/form-fields";
 import type { GuestRow } from "@/features/guests/utils/guest-row";
 import { maxSeatLimit } from "@/features/invitations/schemas/event-schemas";
 import {

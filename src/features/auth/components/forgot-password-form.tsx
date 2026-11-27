@@ -7,10 +7,10 @@ import { useForm } from "react-hook-form";
 import { authClient } from "@/lib/auth-client";
 import { resetPasswordPath } from "@/lib/auth/auth-paths";
 
+import { TextInputField } from "@/components/form/form-fields";
 import { FieldDescription, FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-import { TextField } from "./text-field";
 import { type EmailOnlyValues, emailOnlySchema } from "@/features/auth/schemas/auth-schemas";
 import { toAuthFormError } from "@/features/auth/utils/auth-error";
 
@@ -53,7 +53,7 @@ export function ForgotPasswordForm() {
 	return (
 		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
-				<TextField
+				<TextInputField
 					control={form.control}
 					name="email"
 					label="Email"

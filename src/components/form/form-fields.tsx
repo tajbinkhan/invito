@@ -1,6 +1,6 @@
 "use client";
 
-import type { HTMLInputTypeAttribute, ReactNode } from "react";
+import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute, ReactNode } from "react";
 import {
 	type Control,
 	Controller,
@@ -21,8 +21,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
-// Event form fields: each one is a Controller inside a shadcn Field, with its
-// label, optional description and error. Same shape as auth's TextField.
+// Form fields shared by every feature. Each one is a Controller inside a
+// shadcn Field, with its label, optional description and error.
 
 type BaseFieldProps<Values extends FieldValues> = {
 	control: Control<Values>;
@@ -38,7 +38,11 @@ function fieldIds(name: string, idPrefix = "field") {
 	return { id, errorId: `${id}-error`, descriptionId: `${id}-description` };
 }
 
-function describedBy(fieldState: ControllerFieldState, ids: ReturnType<typeof fieldIds>, hasDescription: boolean) {
+function describedBy(
+	fieldState: ControllerFieldState,
+	ids: ReturnType<typeof fieldIds>,
+	hasDescription: boolean
+) {
 	const list = [hasDescription ? ids.descriptionId : null, fieldState.invalid ? ids.errorId : null];
 	return list.filter(Boolean).join(" ") || undefined;
 }
@@ -54,7 +58,9 @@ function FieldFooter({
 }) {
 	return (
 		<>
-			{description ? <FieldDescription id={ids.descriptionId}>{description}</FieldDescription> : null}
+			{description ? (
+				<FieldDescription id={ids.descriptionId}>{description}</FieldDescription>
+			) : null}
 			{fieldState.invalid ? <FieldError id={ids.errorId} errors={[fieldState.error]} /> : null}
 		</>
 	);
@@ -63,7 +69,7 @@ function FieldFooter({
 type TextInputFieldProps<Values extends FieldValues> = BaseFieldProps<Values> & {
 	placeholder: string;
 	type?: HTMLInputTypeAttribute;
-	autoComplete?: string;
+	autoComplete?: HTMLInputAutoCompleteAttribute;
 };
 
 export function TextInputField<Values extends FieldValues>({

@@ -10,10 +10,29 @@ import {
 	useWatch
 } from "react-hook-form";
 
-import { FieldDescription, FieldError, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+	NumberField,
+	SelectField,
+	SwitchField,
+	TextInputField,
+	TextareaField
+} from "@/components/form/form-fields";
+import {
+	FieldDescription,
+	FieldError,
+	FieldGroup,
+	FieldLegend,
+	FieldSet
+} from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
+
+import { EventPreview } from "./event-preview";
+import { HonoreeFields } from "./honoree-fields";
+import { InviterFields } from "./inviter-fields";
 import { formatBengaliDate } from "@/features/card-content/utils/bengali-date";
 import type { DesignId } from "@/features/designs/schemas/design-id";
+import { timeZoneOptions } from "@/features/events/utils/time-zones";
+import { toEventDetailsPayload } from "@/features/events/utils/to-event-details-payload";
 import {
 	type EventDetails,
 	type EventDetailsInput,
@@ -23,19 +42,6 @@ import {
 	noteMaxLength
 } from "@/features/invitations/schemas/event-schemas";
 import type { SaveFailure } from "@/features/invitations/types/save-event-result";
-import { timeZoneOptions } from "@/features/events/utils/time-zones";
-import { toEventDetailsPayload } from "@/features/events/utils/to-event-details-payload";
-
-import { EventPreview } from "./event-preview";
-import {
-	NumberField,
-	SelectField,
-	SwitchField,
-	TextInputField,
-	TextareaField
-} from "./form-fields";
-import { HonoreeFields } from "./honoree-fields";
-import { InviterFields } from "./inviter-fields";
 
 export type SaveResult = { ok: true } | SaveFailure;
 
@@ -106,11 +112,7 @@ export function EventDetailsForm({
 	const rootError = form.formState.errors.root;
 
 	return (
-		<form
-			noValidate
-			onSubmit={form.handleSubmit(onSubmit)}
-			className="grid gap-10 lg:grid-cols-5"
-		>
+		<form noValidate onSubmit={form.handleSubmit(onSubmit)} className="grid gap-10 lg:grid-cols-5">
 			<div className="flex flex-col gap-10 lg:col-span-3">
 				<FieldSet>
 					<FieldLegend>Wording</FieldLegend>

@@ -4,11 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { type FieldPath, useForm } from "react-hook-form";
 
+import { TextInputField } from "@/components/form/form-fields";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import { type AddedGuests, AddedGuestsMessage } from "./added-guests-message";
-import { TextInputField } from "@/features/events/components/form-fields";
 import { type NewGuest, newGuestSchema } from "@/features/invitations/schemas/guest-schemas";
 import type { AddGuestsActionResult } from "@/features/invitations/types/guest-action-result";
 

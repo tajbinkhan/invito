@@ -4,11 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { TextareaField } from "@/components/form/form-fields";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-import { TextareaField } from "@/features/events/components/form-fields";
 import type { SaveShareMessageResult } from "@/features/invitations/types/share-action-result";
 import {
 	type ShareMessageValues,

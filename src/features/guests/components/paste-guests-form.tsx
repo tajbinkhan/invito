@@ -4,11 +4,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 
+import { TextareaField } from "@/components/form/form-fields";
 import { FieldError } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import { type AddedGuests, AddedGuestsMessage } from "./added-guests-message";
-import { TextareaField } from "@/features/events/components/form-fields";
 import {
 	type PastedGuestsInput,
 	maxPastedGuests,
