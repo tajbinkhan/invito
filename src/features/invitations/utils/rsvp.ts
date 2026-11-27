@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { guest, rsvp } from "@/lib/db/schema";
+import { event, guest, rsvp } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
 import type { RsvpAnswer } from "@/features/invitations/schemas/rsvp-schemas";
@@ -35,48 +35,63 @@ function fitsSeatLimit(answer: RsvpAnswer, seatLimit: number): boolean {
 		: answer.partySize === 0;
 }
 
-export function createRsvpOperations(db: Database, now: () => Date): RsvpOperations {
-	// The guest behind a code while their invitation works, or null.
-	async function findGuest(code: string) {
-		if (!invitationCodeSchema.safeParse(code).success) return null;
-		const row = await db.query.guest.findFirst({
-			where: eq(guest.code, code),
-			columns: { id: true, seatLimitOverride: true },
-			with: {
-				event: {
-					columns: { status: true, defaultSeatLimit: true, startsAt: true, rsvpDeadline: true }
-				}
-			}
-		});
-		return row && row.event.status === "published" ? row : null;
-	}
+type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
+// The guest behind a code while their invitation works, or null. Locks the
+// guest and event rows until the transaction ends, so the host can't lower
+// the seat limit, unpublish, remove the guest or delete the event between
+// these checks and the write: those changes wait, and a guest removed first
+// is simply not found.
+async function lockGuest(tx: Transaction, code: string) {
+	const [row] = await tx
+		.select({
+			id: guest.id,
+			seatLimitOverride: guest.seatLimitOverride,
+			status: event.status,
+			defaultSeatLimit: event.defaultSeatLimit,
+			startsAt: event.startsAt,
+			rsvpDeadline: event.rsvpDeadline
+		})
+		.from(guest)
+		.innerJoin(event, eq(event.id, guest.eventId))
+		.where(eq(guest.code, code))
+		.for("update");
+	return row && row.status === "published" ? row : null;
+}
+
+export function createRsvpOperations(db: Database, now: () => Date): RsvpOperations {
 	return {
 		async submitRsvp(code, answer) {
-			const found = await findGuest(code);
-			if (!found) return unavailable;
-			const at = now();
-			if (isRsvpClosed(found.event, at)) return closed;
-			const seatLimit = found.seatLimitOverride ?? found.event.defaultSeatLimit;
-			if (!fitsSeatLimit(answer, seatLimit)) return { status: "party-size", seatLimit };
+			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
+			return db.transaction(async tx => {
+				const found = await lockGuest(tx, code);
+				if (!found) return unavailable;
+				const at = now();
+				if (isRsvpClosed(found, at)) return closed;
+				const seatLimit = found.seatLimitOverride ?? found.defaultSeatLimit;
+				if (!fitsSeatLimit(answer, seatLimit)) return { status: "party-size", seatLimit };
 
-			const values = { attending: answer.attending, partySize: answer.partySize, updatedAt: at };
-			await db
-				.insert(rsvp)
-				.values({ guestId: found.id, createdAt: at, ...values })
-				.onConflictDoUpdate({ target: rsvp.guestId, set: values });
-			return {
-				status: "saved",
-				rsvp: { attending: answer.attending, partySize: answer.partySize }
-			};
+				const values = { attending: answer.attending, partySize: answer.partySize, updatedAt: at };
+				await tx
+					.insert(rsvp)
+					.values({ guestId: found.id, createdAt: at, ...values })
+					.onConflictDoUpdate({ target: rsvp.guestId, set: values });
+				return {
+					status: "saved",
+					rsvp: { attending: answer.attending, partySize: answer.partySize }
+				};
+			});
 		},
 
 		async cancelRsvp(code) {
-			const found = await findGuest(code);
-			if (!found) return unavailable;
-			if (isRsvpClosed(found.event, now())) return closed;
-			await db.delete(rsvp).where(eq(rsvp.guestId, found.id));
-			return { status: "saved", rsvp: null };
+			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
+			return db.transaction(async tx => {
+				const found = await lockGuest(tx, code);
+				if (!found) return unavailable;
+				if (isRsvpClosed(found, now())) return closed;
+				await tx.delete(rsvp).where(eq(rsvp.guestId, found.id));
+				return { status: "saved", rsvp: null };
+			});
 		}
 	};
 }

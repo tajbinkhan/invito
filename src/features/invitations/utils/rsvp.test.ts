@@ -3,10 +3,9 @@ import { type TestDb, createTestDb } from "../../../../test/db";
 import { buildEventDetails } from "../../../../test/factories/event-details.factory";
 import { buildNewGuest } from "../../../../test/factories/guest.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
-import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { event, rsvp } from "@/lib/db/schema";
+import { rsvp } from "@/lib/db/schema";
 
 import type { EventDetails } from "@/features/invitations/schemas/event-schemas";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
@@ -208,6 +207,27 @@ describe("invitations: RSVPs", () => {
 			});
 		});
 
+		it("should return unavailable, not throw, when the guest is removed after opening the page", async () => {
+			const { guest } = await publishedGuest();
+			await pageOf(guest.code);
+			await invitations.removeGuest(host.id, guest.id);
+
+			await expect(
+				invitations.submitRsvp(guest.code, { attending: true, partySize: 2 })
+			).resolves.toEqual({ status: "unavailable" });
+			await expect(invitations.cancelRsvp(guest.code)).resolves.toEqual({ status: "unavailable" });
+		});
+
+		it("should return unavailable, not throw, when the event is deleted after the guest opened it", async () => {
+			const { eventId, guest } = await publishedGuest();
+			await pageOf(guest.code);
+			await invitations.deleteEvent(host.id, eventId);
+
+			await expect(
+				invitations.submitRsvp(guest.code, { attending: false, partySize: 0 })
+			).resolves.toEqual({ status: "unavailable" });
+		});
+
 		it.each(["", "short", "A".repeat(22)])(
 			"should refuse an RSVP for the unknown code %j",
 			async code => {
@@ -352,7 +372,7 @@ describe("invitations: RSVPs", () => {
 			const { eventId, guest } = await publishedGuest();
 			await invitations.submitRsvp(guest.code, { attending: true, partySize: 2 });
 
-			await testDb.db.delete(event).where(eq(event.id, eventId));
+			await invitations.deleteEvent(host.id, eventId);
 
 			expect(await testDb.db.select().from(rsvp)).toEqual([]);
 		});
