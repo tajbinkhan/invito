@@ -2,7 +2,7 @@ import { io } from "next/cache";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { GuestPage } from "./guest-page";
+import { GuestPageOpening } from "./guest-page-opening";
 import { InvitationUnavailable } from "./invitation-unavailable";
 import { RecordOpened } from "./record-opened";
 import { invitations } from "@/features/invitations/utils/app-invitations";
@@ -21,7 +21,7 @@ export async function GuestInvitationScreen({ code }: { code: string }) {
 
 	return (
 		<>
-			<GuestPage page={result.page} mode="guest" />
+			<GuestPageOpening page={result.page} />
 			<RecordOpened code={code} />
 		</>
 	);
