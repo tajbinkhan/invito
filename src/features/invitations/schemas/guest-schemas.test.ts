@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
 	guestDetailsSchema,
 	maxPastedGuests,
+	maxPastedLines,
 	newGuestSchema,
-	pastedGuestsSchema
+	pastedGuestsSchema,
+	pastedLineMaxLength
 } from "@/features/invitations/schemas/guest-schemas";
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -102,6 +104,29 @@ describe("pastedGuestsSchema", () => {
 		expect(result.success).toBe(accepted);
 		if (!accepted) {
 			expect(firstMessage(result)).toBe(`Paste at most ${maxPastedGuests} guests at a time`);
+		}
+	});
+
+	it.each([
+		[pastedLineMaxLength, "Line 2: Use at most 100 characters."],
+		[pastedLineMaxLength + 1, `Line 2 is too long. Use at most ${pastedLineMaxLength} characters.`]
+	])("should check a %j-character line as %j", (length, message) => {
+		const text = `Rahim\n${"a".repeat(length)}`;
+
+		expect(firstMessage(pastedGuestsSchema.safeParse({ text }))).toBe(message);
+	});
+
+	it.each([
+		[maxPastedLines, true],
+		[maxPastedLines + 1, false]
+	])("should accept a paste of %j lines: %j", (count, accepted) => {
+		const text = ["Rahim", ...Array.from({ length: count - 1 }, () => "")].join("\n");
+
+		const result = pastedGuestsSchema.safeParse({ text });
+
+		expect(result.success).toBe(accepted);
+		if (!accepted) {
+			expect(firstMessage(result)).toBe("This list has too many lines. Paste it in parts.");
 		}
 	});
 });

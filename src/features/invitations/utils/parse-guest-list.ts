@@ -11,20 +11,43 @@ function toAsciiDigits(text: string): string {
 // "1. ", "12) ", "১. ", "- ", "• " at the start of a line.
 const listMarker = /^(?:[\d০-৯]+[.)]|[-–•*])\s+/;
 
-// A phone number at the end of the line, after optional separators. The name
-// part is lazy so the separators go with neither part.
-const trailingPhone = /^(.*?)[\s,;|–-]*(\+?[\d০-৯][\d০-৯\s-]*[\d০-৯])$/;
-
 const minPhoneDigits = 6;
 
 const collapseSpaces = (text: string) => text.replace(/\s+/g, " ").trim();
 
+const isDigit = (char: string) => /^[\d০-৯]$/.test(char);
+
+// Characters a phone number can hold after its optional leading "+".
+const isPhoneChar = (char: string) => isDigit(char) || char === "-" || /^\s$/.test(char);
+
+// Characters between the name and the phone number. They go with neither part.
+const isSeparator = (char: string) => /^[\s,;|–-]$/.test(char);
+
+// Finds where a phone number at the end of the line starts, or -1 if the line
+// does not end in one. It walks back from the end one character at a time, so
+// its work grows with the line's length and no faster, whatever the line holds.
+function phoneStart(text: string): number {
+	if (text === "" || !isDigit(text[text.length - 1])) return -1;
+	let start = text.length - 1;
+	while (start > 0 && isPhoneChar(text[start - 1])) start -= 1;
+	// Spaces and dashes in front of the first digit are separators, not phone.
+	while (!isDigit(text[start])) start += 1;
+	if (start > 0 && text[start - 1] === "+") start -= 1;
+	return start;
+}
+
+function trimTrailingSeparators(text: string): string {
+	let end = text.length;
+	while (end > 0 && isSeparator(text[end - 1])) end -= 1;
+	return text.slice(0, end);
+}
+
 function splitLine(text: string): { name: string; phone: string } {
-	const match = trailingPhone.exec(text);
-	if (match) {
-		const phone = toAsciiDigits(match[2]);
+	const start = phoneStart(text);
+	if (start !== -1) {
+		const phone = toAsciiDigits(text.slice(start));
 		if (phone.replace(/\D/g, "").length >= minPhoneDigits) {
-			return { name: collapseSpaces(match[1]), phone };
+			return { name: collapseSpaces(trimTrailingSeparators(text.slice(0, start))), phone };
 		}
 	}
 	return { name: collapseSpaces(text), phone: "" };

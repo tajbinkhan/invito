@@ -62,4 +62,16 @@ describe("parseGuestList", () => {
 	it.each(["", "   ", "\n\n"])("should return no guests when the text is %j", text => {
 		expect(parseGuestList(text)).toEqual([]);
 	});
+
+	it.each([
+		["spaces", "1" + " ".repeat(30_000) + "x"],
+		["dashes and spaces", "1" + " -".repeat(15_000) + "x"],
+		["digits and spaces", "1 ".repeat(15_000) + "-x"]
+	])("should read a long line of %s in well under 50 ms", (_, text) => {
+		const started = performance.now();
+
+		parseGuestList(text);
+
+		expect(performance.now() - started).toBeLessThan(50);
+	});
 });

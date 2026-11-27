@@ -9,6 +9,9 @@ import { parseGuestList } from "@/features/invitations/utils/parse-guest-list";
 export const guestNameMaxLength = 100;
 export const maxPastedGuests = 300;
 export const pastedTextMaxLength = 30_000;
+// A name and a phone number fit in far less. Both caps keep the parser's work small.
+export const pastedLineMaxLength = 200;
+export const maxPastedLines = 1_000;
 
 /** A guest as the host adds one: a name and an optional phone number ("" for none). */
 export const newGuestSchema = z.object({
@@ -36,6 +39,15 @@ function lineProblem({ line, name, phone }: { line: number; name: string; phone:
 	return result.success ? null : `Line ${line}: ${result.error.issues[0].message}.`;
 }
 
+// Checks the raw lines before the parser reads them.
+function rawLinesProblem(text: string): string | null {
+	const lines = text.split(/\r?\n/);
+	if (lines.length > maxPastedLines) return "This list has too many lines. Paste it in parts.";
+	const longLine = lines.findIndex(line => line.trim().length > pastedLineMaxLength);
+	if (longLine === -1) return null;
+	return `Line ${longLine + 1} is too long. Use at most ${pastedLineMaxLength} characters.`;
+}
+
 /**
  * The paste form's schema: checks every pasted line. The form validates with
  * it; the Server Action uses pastedGuestsSchema, which runs the same checks
@@ -46,6 +58,11 @@ export const pastedGuestsFormSchema = z
 		text: z.string().max(pastedTextMaxLength, "This list is too long. Paste it in parts.")
 	})
 	.superRefine(({ text }, ctx) => {
+		const rawProblem = rawLinesProblem(text);
+		if (rawProblem) {
+			ctx.addIssue({ code: "custom", path: ["text"], message: rawProblem });
+			return;
+		}
 		const lines = parseGuestList(text);
 		if (lines.length === 0) {
 			ctx.addIssue({ code: "custom", path: ["text"], message: "Paste at least one guest's name" });
