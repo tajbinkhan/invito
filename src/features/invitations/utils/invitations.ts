@@ -1,0 +1,213 @@
+import { and, asc, desc, eq } from "drizzle-orm";
+import { z } from "zod";
+
+import type { EventLanguage } from "@/features/card-content/types/event-language";
+import type { EventType } from "@/features/card-content/types/event-type";
+import { type DesignId, defaultDesignId, designIdSchema } from "@/features/designs/schemas/design-id";
+import {
+	type EventDetails,
+	type Inviter,
+	honoreesSchema
+} from "@/features/invitations/schemas/event-schemas";
+import {
+	instantToZonedDateTime,
+	splitLocalDateTime,
+	zonedDateTimeToInstant
+} from "@/features/invitations/utils/zoned-time";
+import { event, inviter } from "@/lib/db/schema";
+import type { Database } from "@/lib/db/types";
+
+// The invitation module: every rule about events (and later guests,
+// invitations and RSVPs) sits behind this interface. Server Actions and route
+// handlers validate input with Zod, take the host id from the session
+// (requireHost), and call these operations. Every host-side operation takes
+// that host id and treats an event the host does not own as missing.
+
+export type EventStatus = "draft" | "published";
+
+/** One of the host's events, with details in the event form's shape. */
+export type HostEvent = {
+	id: string;
+	status: EventStatus;
+	designId: DesignId;
+	details: EventDetails;
+	createdAt: Date;
+	updatedAt: Date;
+};
+
+/** What the host's events list shows for each event. */
+export type EventSummary = {
+	id: string;
+	status: EventStatus;
+	designId: DesignId;
+	eventType: EventType;
+	language: EventLanguage;
+	title: string;
+	startsAt: Date;
+	timeZone: string;
+	venueName: string;
+};
+
+export type Invitations = {
+	/** Saves a new draft event owned by the host, in the default design. */
+	createDraftEvent(hostId: string, details: EventDetails): Promise<HostEvent>;
+	/** The host's event, or null when it does not exist or another host owns it. */
+	getEvent(hostId: string, eventId: string): Promise<HostEvent | null>;
+	/** Replaces the event's details and inviters. Null when the host does not own it. */
+	updateEvent(hostId: string, eventId: string, details: EventDetails): Promise<HostEvent | null>;
+	/** The host's own events, newest first. */
+	listEvents(hostId: string): Promise<EventSummary[]>;
+};
+
+type EventRow = typeof event.$inferSelect;
+type InviterRow = typeof inviter.$inferSelect;
+
+const eventIdSchema = z.uuid();
+
+const emptyToNull = (value: string) => (value === "" ? null : value);
+
+function toInstant(date: string, time: string, timeZone: string): Date {
+	const instant = zonedDateTimeToInstant(date, time, timeZone);
+	if (!instant) {
+		throw new Error("Event details must be parsed with eventDetailsSchema before they are stored");
+	}
+	return instant;
+}
+
+// Event details (the form's shape) to the event row's columns.
+function toEventColumns(details: EventDetails) {
+	const deadline = splitLocalDateTime(details.rsvpDeadline);
+	return {
+		type: details.eventType,
+		language: details.language,
+		title: details.title,
+		greeting: details.greeting,
+		honorees: details.honorees,
+		startsAt: toInstant(details.date, details.startTime, details.timeZone),
+		timeZone: details.timeZone,
+		venueName: details.venueName,
+		address: details.address,
+		mapsUrl: emptyToNull(details.mapsUrl),
+		bengaliDateOverride: emptyToNull(details.bengaliDate),
+		note: emptyToNull(details.note),
+		bismillah: details.bismillah,
+		rsvpDeadline: deadline ? toInstant(deadline.date, deadline.time, details.timeZone) : null,
+		defaultSeatLimit: details.defaultSeatLimit
+	};
+}
+
+function toInviterRows(eventId: string, inviters: Inviter[]) {
+	return inviters.map((entry, position) => ({
+		eventId,
+		name: entry.name,
+		relation: emptyToNull(entry.relation),
+		phone: emptyToNull(entry.phone),
+		position
+	}));
+}
+
+function toHostEvent(row: EventRow, inviterRows: InviterRow[]): HostEvent {
+	const start = instantToZonedDateTime(row.startsAt, row.timeZone);
+	const deadline = row.rsvpDeadline ? instantToZonedDateTime(row.rsvpDeadline, row.timeZone) : null;
+	return {
+		id: row.id,
+		status: row.status,
+		designId: designIdSchema.catch(defaultDesignId).parse(row.designId),
+		createdAt: row.createdAt,
+		updatedAt: row.updatedAt,
+		details: {
+			eventType: row.type,
+			language: row.language,
+			title: row.title,
+			greeting: row.greeting,
+			honorees: honoreesSchema.parse(row.honorees),
+			date: start.date,
+			startTime: start.time,
+			timeZone: row.timeZone,
+			venueName: row.venueName,
+			address: row.address,
+			mapsUrl: row.mapsUrl ?? "",
+			inviters: [...inviterRows]
+				.sort((a, b) => a.position - b.position)
+				.map(entry => ({
+					name: entry.name,
+					relation: entry.relation ?? "",
+					phone: entry.phone ?? ""
+				})),
+			note: row.note ?? "",
+			bismillah: row.bismillah,
+			bengaliDate: row.bengaliDateOverride ?? "",
+			rsvpDeadline: deadline ? `${deadline.date}T${deadline.time}` : "",
+			defaultSeatLimit: row.defaultSeatLimit
+		}
+	};
+}
+
+export function createInvitations(db: Database): Invitations {
+	async function getEvent(hostId: string, eventId: string): Promise<HostEvent | null> {
+		if (!eventIdSchema.safeParse(eventId).success) return null;
+		const row = await db.query.event.findFirst({
+			where: and(eq(event.id, eventId), eq(event.hostId, hostId)),
+			with: { inviters: true }
+		});
+		return row ? toHostEvent(row, row.inviters) : null;
+	}
+
+	return {
+		getEvent,
+
+		async createDraftEvent(hostId, details) {
+			return db.transaction(async tx => {
+				const [row] = await tx
+					.insert(event)
+					.values({ ...toEventColumns(details), hostId, designId: defaultDesignId })
+					.returning();
+				const inviterRows = await tx
+					.insert(inviter)
+					.values(toInviterRows(row.id, details.inviters))
+					.returning();
+				return toHostEvent(row, inviterRows);
+			});
+		},
+
+		async updateEvent(hostId, eventId, details) {
+			if (!eventIdSchema.safeParse(eventId).success) return null;
+			return db.transaction(async tx => {
+				const [row] = await tx
+					.update(event)
+					.set(toEventColumns(details))
+					.where(and(eq(event.id, eventId), eq(event.hostId, hostId)))
+					.returning();
+				if (!row) return null;
+				await tx.delete(inviter).where(eq(inviter.eventId, eventId));
+				const inviterRows =
+					details.inviters.length > 0
+						? await tx.insert(inviter).values(toInviterRows(eventId, details.inviters)).returning()
+						: [];
+				return toHostEvent(row, inviterRows);
+			});
+		},
+
+		async listEvents(hostId) {
+			const rows = await db
+				.select({
+					id: event.id,
+					status: event.status,
+					designId: event.designId,
+					eventType: event.type,
+					language: event.language,
+					title: event.title,
+					startsAt: event.startsAt,
+					timeZone: event.timeZone,
+					venueName: event.venueName
+				})
+				.from(event)
+				.where(eq(event.hostId, hostId))
+				.orderBy(desc(event.createdAt), asc(event.id));
+			return rows.map(row => ({
+				...row,
+				designId: designIdSchema.catch(defaultDesignId).parse(row.designId)
+			}));
+		}
+	};
+}
