@@ -1,14 +1,18 @@
 // @vitest-environment node
 import { type TestDb, createTestDb } from "../../../../test/db";
 import { buildEventDetails } from "../../../../test/factories/event-details.factory";
+import { buildNewGuest } from "../../../../test/factories/guest.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
 import { refreshMock } from "../../../../test/mocks/next-cache";
+import { nextNavigationMock } from "../../../../test/mocks/next-navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
 	changeDesignAction,
 	createDraftEventAction,
-	publishEventAction
+	deleteEventAction,
+	publishEventAction,
+	updateEventAction
 } from "@/features/invitations/actions/event-actions";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
 
@@ -139,6 +143,57 @@ describe("event actions", () => {
 			"should report the event as missing when the event id is %j",
 			async eventId => {
 				expect(await publishEventAction(eventId)).toEqual({
+					ok: false,
+					message: "This event could not be found."
+				});
+			}
+		);
+	});
+
+	describe("updateEventAction", () => {
+		it("should show the new venue to guests straight away and refresh the host's page", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+			const added = await invitations.addGuest(host.id, created.id, buildNewGuest());
+			await invitations.publishEvent(host.id, created.id);
+			const code = added?.guests[0].code ?? "";
+
+			const result = await updateEventAction(
+				created.id,
+				buildEventDetails({ venueName: "New Hall" })
+			);
+
+			expect(result).toEqual({ ok: true, eventId: created.id });
+			expect(refreshMock).toHaveBeenCalled();
+			const opened = await invitations.openInvitation(code);
+			expect(opened.status === "available" && opened.page.card.venueName).toBe("New Hall");
+		});
+	});
+
+	describe("deleteEventAction", () => {
+		it("should delete the event and go to the events list when the signed-in host owns it", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+
+			await deleteEventAction(created.id);
+
+			expect(await invitations.getEvent(host.id, created.id)).toBeNull();
+			expect(nextNavigationMock.redirect).toHaveBeenCalledWith("/events");
+		});
+
+		it("should refuse and keep the event when another host is signed in", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+			app.host = await createHost(testDb.db);
+
+			const result = await deleteEventAction(created.id);
+
+			expect(result).toEqual({ ok: false, message: "This event could not be found." });
+			expect(await invitations.getEvent(host.id, created.id)).not.toBeNull();
+			expect(nextNavigationMock.redirect).not.toHaveBeenCalled();
+		});
+
+		it.each([[123], [undefined], ["not-a-uuid"]])(
+			"should report the event as missing when the event id is %j",
+			async eventId => {
+				expect(await deleteEventAction(eventId)).toEqual({
 					ok: false,
 					message: "This event could not be found."
 				});

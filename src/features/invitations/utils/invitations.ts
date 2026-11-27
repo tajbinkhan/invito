@@ -77,6 +77,12 @@ type EventOperations = {
 	 * published event changes nothing. Null when the host does not own it.
 	 */
 	publishEvent(hostId: string, eventId: string): Promise<HostEvent | null>;
+	/**
+	 * Deletes the event with its inviters, guests and everything hung off the
+	 * guests, so every invitation link for it stops working. False when the
+	 * host does not own the event (nothing is deleted).
+	 */
+	deleteEvent(hostId: string, eventId: string): Promise<boolean>;
 };
 
 export type InvitationsOptions = {
@@ -221,6 +227,16 @@ function createEventOperations(db: Database, now: () => Date): EventOperations {
 				.set({ status: "published", publishedAt: now() })
 				.where(and(eq(event.id, eventId), eq(event.hostId, hostId), eq(event.status, "draft")));
 			return getEvent(hostId, eventId);
+		},
+
+		async deleteEvent(hostId, eventId) {
+			if (!eventIdSchema.safeParse(eventId).success) return false;
+			// Guests and inviters go with the event (on delete cascade).
+			const deleted = await db
+				.delete(event)
+				.where(and(eq(event.id, eventId), eq(event.hostId, hostId)))
+				.returning({ id: event.id });
+			return deleted.length > 0;
 		}
 	};
 }
