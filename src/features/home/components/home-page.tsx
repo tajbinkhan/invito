@@ -1,13 +1,17 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 
-const sampleDesigns = [
-	{ src: "/designs/green-arch.png", name: "Green arch" },
-	{ src: "/designs/navy-jali.png", name: "Navy jali" },
-	{ src: "/designs/jamdani.png", name: "Jamdani" }
-];
+import { designs } from "@/features/designs/components/designs";
+import { InvitationCard } from "@/features/designs/components/invitation-card";
+import type { DesignId } from "@/features/designs/schemas/design-id";
+import { sampleEventDetails } from "@/features/events/utils/sample-event-details";
+import { buildCardContent } from "@/features/invitations/utils/build-card-content";
+
+const sampleDesignIds: DesignId[] = ["green-arch", "navy-jali", "jamdani"];
+
+// The invented sample content the design picker uses, never a real card.
+const sampleContent = buildCardContent(sampleEventDetails("wedding", "en"));
 
 const steps = [
 	{
@@ -62,18 +66,18 @@ export function HomePage() {
 					A few of the designs
 				</h2>
 				<ul className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-					{sampleDesigns.map(design => (
-						<li key={design.src} className="flex flex-col gap-2">
-							<Image
-								src={design.src}
-								alt={`${design.name} invitation card design`}
-								width={1440}
-								height={2016}
-								sizes="(min-width: 640px) 33vw, 100vw"
-								loading="eager"
-								className="h-auto w-full rounded-lg border shadow-sm"
-							/>
-							<span className="text-sm text-muted-foreground">{design.name}</span>
+					{sampleDesignIds.map(designId => (
+						<li key={designId}>
+							<figure className="flex flex-col gap-2">
+								<InvitationCard
+									designId={designId}
+									content={sampleContent}
+									className="rounded-lg border shadow-sm"
+								/>
+								<figcaption className="text-sm text-muted-foreground">
+									{designs[designId].name}
+								</figcaption>
+							</figure>
 						</li>
 					))}
 				</ul>
