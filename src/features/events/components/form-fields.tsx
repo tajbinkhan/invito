@@ -29,10 +29,12 @@ type BaseFieldProps<Values extends FieldValues> = {
 	name: FieldPath<Values>;
 	label: string;
 	description?: ReactNode;
+	/** Keeps ids unique when two forms on one page have a field of the same name. */
+	idPrefix?: string;
 };
 
-function fieldIds(name: string) {
-	const id = `field-${name}`;
+function fieldIds(name: string, idPrefix = "field") {
+	const id = `${idPrefix}-${name}`;
 	return { id, errorId: `${id}-error`, descriptionId: `${id}-description` };
 }
 
@@ -69,11 +71,12 @@ export function TextInputField<Values extends FieldValues>({
 	name,
 	label,
 	description,
+	idPrefix,
 	placeholder,
 	type = "text",
 	autoComplete
 }: TextInputFieldProps<Values>) {
-	const ids = fieldIds(name);
+	const ids = fieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -107,9 +110,10 @@ export function TextareaField<Values extends FieldValues>({
 	name,
 	label,
 	description,
+	idPrefix,
 	placeholder
 }: TextareaFieldProps<Values>) {
-	const ids = fieldIds(name);
+	const ids = fieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -144,11 +148,12 @@ export function NumberField<Values extends FieldValues>({
 	name,
 	label,
 	description,
+	idPrefix,
 	placeholder,
 	min,
 	max
 }: NumberFieldProps<Values>) {
-	const ids = fieldIds(name);
+	const ids = fieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -185,9 +190,10 @@ export function SwitchField<Values extends FieldValues>({
 	control,
 	name,
 	label,
-	description
+	description,
+	idPrefix
 }: BaseFieldProps<Values>) {
-	const ids = fieldIds(name);
+	const ids = fieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -223,10 +229,11 @@ export function SelectField<Values extends FieldValues>({
 	name,
 	label,
 	description,
+	idPrefix,
 	options,
 	placeholder
 }: SelectFieldProps<Values>) {
-	const ids = fieldIds(name);
+	const ids = fieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}

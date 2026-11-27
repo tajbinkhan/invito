@@ -1,12 +1,15 @@
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireHost } from "@/features/auth/utils/session";
+import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
 import { CreateEventFlow } from "./create-event-flow";
@@ -77,6 +80,10 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 				designId={event.designId}
 				details={event.details}
 			/>
+			<Separator />
+			<Suspense fallback={<EventGuestsSkeleton />}>
+				<EventGuests eventId={event.id} />
+			</Suspense>
 		</div>
 	);
 }
