@@ -14,6 +14,7 @@ import {
 	localizeDigits
 } from "@/features/card-content/utils/format";
 import type { EventDetails, Honorees } from "@/features/invitations/schemas/event-schemas";
+import { honoreeShape, matchHonorees } from "@/features/invitations/utils/honoree-shape";
 import { zonedDateTimeToInstant } from "@/features/invitations/utils/zoned-time";
 
 // "" until the live preview has a whole number to print.
@@ -24,38 +25,28 @@ function milestone(count: number | undefined, word: string, language: EventLangu
 
 function toCardHonorees(honorees: Honorees, language: EventLanguage): CardHonorees {
 	const words = milestoneWords[language];
-	switch (honorees.type) {
-		case "wedding":
-		case "walima":
-		case "holud":
-		case "engagement":
-			return { kind: "couple", first: honorees.groom, second: honorees.bride };
-		case "anniversary":
-			return {
-				kind: "pair",
-				first: honorees.partnerOne,
-				second: honorees.partnerTwo,
-				milestone: milestone(honorees.years, words.anniversary, language)
-			};
-		case "birthday":
-			return {
-				kind: "person",
-				name: honorees.name,
-				milestone: milestone(honorees.age, words.birthday, language)
-			};
-		case "other":
-			return { kind: "none" };
-	}
+	return matchHonorees<CardHonorees>(honorees, {
+		couple: ({ groom, bride }) => ({ kind: "couple", first: groom, second: bride }),
+		anniversary: ({ partnerOne, partnerTwo, years }) => ({
+			kind: "pair",
+			first: partnerOne,
+			second: partnerTwo,
+			milestone: milestone(years, words.anniversary, language)
+		}),
+		birthday: ({ name, age }) => ({
+			kind: "person",
+			name,
+			milestone: milestone(age, words.birthday, language)
+		}),
+		none: () => ({ kind: "none" })
+	});
 }
 
 // Events that celebrate a marriage print the marriage verse under the Bismillah.
-const marriageHonorees: ReadonlySet<Honorees["type"]> = new Set([
-	"wedding",
-	"walima",
-	"holud",
-	"engagement",
-	"anniversary"
-]);
+function celebratesMarriage(honorees: Honorees): boolean {
+	const shape = honoreeShape(honorees.type);
+	return shape === "couple" || shape === "anniversary";
+}
 
 /**
  * Everything a design prints, from the event details. It also takes the
@@ -72,7 +63,7 @@ export function buildCardContent(details: EventDetails): CardContent {
 		bismillah: details.bismillah
 			? {
 					text: bismillahText,
-					verse: marriageHonorees.has(details.honorees.type) ? marriageVerse[language] : null
+					verse: celebratesMarriage(details.honorees) ? marriageVerse[language] : null
 				}
 			: null,
 		title: details.title.trim(),
