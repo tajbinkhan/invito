@@ -1,0 +1,75 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+
+import { authClient } from "@/lib/auth-client";
+import { forgotPasswordPath } from "@/lib/auth/auth-paths";
+
+import { TextInputField } from "@/components/form/form-fields";
+import { FieldError, FieldGroup } from "@/components/ui/field";
+import { LoadingButton } from "@/components/ui/loading-button";
+
+import { type SignInValues, signInSchema } from "@/features/auth/schemas/auth-schemas";
+import { toAuthFormError } from "@/features/auth/utils/auth-error";
+
+export const afterSignInPath = "/events";
+
+export function SignInForm() {
+	const router = useRouter();
+	const form = useForm({
+		resolver: zodResolver(signInSchema),
+		defaultValues: { email: "", password: "" }
+	});
+
+	async function onSubmit(values: SignInValues) {
+		const { error } = await authClient.signIn.email({
+			email: values.email,
+			password: values.password
+		});
+		if (error) {
+			const { field, message } = toAuthFormError(error);
+			form.setError(field, { message });
+			return;
+		}
+		router.push(afterSignInPath);
+		router.refresh();
+	}
+
+	const rootError = form.formState.errors.root;
+
+	return (
+		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+			<FieldGroup>
+				<TextInputField
+					control={form.control}
+					name="email"
+					label="Email"
+					type="email"
+					autoComplete="email"
+					placeholder="you@example.com"
+				/>
+				<TextInputField
+					control={form.control}
+					name="password"
+					label="Password"
+					type="password"
+					autoComplete="current-password"
+					placeholder="Your password"
+				/>
+				<Link
+					href={forgotPasswordPath}
+					className="text-muted-foreground -mt-3 self-end text-sm underline underline-offset-4"
+				>
+					Forgot your password?
+				</Link>
+				{rootError ? <FieldError errors={[rootError]} /> : null}
+				<LoadingButton type="submit" size="lg" loading={form.formState.isSubmitting}>
+					Sign in
+				</LoadingButton>
+			</FieldGroup>
+		</form>
+	);
+}

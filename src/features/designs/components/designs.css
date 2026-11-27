@@ -1,0 +1,88 @@
+/*
+ * Per-design tokens for card.css. Values come from the reference
+ * (walima-cards.html, "per-design color vars + content insets").
+ */
+
+.ic-design-red-and-gold {
+	color: #f6e8cc;
+	--ic-gold: #e6c372;
+	--ic-title: #e6c372;
+	--ic-name: #f2d58f;
+	--ic-line: rgba(230, 195, 114, 0.45);
+	--ic-note-bg: rgba(40, 0, 6, 0.28);
+	--ic-inset-top: 50px;
+	--ic-inset-side: 50px;
+	--ic-inset-bottom: 48px;
+}
+
+.ic-design-green-arch {
+	color: #eee6cf;
+	--ic-gold: #dab865;
+	--ic-title: #dab865;
+	--ic-name: #ecd08a;
+	--ic-line: rgba(218, 184, 101, 0.42);
+	--ic-note-bg: rgba(0, 20, 12, 0.3);
+	--ic-inset-top: 92px;
+	--ic-inset-side: 62px;
+	--ic-inset-bottom: 46px;
+}
+
+.ic-design-ivory-alpona {
+	color: #3d141b;
+	--ic-gold: #a87a24;
+	--ic-title: #8a1c2b;
+	--ic-name: #8a1c2b;
+	--ic-line: rgba(138, 28, 43, 0.35);
+	--ic-note-bg: #f5e6da;
+	--ic-inset-top: 80px;
+	--ic-inset-side: 62px;
+	--ic-inset-bottom: 54px;
+}
+
+.ic-design-navy-jali {
+	color: #e9e4d6;
+	--ic-gold: #d8b46a;
+	--ic-title: #d8b46a;
+	--ic-name: #e8cd8e;
+	--ic-line: rgba(216, 180, 106, 0.4);
+	--ic-note-bg: rgba(255, 255, 255, 0.05);
+	--ic-inset-top: 100px;
+	--ic-inset-side: 62px;
+	--ic-inset-bottom: 44px;
+}
+
+.ic-design-jamdani {
+	color: #2b2a27;
+	--ic-gold: #a8822f;
+	--ic-title: #1d5c63;
+	--ic-name: #1d5c63;
+	--ic-line: rgba(29, 92, 99, 0.35);
+	--ic-note-bg: #ede6d4;
+	--ic-inset-top: 62px;
+	--ic-inset-side: 50px;
+	--ic-inset-bottom: 60px;
+}
+
+.ic-design-nakshi-kantha {
+	color: #2a2f4a;
+	--ic-gold: #b3262e;
+	--ic-title: #b3262e;
+	--ic-name: #2c3e7a;
+	--ic-line: rgba(44, 62, 122, 0.35);
+	--ic-note-bg: #ece0c3;
+	--ic-inset-top: 72px;
+	--ic-inset-side: 56px;
+	--ic-inset-bottom: 58px;
+}
+
+.ic-design-blush-florals {
+	color: #4a2a31;
+	--ic-gold: #a9823f;
+	--ic-title: #7a3346;
+	--ic-name: #7a3346;
+	--ic-line: rgba(169, 130, 63, 0.45);
+	--ic-note-bg: #f8e4df;
+	--ic-inset-top: 62px;
+	--ic-inset-side: 58px;
+	--ic-inset-bottom: 56px;
+}

@@ -1,0 +1,75 @@
+"use client";
+
+import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useId } from "react";
+import { type Control, Controller } from "react-hook-form";
+
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+
+import type { EventLanguage } from "@/features/card-content/types/event-language";
+import { formatNumber } from "@/features/card-content/utils/format";
+import { outlineButtonClass } from "@/features/guest-page/utils/guest-page-classes";
+import type { RsvpText } from "@/features/guest-page/utils/guest-page-text";
+import type { RsvpFormValues } from "@/features/invitations/schemas/rsvp-schemas";
+
+type PartySizeStepperProps = {
+	control: Control<RsvpFormValues>;
+	name: "partySize";
+	max: number;
+	text: RsvpText;
+	language: EventLanguage;
+};
+
+/**
+ * How many people are coming, from 1 to the seat limit, with one-fewer and
+ * one-more buttons. The count is an <output>, so it shows Bengali digits on
+ * Bengali events, which a number input cannot.
+ */
+export function PartySizeStepper({ control, name, max, text, language }: PartySizeStepperProps) {
+	const outputId = useId();
+	return (
+		<Controller
+			control={control}
+			name={name}
+			render={({ field, fieldState }) => (
+				<Field data-invalid={fieldState.invalid}>
+					<FieldLabel htmlFor={outputId}>{text.partySize}</FieldLabel>
+					<div className="flex items-center gap-4">
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-lg"
+							aria-label={text.fewer}
+							className={outlineButtonClass}
+							disabled={field.value <= 1}
+							onClick={() => field.onChange(field.value - 1)}
+						>
+							<HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
+						</Button>
+						<output
+							id={outputId}
+							aria-live="polite"
+							className="min-w-8 text-center text-2xl font-semibold tabular-nums"
+						>
+							{formatNumber(field.value, language)}
+						</output>
+						<Button
+							type="button"
+							variant="outline"
+							size="icon-lg"
+							aria-label={text.more}
+							className={outlineButtonClass}
+							disabled={field.value >= max}
+							onClick={() => field.onChange(field.value + 1)}
+						>
+							<HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
+						</Button>
+					</div>
+					{fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
+				</Field>
+			)}
+		/>
+	);
+}

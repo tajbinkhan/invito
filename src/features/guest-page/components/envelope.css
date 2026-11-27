@@ -1,0 +1,133 @@
+/*
+ * The sealed envelope (EnvelopeScene). Sizes are shares of a 320x230
+ * envelope so it shrinks on narrow phones. Only transform and opacity
+ * change; the timings are the spec's (#1), and the rise must match
+ * riseDelayMs and riseMs in utils/envelope-motion.ts.
+ */
+
+.gp-envelope {
+	--gp-seal: #8d1b1b;
+	--gp-seal-ink: #f3d6a0;
+	position: absolute;
+	inset: 0;
+	z-index: 5;
+	background: var(--gp-bg);
+}
+
+.gp-envelope-name {
+	font-size: var(--text-3xl);
+	line-height: 1.3;
+}
+
+.gp-envelope-art {
+	position: relative;
+	isolation: isolate;
+	width: min(20rem, 100%);
+	aspect-ratio: 32 / 23;
+	perspective: 900px;
+}
+
+.gp-envelope-body,
+.gp-envelope-front {
+	position: absolute;
+	inset: 0;
+	transition:
+		transform 360ms var(--gp-ease-out),
+		opacity 260ms var(--gp-ease-out);
+}
+
+.gp-envelope-back {
+	position: absolute;
+	inset: 0;
+	border-radius: 6px;
+	background: color-mix(in oklch, var(--gp-accent) 88%, black);
+	box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+}
+
+.gp-envelope-flap {
+	position: absolute;
+	inset-inline: 0;
+	top: 0;
+	/* A little past the pocket's V (64%), so no card shows between them. */
+	height: 66%;
+	z-index: 2;
+	transform-origin: top;
+	background: color-mix(in oklch, var(--gp-accent) 92%, white);
+	clip-path: polygon(0 0, 100% 0, 50% 100%);
+	transition: transform 420ms var(--gp-ease-out);
+}
+
+.gp-envelope-pocket {
+	position: absolute;
+	inset: 0;
+	clip-path: inset(-400% 0 0 0);
+}
+
+.gp-envelope-card {
+	position: absolute;
+	left: 9.375%;
+	right: 9.375%;
+	top: 6.087%;
+	transition: transform 650ms var(--gp-ease-out) 380ms;
+}
+
+.gp-envelope-card[data-hidden] {
+	visibility: hidden;
+}
+
+.gp-envelope-front {
+	border-radius: 6px;
+	background: var(--gp-accent);
+	clip-path: polygon(0 0, 50% 64%, 100% 0, 100% 100%, 0 100%);
+}
+
+.gp-envelope-seal {
+	position: absolute;
+	left: 50%;
+	top: 58%;
+	z-index: 10;
+	display: grid;
+	place-items: center;
+	width: 4rem;
+	height: 4rem;
+	border-radius: 9999px;
+	transform: translate(-50%, -50%);
+	background: var(--gp-seal);
+	color: var(--gp-seal-ink);
+	font-size: var(--text-sm);
+	box-shadow:
+		inset 0 0 0 3px rgba(255, 255, 255, 0.15),
+		0 4px 10px rgba(0, 0, 0, 0.35);
+	transition: opacity 160ms var(--gp-ease-out);
+}
+
+.gp-envelope-greeting {
+	transition: opacity 300ms var(--gp-ease-out);
+}
+
+.gp-envelope-hint {
+	transition: opacity 200ms var(--gp-ease-out);
+}
+
+/* Opening: the flap turns open, then the card rises. */
+.gp-envelope[data-opening] .gp-envelope-flap {
+	z-index: -1;
+	transform: rotateX(180deg);
+}
+
+.gp-envelope[data-opening] .gp-envelope-card {
+	transform: translateY(-62%);
+}
+
+.gp-envelope[data-opening] .gp-envelope-greeting,
+.gp-envelope[data-opening] .gp-envelope-hint,
+.gp-envelope[data-opening] .gp-envelope-seal {
+	opacity: 0;
+}
+
+/* Exiting: the empty envelope drops away under the gliding card. */
+.gp-envelope[data-exiting] .gp-envelope-body,
+.gp-envelope[data-exiting] .gp-envelope-front {
+	transform: translateY(48px);
+	opacity: 0;
+}

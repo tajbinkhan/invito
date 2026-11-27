@@ -1,0 +1,246 @@
+/*
+ * Card styles, shared by every design. Ported from
+ * reference/Walima-Invitation-Cards/source/walima-cards.html.
+ *
+ * The card is laid out at a fixed 480x672 px (5x7 in at 96 dpi) and scaled to
+ * its frame, so text metrics and the shrink-to-fit loop do not depend on the
+ * screen. Every font size is multiplied by --ic-k, which InvitationCard lowers
+ * when the text would overflow.
+ *
+ * A design sets, on its own class: the card ink (color), --ic-gold, --ic-title,
+ * --ic-name, --ic-line, --ic-note-bg, and the content insets --ic-inset-top,
+ * --ic-inset-side and --ic-inset-bottom. Design colours live here, not in
+ * Tailwind, because they belong to the drawing, not to the app theme.
+ */
+
+.ic-frame {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 5 / 7;
+	overflow: hidden;
+}
+
+.ic-card {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 480px;
+	height: 672px;
+	overflow: hidden;
+	transform-origin: 0 0;
+	transform: scale(var(--ic-scale, 1));
+	font-family: var(--font-card-serif), serif;
+	text-align: center;
+}
+
+.ic-card * {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+.ic-ornaments {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.ic-content {
+	--ic-k: 1;
+	position: absolute;
+	top: var(--ic-inset-top);
+	left: var(--ic-inset-side);
+	right: var(--ic-inset-side);
+	bottom: var(--ic-inset-bottom);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.ic-content > * {
+	width: 100%;
+}
+
+.ic-bismillah {
+	font-family: var(--font-card-bismillah), var(--font-card-arabic), serif;
+	font-size: calc(var(--ic-k) * 18pt);
+	line-height: 1.25;
+	color: var(--ic-gold);
+}
+
+.ic-verse-arabic {
+	font-family: var(--font-card-arabic), serif;
+	font-size: calc(var(--ic-k) * 9.2pt);
+	line-height: 1.7;
+	color: var(--ic-gold);
+}
+
+.ic-verse-translation {
+	font-size: calc(var(--ic-k) * 6.6pt);
+	line-height: 1.55;
+	margin-top: 1px;
+}
+
+.ic-verse-reference {
+	font-size: calc(var(--ic-k) * 6.2pt);
+	color: var(--ic-gold);
+	margin-top: 1px;
+}
+
+.ic-divider {
+	display: block;
+	width: 150px;
+	height: 12px;
+	margin: 0 auto;
+	color: var(--ic-gold);
+}
+
+.ic-title {
+	font-family: var(--font-card-display), cursive;
+	font-weight: 400;
+	font-size: calc(var(--ic-k) * 19pt);
+	line-height: 1.15;
+	color: var(--ic-title);
+}
+
+.ic-greeting {
+	font-size: calc(var(--ic-k) * 7.8pt);
+	line-height: 1.6;
+	white-space: pre-line;
+}
+
+.ic-name {
+	font-family: var(--font-card-display), cursive;
+	font-size: calc(var(--ic-k) * 19pt);
+	line-height: 1.3;
+	color: var(--ic-name);
+}
+
+.ic-parents {
+	font-size: calc(var(--ic-k) * 6.8pt);
+	line-height: 1.4;
+}
+
+.ic-and {
+	font-family: var(--font-card-display), cursive;
+	font-size: calc(var(--ic-k) * 12pt);
+	line-height: 1.15;
+	color: var(--ic-gold);
+	margin-top: 2px;
+}
+
+.ic-milestone {
+	font-size: calc(var(--ic-k) * 8.2pt);
+	line-height: 1.4;
+	color: var(--ic-gold);
+}
+
+.ic-event {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px 10px;
+	padding: 6px 4px;
+	border-top: 1px solid var(--ic-line);
+	border-bottom: 1px solid var(--ic-line);
+}
+
+.ic-event-full {
+	grid-column: 1 / -1;
+}
+
+.ic-event-label {
+	display: block;
+	font-size: calc(var(--ic-k) * 6.2pt);
+	color: var(--ic-gold);
+}
+
+.ic-event-value {
+	display: block;
+	font-size: calc(var(--ic-k) * 8.2pt);
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.ic-event-sub {
+	display: block;
+	font-size: calc(var(--ic-k) * 6.2pt);
+	line-height: 1.3;
+	opacity: 0.85;
+}
+
+.ic-note {
+	background: var(--ic-note-bg);
+	border: 1px solid var(--ic-gold);
+	border-radius: 4px;
+	padding: 5px 10px 6px;
+	box-shadow:
+		inset 0 0 0 2px var(--ic-note-bg),
+		inset 0 0 0 3px var(--ic-line);
+}
+
+.ic-note-label {
+	font-family: var(--font-card-display), cursive;
+	font-size: calc(var(--ic-k) * 10.5pt);
+	line-height: 1.25;
+	color: var(--ic-title);
+}
+
+.ic-note-label::before,
+.ic-note-label::after {
+	content: "";
+	display: inline-block;
+	width: 5px;
+	height: 5px;
+	background: var(--ic-gold);
+	transform: rotate(45deg);
+	vertical-align: middle;
+	margin: 0 7px 3px;
+}
+
+.ic-note-text {
+	font-size: calc(var(--ic-k) * 6.9pt);
+	line-height: 1.55;
+}
+
+.ic-sign-label {
+	font-size: calc(var(--ic-k) * 6.6pt);
+	color: var(--ic-gold);
+}
+
+.ic-sign-list {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 2px 18px;
+}
+
+.ic-sign-name {
+	font-size: calc(var(--ic-k) * 9pt);
+	font-weight: 700;
+	line-height: 1.35;
+	color: var(--ic-name);
+}
+
+.ic-sign-detail {
+	font-size: calc(var(--ic-k) * 6.4pt);
+	line-height: 1.4;
+}
+
+.ic-greeting,
+.ic-verse-translation,
+.ic-event-value,
+.ic-note-text {
+	text-wrap: balance;
+}
+
+/* English cards: Galada has no good Latin letters, so display text uses
+   Cormorant Garamond and body text the Latin part of Noto Serif Bengali. */
+.ic-card:lang(en) .ic-title,
+.ic-card:lang(en) .ic-name,
+.ic-card:lang(en) .ic-and,
+.ic-card:lang(en) .ic-note-label {
+	font-family: var(--font-card-latin-display), serif;
+	font-weight: 600;
+}
