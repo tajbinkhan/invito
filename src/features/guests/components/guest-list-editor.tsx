@@ -14,7 +14,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { AddGuestForm } from "./add-guest-form";
-import { GuestTable } from "./guest-table";
+import { GuestTable, type GuestTableShare } from "./guest-table";
 import { PasteGuestsForm } from "./paste-guests-form";
 import type { GuestRow } from "@/features/guests/utils/guest-row";
 import {
@@ -23,15 +23,23 @@ import {
 	removeGuestAction,
 	updateGuestAction
 } from "@/features/invitations/actions/guest-actions";
+import { markSentAction } from "@/features/invitations/actions/share-actions";
 
 type GuestListEditorProps = {
 	eventId: string;
 	defaultSeatLimit: number;
 	guests: GuestRow[];
+	/** The share buttons' message and whether the event's links work yet. */
+	share: Omit<GuestTableShare, "onSent">;
 };
 
-/** Add one guest or paste a list, and edit or remove the guests already added. */
-export function GuestListEditor({ eventId, defaultSeatLimit, guests }: GuestListEditorProps) {
+/** Add one guest or paste a list, and share, edit or remove the guests already added. */
+export function GuestListEditor({
+	eventId,
+	defaultSeatLimit,
+	guests,
+	share
+}: GuestListEditorProps) {
 	return (
 		<div className="grid gap-8 lg:grid-cols-5">
 			<Card className="lg:col-span-2 lg:self-start">
@@ -51,7 +59,7 @@ export function GuestListEditor({ eventId, defaultSeatLimit, guests }: GuestList
 				</CardContent>
 			</Card>
 
-			<div className="lg:col-span-3">
+			<div className="min-w-0 lg:col-span-3">
 				{guests.length === 0 ? (
 					<Empty className="border">
 						<EmptyHeader>
@@ -71,6 +79,7 @@ export function GuestListEditor({ eventId, defaultSeatLimit, guests }: GuestList
 						defaultSeatLimit={defaultSeatLimit}
 						onSave={updateGuestAction}
 						onRemove={removeGuestAction}
+						share={{ ...share, onSent: markSentAction }}
 					/>
 				)}
 			</div>

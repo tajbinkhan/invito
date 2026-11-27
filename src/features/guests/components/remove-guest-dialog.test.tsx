@@ -12,7 +12,9 @@ const guest: GuestRow = {
 	seatLimit: 2,
 	seatLimitOverride: null,
 	hasDuplicateName: false,
-	opened: false
+	opened: false,
+	sent: false,
+	link: "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv"
 };
 
 function renderDialog(result: GuestActionResult = { ok: true }) {

@@ -1,11 +1,9 @@
-import { io } from "next/cache";
-
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { GuestPage } from "./guest-page";
 import { InvitationUnavailable } from "./invitation-unavailable";
 import { RecordOpened } from "./record-opened";
-import { invitations } from "@/features/invitations/utils/app-invitations";
+import { loadInvitation } from "@/features/guest-page/utils/load-invitation";
 
 /**
  * The guest route's screen. It reads the invitation from the database on
@@ -13,10 +11,7 @@ import { invitations } from "@/features/invitations/utils/app-invitations";
  * Render it inside <Suspense>.
  */
 export async function GuestInvitationScreen({ code }: { code: string }) {
-	// Request time only: the database driver must not run while Next.js
-	// prerenders the route's shell (Cache Components).
-	await io();
-	const result = await invitations.openInvitation(code);
+	const result = await loadInvitation(code);
 	if (result.status === "unavailable") return <InvitationUnavailable />;
 
 	return (
