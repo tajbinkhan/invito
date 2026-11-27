@@ -1,9 +1,16 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { event, inviter } from "@/lib/db/schema";
+import type { Database } from "@/lib/db/types";
+
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import type { EventType } from "@/features/card-content/types/event-type";
-import { type DesignId, defaultDesignId, designIdSchema } from "@/features/designs/schemas/design-id";
+import {
+	type DesignId,
+	defaultDesignId,
+	designIdSchema
+} from "@/features/designs/schemas/design-id";
 import {
 	type EventDetails,
 	type Inviter,
@@ -15,8 +22,6 @@ import {
 	splitLocalDateTime,
 	zonedDateTimeToInstant
 } from "@/features/invitations/utils/zoned-time";
-import { event, inviter } from "@/lib/db/schema";
-import type { Database } from "@/lib/db/types";
 
 // The invitation module: every rule about events, guests (guest-list.ts) and
 // later invitations and RSVPs sits behind this interface. Server Actions and route
@@ -52,12 +57,14 @@ export type EventSummary = {
 export type Invitations = EventOperations & GuestOperations;
 
 type EventOperations = {
-	/** Saves a new draft event owned by the host, in the default design. */
-	createDraftEvent(hostId: string, details: EventDetails): Promise<HostEvent>;
+	/** Saves a new draft event owned by the host, in the chosen design (the default one if none). */
+	createDraftEvent(hostId: string, details: EventDetails, designId?: DesignId): Promise<HostEvent>;
 	/** The host's event, or null when it does not exist or another host owns it. */
 	getEvent(hostId: string, eventId: string): Promise<HostEvent | null>;
 	/** Replaces the event's details and inviters. Null when the host does not own it. */
 	updateEvent(hostId: string, eventId: string, details: EventDetails): Promise<HostEvent | null>;
+	/** Switches the event to another design. Null when the host does not own it. */
+	changeDesign(hostId: string, eventId: string, designId: DesignId): Promise<HostEvent | null>;
 	/** The host's own events, newest first. */
 	listEvents(hostId: string): Promise<EventSummary[]>;
 };
@@ -163,11 +170,11 @@ function createEventOperations(db: Database): EventOperations {
 	return {
 		getEvent,
 
-		async createDraftEvent(hostId, details) {
+		async createDraftEvent(hostId, details, designId = defaultDesignId) {
 			return db.transaction(async tx => {
 				const [row] = await tx
 					.insert(event)
-					.values({ ...toEventColumns(details), hostId, designId: defaultDesignId })
+					.values({ ...toEventColumns(details), hostId, designId })
 					.returning();
 				const inviterRows = await tx
 					.insert(inviter)
@@ -193,6 +200,16 @@ function createEventOperations(db: Database): EventOperations {
 						: [];
 				return toHostEvent(row, inviterRows);
 			});
+		},
+
+		async changeDesign(hostId, eventId, designId) {
+			if (!eventIdSchema.safeParse(eventId).success) return null;
+			const [row] = await db
+				.update(event)
+				.set({ designId })
+				.where(and(eq(event.id, eventId), eq(event.hostId, hostId)))
+				.returning({ id: event.id });
+			return row ? getEvent(hostId, row.id) : null;
 		},
 
 		async listEvents(hostId) {
