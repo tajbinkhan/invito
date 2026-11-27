@@ -4,7 +4,10 @@ import type { Guest } from "@/features/invitations/utils/guest-list";
 export type GuestRow = Pick<
 	Guest,
 	"id" | "name" | "phone" | "seatLimit" | "seatLimitOverride" | "hasDuplicateName"
->;
+> & {
+	/** Whether the guest has opened their invitation (not the host or a preview). */
+	opened: boolean;
+};
 
 /** Picks the screen's fields, so nothing else about a guest reaches the browser. */
 export function toGuestRow(guest: Guest): GuestRow {
@@ -14,6 +17,7 @@ export function toGuestRow(guest: Guest): GuestRow {
 		phone: guest.phone,
 		seatLimit: guest.seatLimit,
 		seatLimitOverride: guest.seatLimitOverride,
-		hasDuplicateName: guest.hasDuplicateName
+		hasDuplicateName: guest.hasDuplicateName,
+		opened: guest.openedAt !== null
 	};
 }

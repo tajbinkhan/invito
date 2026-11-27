@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireHost } from "@/features/auth/utils/session";
-import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
-import { invitations } from "@/features/invitations/utils/app-invitations";
 
 import { CreateEventFlow } from "./create-event-flow";
 import { EditEventForm } from "./edit-event-form";
+import { PublishEvent } from "./publish-event";
+import { requireHost } from "@/features/auth/utils/session";
+import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
+import { invitations } from "@/features/invitations/utils/app-invitations";
 
 // Server screens for /events/new and /events/[eventId]. They read the session
 // (and the database), so pages render them inside <Suspense>.
@@ -73,6 +74,11 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 				<Badge variant={event.status === "draft" ? "secondary" : "default"}>
 					{event.status === "draft" ? "Draft" : "Published"}
 				</Badge>
+				{event.status === "draft" ? (
+					<div className="ms-auto">
+						<PublishEvent eventId={event.id} />
+					</div>
+				) : null}
 			</header>
 			<EditEventForm
 				eventId={event.id}

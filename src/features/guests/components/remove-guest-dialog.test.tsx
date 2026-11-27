@@ -11,7 +11,8 @@ const guest: GuestRow = {
 	phone: "",
 	seatLimit: 2,
 	seatLimitOverride: null,
-	hasDuplicateName: false
+	hasDuplicateName: false,
+	opened: false
 };
 
 function renderDialog(result: GuestActionResult = { ok: true }) {

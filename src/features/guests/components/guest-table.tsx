@@ -23,7 +23,7 @@ type GuestTableProps = {
 	onRemove: (guestId: string) => Promise<GuestActionResult>;
 };
 
-/** The event's guests with their phone number and seat limit, and edit and remove buttons. */
+/** The event's guests with their phone number, seat limit and whether they opened the invitation, and edit and remove buttons. */
 export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove }: GuestTableProps) {
 	return (
 		<Table>
@@ -32,6 +32,7 @@ export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove }: Guest
 					<TableHead>Name</TableHead>
 					<TableHead>Phone</TableHead>
 					<TableHead>Seats</TableHead>
+					<TableHead>Opened</TableHead>
 					<TableHead>
 						<span className="sr-only">Actions</span>
 					</TableHead>
@@ -52,6 +53,13 @@ export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove }: Guest
 							{guest.seatLimitOverride === null ? (
 								<span className="text-muted-foreground"> (default)</span>
 							) : null}
+						</TableCell>
+						<TableCell>
+							{guest.opened ? (
+								<Badge variant="secondary">Opened</Badge>
+							) : (
+								<span className="text-muted-foreground">Not yet</span>
+							)}
 						</TableCell>
 						<TableCell>
 							<div className="flex justify-end gap-2">

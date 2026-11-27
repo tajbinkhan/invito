@@ -1,0 +1,213 @@
+/*
+ * The guest page around the card. Each design sets the page palette
+ * (values from the prototype's page palettes), and every rule below reads it.
+ * Plain CSS, like the card styles: these colours are design tokens.
+ */
+
+.gp-design-red-and-gold {
+	--gp-bg: #3a050c;
+	--gp-ink: #f6e8cc;
+	--gp-accent: #e6c372;
+	--gp-on-accent: #3a050c;
+}
+
+.gp-design-green-arch {
+	--gp-bg: #072820;
+	--gp-ink: #eee6cf;
+	--gp-accent: #dab865;
+	--gp-on-accent: #072820;
+}
+
+.gp-design-ivory-alpona {
+	--gp-bg: #f4ecdd;
+	--gp-ink: #3d141b;
+	--gp-accent: #8a1c2b;
+	--gp-on-accent: #fbf5e9;
+	--gp-tone: light;
+}
+
+.gp-design-navy-jali {
+	--gp-bg: #0a1430;
+	--gp-ink: #e9e4d6;
+	--gp-accent: #d8b46a;
+	--gp-on-accent: #0a1430;
+}
+
+.gp-design-jamdani {
+	--gp-bg: #ede6d6;
+	--gp-ink: #2b2a27;
+	--gp-accent: #1d5c63;
+	--gp-on-accent: #f6f1e6;
+	--gp-tone: light;
+}
+
+.gp-design-nakshi-kantha {
+	--gp-bg: #ece0c6;
+	--gp-ink: #2a2f4a;
+	--gp-accent: #b3262e;
+	--gp-on-accent: #f3ead6;
+	--gp-tone: light;
+}
+
+.gp-design-blush-florals {
+	--gp-bg: #f8ebe6;
+	--gp-ink: #4a2a31;
+	--gp-accent: #7a3346;
+	--gp-on-accent: #fdf7f3;
+	--gp-tone: light;
+}
+
+/* Surfaces and lines: light on dark designs, dark on light ones. */
+.gp-root {
+	--gp-surface: rgba(255, 255, 255, 0.06);
+	--gp-line: rgba(255, 255, 255, 0.14);
+	--gp-muted: color-mix(in oklch, var(--gp-ink) 68%, transparent);
+	--gp-peek: 7.25rem;
+	--gp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	background: var(--gp-bg);
+	color: var(--gp-ink);
+}
+
+.gp-design-ivory-alpona,
+.gp-design-jamdani,
+.gp-design-nakshi-kantha,
+.gp-design-blush-florals {
+	--gp-surface: rgba(0, 0, 0, 0.035);
+	--gp-line: rgba(0, 0, 0, 0.1);
+}
+
+.gp-root:lang(bn) {
+	font-family: var(--font-card-serif), serif;
+}
+
+.gp-muted {
+	color: var(--gp-muted);
+}
+
+.gp-name {
+	color: var(--gp-accent);
+	font-family: var(--font-card-display), serif;
+	font-size: 1.25rem;
+}
+
+.gp-root:lang(en) .gp-name {
+	font-family: var(--font-card-latin-display), serif;
+	font-weight: 600;
+}
+
+.gp-badge {
+	border-color: var(--gp-line);
+	color: var(--gp-ink);
+}
+
+.gp-card-stage {
+	bottom: calc(var(--gp-peek) + 0.5rem);
+	transition:
+		transform 280ms var(--gp-ease-out),
+		opacity 280ms var(--gp-ease-out);
+}
+
+.gp-card-stage[data-sheet-open] {
+	transform: scale(0.94);
+	opacity: 0.45;
+}
+
+.gp-card-shadow {
+	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.gp-scrim,
+.gp-scrim:hover {
+	background: transparent;
+	cursor: default;
+}
+
+.gp-sheet {
+	height: 78dvh;
+	transform: translateY(calc(78dvh - var(--gp-peek)));
+	transition: transform 300ms var(--gp-ease-out);
+	background: var(--gp-bg);
+	border-top: 1px solid var(--gp-line);
+	box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.gp-sheet[data-open] {
+	transform: translateY(0);
+}
+
+.gp-handle-button,
+.gp-handle-button[aria-expanded="true"] {
+	background: transparent;
+}
+
+.gp-handle-button:hover {
+	background: var(--gp-surface);
+}
+
+/* The tabs fade in as the panel opens; closed, only the peek row shows. */
+.gp-sheet-panel {
+	transition: opacity 200ms var(--gp-ease-out);
+}
+
+.gp-sheet:not([data-open]) .gp-sheet-panel {
+	opacity: 0;
+}
+
+.gp-handle {
+	background: var(--gp-line);
+}
+
+.gp-button-accent,
+.gp-button-accent:hover {
+	background: var(--gp-accent);
+	color: var(--gp-on-accent);
+}
+
+.gp-button-accent:hover {
+	opacity: 0.9;
+}
+
+.gp-button-outline,
+.gp-button-outline:hover {
+	border-color: var(--gp-line);
+	background: transparent;
+	color: var(--gp-ink);
+}
+
+.gp-button-outline:hover,
+.gp-button-surface {
+	background: var(--gp-surface);
+	color: var(--gp-ink);
+}
+
+.gp-button-surface:hover {
+	background: var(--gp-line);
+}
+
+.gp-tabs-list {
+	background: var(--gp-surface);
+}
+
+.gp-tab {
+	color: var(--gp-muted);
+}
+
+.gp-tab[data-active] {
+	background: var(--gp-accent);
+	color: var(--gp-on-accent);
+}
+
+.gp-divide > * + * {
+	border-top: 1px solid var(--gp-line);
+}
+
+.gp-skeleton {
+	background: var(--gp-surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gp-root * {
+		transition-duration: 0ms !important;
+		transition-delay: 0ms !important;
+	}
+}
