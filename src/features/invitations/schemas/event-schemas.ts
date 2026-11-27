@@ -76,14 +76,17 @@ export const honoreesSchema = z.discriminatedUnion("type", [
 	otherHonoreesSchema
 ]);
 
+/** An optional phone number as typed, "" for none. Inviters and guests share it. */
+export const phoneSchema = z
+	.string()
+	.trim()
+	.max(20, tooLong(20))
+	.refine(value => value === "" || /^\+?[\d\s-]{6,}$/.test(value), "Enter a valid phone number");
+
 export const inviterSchema = z.object({
 	name: requiredText("Enter the inviter's name", 100),
 	relation: optionalText(100),
-	phone: z
-		.string()
-		.trim()
-		.max(20, tooLong(20))
-		.refine(value => value === "" || /^\+?[\d\s-]{6,}$/.test(value), "Enter a valid phone number")
+	phone: phoneSchema
 });
 
 export const eventDetailsSchema = z

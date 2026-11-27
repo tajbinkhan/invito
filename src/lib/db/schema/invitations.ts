@@ -16,9 +16,9 @@ import { eventLanguages } from "../../../features/card-content/types/event-langu
 import { eventTypes } from "../../../features/card-content/types/event-type";
 import { user } from "./auth";
 
-// Events and their inviters. Read and write them only through the invitation
-// module (src/features/invitations/utils/invitations.ts), which checks that the
-// host owns the event.
+// Events, their inviters and their guests. Read and write them only through
+// the invitation module (src/features/invitations/utils/invitations.ts), which
+// checks that the host owns the event.
 
 export const eventTypeEnum = pgEnum("event_type", eventTypes);
 
@@ -78,11 +78,43 @@ export const inviter = pgTable(
 	table => [index("inviter_event_id_idx").on(table.eventId)]
 );
 
+export const guest = pgTable(
+	"guest",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		eventId: uuid("event_id")
+			.notNull()
+			.references(() => event.id, { onDelete: "cascade" }),
+		name: text("name").notNull(),
+		phone: text("phone"),
+		// Null: the event's default seat limit applies.
+		seatLimitOverride: integer("seat_limit_override"),
+		// 16 random bytes in base64url (22 characters), the guest's only
+		// credential (ADR 0002).
+		code: text("code").notNull().unique(),
+		// Keeps the order guests were added in, including within one paste.
+		listOrder: integer("list_order").generatedAlwaysAsIdentity().notNull(),
+		sentAt: timestamp("sent_at", { withTimezone: true }),
+		openedAt: timestamp("opened_at", { withTimezone: true }),
+		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	table => [index("guest_event_id_idx").on(table.eventId)]
+);
+
 export const eventRelations = relations(event, ({ one, many }) => ({
 	host: one(user, { fields: [event.hostId], references: [user.id] }),
-	inviters: many(inviter)
+	inviters: many(inviter),
+	guests: many(guest)
 }));
 
 export const inviterRelations = relations(inviter, ({ one }) => ({
 	event: one(event, { fields: [inviter.eventId], references: [event.id] })
+}));
+
+export const guestRelations = relations(guest, ({ one }) => ({
+	event: one(event, { fields: [guest.eventId], references: [event.id] })
 }));

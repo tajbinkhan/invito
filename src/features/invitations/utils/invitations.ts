@@ -9,6 +9,7 @@ import {
 	type Inviter,
 	honoreesSchema
 } from "@/features/invitations/schemas/event-schemas";
+import { type GuestOperations, createGuestOperations } from "@/features/invitations/utils/guest-list";
 import {
 	instantToZonedDateTime,
 	splitLocalDateTime,
@@ -17,8 +18,8 @@ import {
 import { event, inviter } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
-// The invitation module: every rule about events (and later guests,
-// invitations and RSVPs) sits behind this interface. Server Actions and route
+// The invitation module: every rule about events, guests (guest-list.ts) and
+// later invitations and RSVPs sits behind this interface. Server Actions and route
 // handlers validate input with Zod, take the host id from the session
 // (requireHost), and call these operations. Every host-side operation takes
 // that host id and treats an event the host does not own as missing.
@@ -48,7 +49,9 @@ export type EventSummary = {
 	venueName: string;
 };
 
-export type Invitations = {
+export type Invitations = EventOperations & GuestOperations;
+
+type EventOperations = {
 	/** Saves a new draft event owned by the host, in the default design. */
 	createDraftEvent(hostId: string, details: EventDetails): Promise<HostEvent>;
 	/** The host's event, or null when it does not exist or another host owns it. */
@@ -144,6 +147,10 @@ function toHostEvent(row: EventRow, inviterRows: InviterRow[]): HostEvent {
 }
 
 export function createInvitations(db: Database): Invitations {
+	return { ...createEventOperations(db), ...createGuestOperations(db) };
+}
+
+function createEventOperations(db: Database): EventOperations {
 	async function getEvent(hostId: string, eventId: string): Promise<HostEvent | null> {
 		if (!eventIdSchema.safeParse(eventId).success) return null;
 		const row = await db.query.event.findFirst({
