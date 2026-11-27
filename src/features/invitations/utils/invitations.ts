@@ -22,6 +22,10 @@ import {
 	createInvitationPageOperations
 } from "@/features/invitations/utils/invitation-page";
 import {
+	type SharingOperations,
+	createSharingOperations
+} from "@/features/invitations/utils/sharing";
+import {
 	splitLocalDateTime,
 	zonedDateTimeToInstant
 } from "@/features/invitations/utils/zoned-time";
@@ -59,7 +63,10 @@ export type EventSummary = {
 	venueName: string;
 };
 
-export type Invitations = EventOperations & GuestOperations & InvitationPageOperations;
+export type Invitations = EventOperations &
+	GuestOperations &
+	InvitationPageOperations &
+	SharingOperations;
 
 type EventOperations = {
 	/** Saves a new draft event owned by the host, in the chosen design (the default one if none). */
@@ -133,7 +140,8 @@ export function createInvitations(db: Database, options: InvitationsOptions = {}
 	return {
 		...createEventOperations(db, now),
 		...createGuestOperations(db),
-		...createInvitationPageOperations(db, now)
+		...createInvitationPageOperations(db, now),
+		...createSharingOperations(db, now)
 	};
 }
 
