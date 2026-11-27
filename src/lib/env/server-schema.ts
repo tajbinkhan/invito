@@ -4,6 +4,8 @@ const email = "[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+";
 // "auth@example.com" or "Invito <auth@example.com>", the two forms Resend takes.
 const emailFromPattern = new RegExp(`^(?:${email}|[^<>]+<${email}>)$`);
 
+export const emailTransports = ["resend", "log"] as const;
+
 const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function isSecureOrLocal(url: string): boolean {
@@ -32,9 +34,19 @@ export const serverEnvSchema = z
 		EMAIL_FROM: z
 			.string()
 			.trim()
-			.regex(emailFromPattern, 'must be an email address or "Name <email address>"')
+			.regex(emailFromPattern, 'must be an email address or "Name <email address>"'),
+		// "log" writes auth emails to a local file instead of sending them, for
+		// E2E tests. Production always sends through Resend.
+		EMAIL_TRANSPORT: z.enum(emailTransports).default("resend")
 	})
 	.superRefine((env, context) => {
+		if (env.NODE_ENV === "production" && env.EMAIL_TRANSPORT !== "resend") {
+			context.addIssue({
+				code: "custom",
+				path: ["EMAIL_TRANSPORT"],
+				message: "must be resend in production"
+			});
+		}
 		// Better Auth marks cookies Secure only for an https:// base URL.
 		// localhost stays allowed because `next build` and `next typegen` run as
 		// production on a developer's machine too.

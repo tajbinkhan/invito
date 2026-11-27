@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import { deleteUsersByEmail, markEmailVerified } from "./fixtures/db";
+import { deleteUsersByEmail } from "./fixtures/db";
+import { waitForEmailLink } from "./fixtures/emails";
 
-// These tests start signed out and make their own account.
+// These tests start signed out and make their own account. The dev server
+// writes auth emails to a file instead of sending them (fixtures/emails.ts).
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const createdEmails: string[] = [];
@@ -10,6 +12,12 @@ const createdEmails: string[] = [];
 test.afterAll(async () => {
 	await deleteUsersByEmail(createdEmails);
 });
+
+function newAccount() {
+	const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+	createdEmails.push(email);
+	return { email, password: `pw-${crypto.randomUUID()}` };
+}
 
 test.describe("host sign-in", () => {
 	test("should redirect to sign-in when nobody is signed in", async ({ page }) => {
@@ -20,11 +28,7 @@ test.describe("host sign-in", () => {
 	});
 
 	test("should sign up, verify the email, sign out and sign in again", async ({ page }) => {
-		// The dev server really sends the verification emails through Resend.
-		// delivered@resend.dev is Resend's test inbox, so nothing bounces.
-		const email = `delivered+e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@resend.dev`;
-		const password = `pw-${crypto.randomUUID()}`;
-		createdEmails.push(email);
+		const { email, password } = newAccount();
 
 		await page.goto("/");
 		// Base UI gives a Button rendered as a Link the role "button".
@@ -45,9 +49,12 @@ test.describe("host sign-in", () => {
 			page.getByText("Verify your email before you sign in. We sent you a new link.")
 		).toBeVisible();
 
-		// Stands in for opening the link in the email (covered in create-auth.test.ts).
-		await markEmailVerified(email);
+		await page.goto(await waitForEmailLink(email, "verify-email"));
+		await expect(page.getByRole("heading", { name: "Your email is verified" })).toBeVisible();
 
+		await page.goto("/sign-in");
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password").fill(password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
 		await expect(page).toHaveURL(/\/events$/);
 		await expect(page.getByRole("heading", { name: "No events yet" })).toBeVisible();
@@ -68,12 +75,38 @@ test.describe("host sign-in", () => {
 		await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
 	});
 
-	test("should show the reset form from the sign-in page", async ({ page }) => {
+	test("should reset a forgotten password from the emailed link", async ({ page }) => {
+		const { email, password } = newAccount();
+		const newPassword = `pw-${crypto.randomUUID()}`;
+
+		await page.goto("/sign-up");
+		await page.getByLabel("Name").fill("Amina Rahman");
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password").fill(password);
+		await page.getByRole("button", { name: "Create account" }).click();
+		await expect(page).toHaveURL(/\/check-email$/);
+		await page.goto(await waitForEmailLink(email, "verify-email"));
+		await expect(page.getByRole("heading", { name: "Your email is verified" })).toBeVisible();
+
 		await page.goto("/sign-in");
 		await page.getByRole("link", { name: "Forgot your password?" }).click();
-
 		await expect(page).toHaveURL(/\/forgot-password$/);
-		await expect(page.getByRole("heading", { name: "Forgot your password?" })).toBeVisible();
+		await page.getByLabel("Email").fill(email);
+		await page.getByRole("button", { name: "Send reset link" }).click();
+		await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+		await page.goto(await waitForEmailLink(email, "reset-password"));
+		await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
+		await page.getByLabel("New password", { exact: true }).fill(newPassword);
+		await page.getByLabel("Confirm new password").fill(newPassword);
+		await page.getByRole("button", { name: "Set new password" }).click();
+		await expect(page.getByRole("heading", { name: "Your password is changed" })).toBeVisible();
+
+		await page.goto("/sign-in");
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password").fill(newPassword);
+		await page.getByRole("button", { name: "Sign in", exact: true }).click();
+		await expect(page).toHaveURL(/\/events$/);
 	});
 
 	test("should say a reset link is not valid when it has no token", async ({ page }) => {

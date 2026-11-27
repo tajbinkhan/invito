@@ -148,6 +148,39 @@ describe("serverEnvSchema", () => {
 		}
 	);
 
+	it("should send email through Resend when EMAIL_TRANSPORT is not set", () => {
+		const env = parseEnv(serverEnvSchema, validServerEnv);
+
+		expect(env.EMAIL_TRANSPORT).toBe("resend");
+	});
+
+	it.each([
+		["development", "log", true],
+		["test", "log", true],
+		["production", "log", false],
+		["production", "resend", true],
+		["development", "smtp", false]
+	])(
+		"should check that NODE_ENV %s allows an EMAIL_TRANSPORT of %s: %s",
+		(nodeEnv, transport, ok) => {
+			const result = serverEnvSchema.safeParse({
+				...validServerEnv,
+				NODE_ENV: nodeEnv,
+				EMAIL_TRANSPORT: transport
+			});
+
+			expect(result.success).toBe(ok);
+		}
+	);
+
+	it("should never let production write auth emails to the log", () => {
+		const source = { ...validServerEnv, NODE_ENV: "production", EMAIL_TRANSPORT: "log" };
+
+		expect(() => parseEnv(serverEnvSchema, source)).toThrow(
+			"  - EMAIL_TRANSPORT: must be resend in production"
+		);
+	});
+
 	it("should name BETTER_AUTH_URL with the https rule when production uses http", () => {
 		const source = {
 			...validServerEnv,

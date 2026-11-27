@@ -36,8 +36,11 @@ export default defineConfig({
 	webServer: {
 		command: "pnpm dev",
 		url: baseURL,
-		env: { PORT: String(port) },
-		reuseExistingServer: !process.env.CI,
+		// The log transport writes auth emails to a file the tests read, so E2E
+		// never sends real email. A server someone else started could be using
+		// Resend, so it is never reused.
+		env: { PORT: String(port), EMAIL_TRANSPORT: "log" },
+		reuseExistingServer: false,
 		timeout: 120_000
 	}
 });

@@ -51,6 +51,7 @@ To add a variable:
 | `GOOGLE_CLIENT_SECRET` | server | yes      | Google OAuth client secret                                              |
 | `RESEND_API_KEY`       | server | yes      | Resend API key (`re_...`) for the verify-email and reset-password emails |
 | `EMAIL_FROM`           | server | yes      | Sender of those emails, `Invito <auth@your-domain>`, on a domain verified in Resend |
+| `EMAIL_TRANSPORT`      | server | no       | `resend` (default) sends the emails; `log` writes them to `test-results/auth-emails.jsonl` instead. Must be `resend` in production |
 
 `NODE_ENV` is set by Next.js and Vercel. The schema reads it only to require `https://` for
 `BETTER_AUTH_URL` in production, which makes Better Auth set `Secure` session cookies.
@@ -63,8 +64,11 @@ E2E host account. The app does not use them.
 Resend sends two emails and nothing else: the link to verify a new email sign-up, and the link to
 reset a password. Guests never get email. The sender is `src/lib/email/auth-email.ts`;
 `src/lib/auth/create-auth.ts` calls it from Better Auth's `sendVerificationEmail` and
-`sendResetPassword` hooks. Email sign-in needs a verified address. Tests never call Resend: MSW
-answers `https://api.resend.com/emails` (`test/mocks/resend.ts`).
+`sendResetPassword` hooks. Email sign-in needs a verified address. Tests never call Resend. In
+Vitest, MSW answers `https://api.resend.com/emails` (`test/mocks/resend.ts`). The Playwright dev
+server runs with `EMAIL_TRANSPORT=log`, and E2E tests open the links from
+`test-results/auth-emails.jsonl` (`src/lib/email/log-email.ts`). The env schema and the sender
+both refuse `log` in production.
 
 In the Google Cloud console, add `<BETTER_AUTH_URL>/api/auth/callback/google` as an authorised
 redirect URI for each URL the app runs on.
@@ -116,3 +120,7 @@ passes `db` from `src/lib/db`; tests pass an in-memory database from `createTest
   database, because they sign up and sign in through the app. A `setup` project signs the E2E host
   in once and saves the session to `e2e/.auth/host.json` (ignored by git); tests run signed in
   unless they call `test.use({ storageState: { cookies: [], origins: [] } })`.
+- The E2E dev server sends no email (`EMAIL_TRANSPORT=log`). Read a verification or reset link
+  with `waitForEmailLink` from `e2e/fixtures/emails.ts`. Playwright starts its own server on
+  `PORT` (default 3102). A dev server you started yourself on that port is not reused, because it
+  would send real email.
