@@ -303,6 +303,70 @@ describe("invitations: publishing and opening", () => {
 		);
 	});
 
+	describe("previewInvitation", () => {
+		it("should build the guest page for a sample guest from the host's published event", async () => {
+			const { eventId } = await publishedInvitation({ title: "Walima" }, "Rahim Uddin");
+
+			const page = await invitations.previewInvitation(host.id, eventId);
+
+			expect(page).toEqual(
+				expect.objectContaining({
+					language: "bn",
+					designId: "green-arch",
+					guestName: "রহিম উদ্দিন",
+					seatLimit: 2
+				})
+			);
+			expect(page?.card.title).toBe("Walima");
+		});
+
+		it("should work for a draft event", async () => {
+			const { eventId } = await draftInvitation();
+
+			const page = await invitations.previewInvitation(host.id, eventId);
+
+			expect(page?.designId).toBe("red-and-gold");
+		});
+
+		it("should use an English sample name on an English event", async () => {
+			const draft = await invitations.createDraftEvent(
+				host.id,
+				buildEventDetails({ language: "en" })
+			);
+
+			const page = await invitations.previewInvitation(host.id, draft.id);
+
+			expect(page?.guestName).toBe("Guest Name");
+		});
+
+		it("should not use any real guest's name", async () => {
+			const { eventId } = await publishedInvitation({}, "Rahim Uddin");
+
+			const page = await invitations.previewInvitation(host.id, eventId);
+
+			expect(page?.guestName).not.toBe("Rahim Uddin");
+		});
+
+		it("should refuse another host's event", async () => {
+			const { eventId } = await publishedInvitation();
+			const otherHost = await createHost(testDb.db);
+
+			expect(await invitations.previewInvitation(otherHost.id, eventId)).toBeNull();
+		});
+
+		it.each([missingId, "not-a-uuid"])("should return null when the event id is %s", async id => {
+			expect(await invitations.previewInvitation(host.id, id)).toBeNull();
+		});
+
+		it("should record no opened on the event's guests", async () => {
+			const { eventId, guest } = await publishedInvitation();
+
+			await invitations.previewInvitation(host.id, eventId);
+
+			expect(await openedAtOf(eventId, guest.id)).toBeNull();
+		});
+	});
+
 	describe("recordOpened", () => {
 		it("should record the first time a guest opens the invitation", async () => {
 			const { eventId, guest } = await publishedInvitation();
