@@ -1,0 +1,13 @@
+▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:3114
+- Network:       http://100.72.191.54:3114
+- Environments: .env.local
+✓ Ready in 451ms
+✓ Running next.config.ts took 156ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+○ Compiling /events/[eventId] ...
+ GET /events/00000000-0000-4000-8000-000000000000 200 in 3.2s (next.js: 1298ms, generate-params: 1292ms, application-code: 638ms)
+ GET /i/short 200 in 1106ms (next.js: 66ms, generate-params: 923ms, application-code: 118ms)
+[?25h
