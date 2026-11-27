@@ -25,6 +25,7 @@ export type GuestPageText = {
 	where: string;
 	invitedBy: string;
 	directions: string;
+	addToCalendar: string;
 	call: string;
 	/** Accessible name of an inviter's call button. */
 	callInviter: (name: string) => string;
@@ -60,6 +61,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		where: "কোথায়",
 		invitedBy: "আমন্ত্রণে",
 		directions: "দিকনির্দেশনা",
+		addToCalendar: "ক্যালেন্ডারে যোগ করুন",
 		call: "কল করুন",
 		callInviter: name => `${name}-কে কল করুন`,
 		preview: "প্রিভিউ"
@@ -77,6 +79,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		where: "Where",
 		invitedBy: "Invited by",
 		directions: "Directions",
+		addToCalendar: "Add to Calendar",
 		call: "Call",
 		callInviter: name => `Call ${name}`,
 		preview: "Preview"

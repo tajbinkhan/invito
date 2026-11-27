@@ -47,6 +47,7 @@ export function createInvitationPageOperations(
 			return {
 				status: "available",
 				page: buildGuestPageContent({
+					code,
 					designId: hostEvent.designId,
 					details: hostEvent.details,
 					guest: {

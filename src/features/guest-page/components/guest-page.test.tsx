@@ -66,6 +66,25 @@ describe("GuestPage", () => {
 		expect(await screen.findByText("The celebration has begun")).toBeVisible();
 	});
 
+	it("should link Add to Calendar to the calendar file, and hide it on a preview", async () => {
+		const code = "A".repeat(22);
+		const guest = renderWithProviders(
+			<GuestPage page={buildGuestPage({ code, details: { language: "en" } })} mode="guest" />
+		);
+		await guest.user.click(screen.getByRole("button", { name: "Show details" }));
+		expect(screen.getByRole("link", { name: "Add to Calendar" })).toHaveAttribute(
+			"href",
+			`/i/${code}/calendar.ics`
+		);
+		guest.unmount();
+
+		const preview = renderWithProviders(
+			<GuestPage page={buildGuestPage({ details: { language: "en" } })} mode="preview" />
+		);
+		await preview.user.click(screen.getByRole("button", { name: "Show details" }));
+		expect(screen.queryByRole("link", { name: "Add to Calendar" })).toBeNull();
+	});
+
 	it("should open the details with the time, venue, directions and a call button for each inviter", async () => {
 		const { user } = renderWithProviders(
 			<GuestPage
