@@ -244,6 +244,9 @@ export function GuestListEditor({
 		/>
 	);
 
+	// The dialog stays in one place in the tree, so adding the first guest
+	// (which swaps the empty state for the list) does not remount it and lose
+	// the "Added 1 guest." message.
 	if (guests.length === 0) {
 		return (
 			<>
@@ -273,57 +276,59 @@ export function GuestListEditor({
 	}
 
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
-			<GuestListToolbar
-				eventId={eventId}
-				guests={guests}
-				filter={filter}
-				query={query}
-				onFilterChange={setFilter}
-				onQueryChange={setQuery}
-				onAddGuests={() => setAdding(true)}
-			/>
-			{share.canShare ? null : (
-				<p className="text-muted-foreground text-small">
-					Publish the event first. Links don&apos;t work while it is a draft.
-				</p>
-			)}
-			<p className="sr-only" aria-live="polite">
-				{shown.length === 1 ? "1 guest shown" : `${shown.length} guests shown`}
-			</p>
-			{shown.length === 0 ? (
-				<Empty>
-					<EmptyHeader>
-						<EmptyTitle>
-							<h3>No guests match</h3>
-						</EmptyTitle>
-						<EmptyDescription>
-							Try another name or phone number, or show all guests.
-						</EmptyDescription>
-					</EmptyHeader>
-					<EmptyContent>
-						<Button
-							type="button"
-							variant="outline"
-							onClick={() => {
-								setFilter("all");
-								setQuery("");
-							}}
-						>
-							Show all guests
-						</Button>
-					</EmptyContent>
-				</Empty>
-			) : (
-				<GuestTable
-					guests={shown}
-					defaultSeatLimit={defaultSeatLimit}
-					onSave={updateGuestAction}
-					onRemove={removeGuestAction}
-					share={{ ...share, onSent: markSentAction }}
+		<>
+			<div className="flex min-w-0 flex-col gap-4">
+				<GuestListToolbar
+					eventId={eventId}
+					guests={guests}
+					filter={filter}
+					query={query}
+					onFilterChange={setFilter}
+					onQueryChange={setQuery}
+					onAddGuests={() => setAdding(true)}
 				/>
-			)}
+				{share.canShare ? null : (
+					<p className="text-muted-foreground text-small">
+						Publish the event first. Links don&apos;t work while it is a draft.
+					</p>
+				)}
+				<p className="sr-only" aria-live="polite">
+					{shown.length === 1 ? "1 guest shown" : `${shown.length} guests shown`}
+				</p>
+				{shown.length === 0 ? (
+					<Empty>
+						<EmptyHeader>
+							<EmptyTitle>
+								<h3>No guests match</h3>
+							</EmptyTitle>
+							<EmptyDescription>
+								Try another name or phone number, or show all guests.
+							</EmptyDescription>
+						</EmptyHeader>
+						<EmptyContent>
+							<Button
+								type="button"
+								variant="outline"
+								onClick={() => {
+									setFilter("all");
+									setQuery("");
+								}}
+							>
+								Show all guests
+							</Button>
+						</EmptyContent>
+					</Empty>
+				) : (
+					<GuestTable
+						guests={shown}
+						defaultSeatLimit={defaultSeatLimit}
+						onSave={updateGuestAction}
+						onRemove={removeGuestAction}
+						share={{ ...share, onSent: markSentAction }}
+					/>
+				)}
+			</div>
 			{dialog}
-		</div>
+		</>
 	);
 }

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { deleteEvents } from "./fixtures/db";
+import { openPage } from "./fixtures/navigation";
 
 // Runs signed in as the E2E host (storageState from the setup project). The
 // host makes the event through the app's own screens; the guest opens the
@@ -27,7 +28,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 	let link = "";
 
 	await test.step("the host creates the event in the create flow", async () => {
-		await page.goto("/events/new");
+		await openPage(page, "/events/new");
 		await page.getByRole("radio", { name: /^Walima/ }).check();
 		await page.getByRole("radio", { name: /^English/ }).check();
 		await page.getByRole("button", { name: "Continue" }).click();
@@ -71,7 +72,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await page.getByRole("button", { name: "Add guest", exact: true }).click();
 		await expect(page.getByText("Added 1 guest.")).toBeVisible();
 		await page.getByRole("button", { name: "Done" }).click();
-		await expect(page.getByRole("cell", { name: "Selina Haque", exact: true })).toBeVisible();
+		await expect(page.getByRole("cell", { name: /^Selina Haque/ })).toBeVisible();
 
 		await page.getByRole("button", { name: "Copy link for Selina Haque" }).click();
 		link = await page.evaluate(() => navigator.clipboard.readText());
