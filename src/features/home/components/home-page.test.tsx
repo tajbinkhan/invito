@@ -15,6 +15,23 @@ describe("HomePage", () => {
 		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(3);
 	});
 
+	it("should list each occasion with its Bengali name", () => {
+		renderWithProviders(<HomePage />);
+
+		const occasions = within(screen.getByRole("region", { name: "A card for every occasion" }));
+		expect(occasions.getAllByRole("listitem")).toHaveLength(6);
+		expect(occasions.getByText("Walima")).toBeVisible();
+		expect(occasions.getByText("গায়ে হলুদ")).toBeVisible();
+	});
+
+	it("should answer every question on the page", () => {
+		renderWithProviders(<HomePage />);
+
+		const questions = within(screen.getByRole("region", { name: "Questions" }));
+		expect(questions.getAllByRole("term")).toHaveLength(6);
+		expect(questions.getByText("Do guests need an account or an app?")).toBeVisible();
+	});
+
 	it("should show no picture copied from a real card", () => {
 		renderWithProviders(<HomePage />);
 

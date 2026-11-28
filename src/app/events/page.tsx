@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { EventsList, EventsListSkeleton } from "@/features/events/components/events-list";
+import { privatePage } from "@/features/seo/utils/site-metadata";
 
-export const metadata: Metadata = { title: "Your events | Invito" };
+export const metadata: Metadata = { ...privatePage, title: "Your events" };
 
 export default function EventsPage() {
 	return (

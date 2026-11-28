@@ -45,28 +45,33 @@ export function invitationLink(appUrl: string, code: string): string {
  * says nothing about the guest or the event.
  */
 export function invitationMetadata(result: OpenInvitationResult, appUrl: string): Metadata {
-	if (result.status === "unavailable") return { ...privacy, title: "Invitation | Invito" };
+	if (result.status === "unavailable")
+		return { ...privacy, title: { absolute: "Invitation | Invito" } };
 
 	const { page } = result;
 	const title = invitedTitle[page.language](page.guestName, page.card.title);
 	const description = `${page.card.dateLabel} · ${page.card.venueName}`;
+	const image = {
+		url: new URL(linkPreviewImages[page.designId], appUrl).toString(),
+		width: 1200,
+		height: 630,
+		alt: page.card.title
+	};
 	return {
 		...privacy,
-		title,
+		// Absolute, so the root layout's "| Invito" template leaves the guest's
+		// title as it is.
+		title: { absolute: title },
 		description,
 		openGraph: {
 			title,
 			description,
 			type: "website",
 			locale: ogLocales[page.language],
-			images: [
-				{
-					url: new URL(linkPreviewImages[page.designId], appUrl).toString(),
-					width: 1200,
-					height: 630,
-					alt: page.card.title
-				}
-			]
-		}
+			images: [image]
+		},
+		// Set here too, or the page keeps the site's twitter: tags from the root
+		// layout and apps that read them show the site, not the invitation.
+		twitter: { card: "summary_large_image", title, description, images: [image] }
 	};
 }

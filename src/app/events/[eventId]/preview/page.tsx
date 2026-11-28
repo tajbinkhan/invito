@@ -9,7 +9,7 @@ import {
 // Loaded inside the Preview tab's frame on the event page. Host only, and
 // kept out of search engines like the guest page.
 export const metadata: Metadata = {
-	title: "Preview | Invito",
+	title: "Preview",
 	robots: { index: false, follow: false }
 };
 

@@ -3,8 +3,9 @@ import Link from "next/link";
 
 import { AuthPage } from "@/features/auth/components/auth-page";
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form";
+import { privatePage } from "@/features/seo/utils/site-metadata";
 
-export const metadata: Metadata = { title: "Forgot your password | Invito" };
+export const metadata: Metadata = { ...privatePage, title: "Forgot your password" };
 
 export default function ForgotPasswordPage() {
 	return (

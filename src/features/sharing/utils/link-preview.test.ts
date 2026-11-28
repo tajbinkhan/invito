@@ -27,7 +27,7 @@ describe("invitationMetadata", () => {
 
 		expect(metadata).toMatchObject({
 			...privacy,
-			title: "Rahim Uddin, you're invited to Walima Invitation",
+			title: { absolute: "Rahim Uddin, you're invited to Walima Invitation" },
 			description: "Saturday, 12 December 2026 · Sample Community Hall",
 			openGraph: {
 				title: "Rahim Uddin, you're invited to Walima Invitation",
@@ -46,6 +46,23 @@ describe("invitationMetadata", () => {
 		});
 	});
 
+	it("should give the twitter: tags the guest's title and picture, not the site's", () => {
+		const page = buildGuestPage({
+			designId: "navy-jali",
+			guestName: "Rahim Uddin",
+			details: { language: "en", title: "Walima Invitation" }
+		});
+
+		const metadata = invitationMetadata({ status: "available", page }, appUrl);
+
+		expect(metadata.twitter).toMatchObject({
+			card: "summary_large_image",
+			title: "Rahim Uddin, you're invited to Walima Invitation",
+			description: "Saturday, 12 December 2026 · Sample Community Hall",
+			images: [expect.objectContaining({ url: "https://invito.test/og/navy-jali.png" })]
+		});
+	});
+
 	it("should write a Bengali invitation's title in Bengali", () => {
 		const page = buildGuestPage({
 			designId: "jamdani",
@@ -56,7 +73,7 @@ describe("invitationMetadata", () => {
 		const metadata = invitationMetadata({ status: "available", page }, appUrl);
 
 		expect(metadata).toMatchObject({
-			title: "রহিম উদ্দিন, আপনি আমন্ত্রিত: ওয়ালিমার দাওয়াত",
+			title: { absolute: "রহিম উদ্দিন, আপনি আমন্ত্রিত: ওয়ালিমার দাওয়াত" },
 			openGraph: {
 				title: "রহিম উদ্দিন, আপনি আমন্ত্রিত: ওয়ালিমার দাওয়াত",
 				locale: "bn_BD",
@@ -68,7 +85,7 @@ describe("invitationMetadata", () => {
 	it("should give an unavailable invitation generic tags with nobody's name", () => {
 		const metadata = invitationMetadata({ status: "unavailable" }, appUrl);
 
-		expect(metadata).toEqual({ ...privacy, title: "Invitation | Invito" });
+		expect(metadata).toEqual({ ...privacy, title: { absolute: "Invitation | Invito" } });
 	});
 });
 
