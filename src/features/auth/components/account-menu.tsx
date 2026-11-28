@@ -49,7 +49,7 @@ export function AccountMenu({ name, email }: AccountMenuProps) {
 					<Button
 						variant="secondary"
 						size="icon"
-						className="bg-accent text-accent-foreground font-semibold"
+						className="bg-accent text-primary hover:bg-accent size-9 border text-sm font-bold"
 						aria-label={`Account menu for ${name || email}`}
 					/>
 				}

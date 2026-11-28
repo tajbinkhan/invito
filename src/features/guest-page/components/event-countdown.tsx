@@ -23,22 +23,23 @@ export function EventCountdown({ startsAt, language }: EventCountdownProps) {
 	const text = guestPageText[language];
 
 	// One fixed-height row in every state, so the closed panel never clips it.
-	if (!now) return <Skeleton className={cn(skeletonClass, "h-11 w-48")} />;
+	if (!now) return <Skeleton className={cn(skeletonClass, "mx-auto h-6 w-56")} />;
 
 	const left = countdownTo(startsAt, now);
-	if (!left) return <p className="flex h-11 items-center font-semibold">{text.started}</p>;
+	if (!left) {
+		return <p className="flex h-6 items-center justify-center font-semibold">{text.started}</p>;
+	}
 
 	return (
-		<p role="timer" className="flex h-11 items-center gap-3 tabular-nums">
-			{formatCountdown(left, language).map(part => (
-				<Fragment key={part.unit}>
-					<span className="flex min-w-8 flex-col items-center leading-tight">
-						<span className="text-lg font-semibold">{part.value}</span>{" "}
-						<span className="gp-muted text-xs">{part.unit}</span>
-					</span>{" "}
-				</Fragment>
-			))}
-			<span className="sr-only">{text.remaining}</span>
+		<p role="timer" className="gp-muted flex h-6 items-center justify-center text-sm tabular-nums">
+			<span>
+				{formatCountdown(left, language).map(part => (
+					<Fragment key={part.unit}>
+						<b className="font-semibold text-(--gp-ink)">{part.value}</b> {part.unit}{" "}
+					</Fragment>
+				))}
+				{text.remaining}
+			</span>
 		</p>
 	);
 }

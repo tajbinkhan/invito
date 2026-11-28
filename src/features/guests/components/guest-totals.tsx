@@ -11,13 +11,15 @@ type GuestTotalsProps = {
 	totals: GuestListTotals;
 	/** Guests whose link the host has not shared or copied yet. */
 	notSent: number;
+	/** Under No answer yet: when answers stop being taken. */
+	rsvpCloses?: string;
 };
 
 /**
  * The people coming (for food and seating), then not attending, no answer
  * yet and not sent yet. Not sent turns amber while anyone is waiting for a link.
  */
-export function GuestTotals({ totals, notSent }: GuestTotalsProps) {
+export function GuestTotals({ totals, notSent, rsvpCloses }: GuestTotalsProps) {
 	const { attending } = totals;
 	const items = [
 		{
@@ -30,7 +32,11 @@ export function GuestTotals({ totals, notSent }: GuestTotalsProps) {
 			className: "bg-accent border-transparent"
 		},
 		{ label: "Not coming", value: totals.notAttending, detail: guestWord(totals.notAttending) },
-		{ label: "No answer yet", value: totals.noAnswer, detail: guestWord(totals.noAnswer) },
+		{
+			label: "No answer yet",
+			value: totals.noAnswer,
+			detail: rsvpCloses ?? guestWord(totals.noAnswer)
+		},
 		{
 			label: "Not sent yet",
 			value: notSent,
@@ -43,13 +49,13 @@ export function GuestTotals({ totals, notSent }: GuestTotalsProps) {
 			{items.map(item => (
 				<div
 					key={item.label}
-					className={cn("bg-card flex flex-col gap-0.5 rounded-2xl border p-4", item.className)}
+					className={cn("bg-card flex flex-col gap-0.5 rounded-lg border p-4", item.className)}
 				>
-					<dt className="text-muted-foreground text-sm font-semibold">{item.label}</dt>
+					<dt className="text-muted-foreground text-small font-semibold">{item.label}</dt>
 					<dd className={cn("font-heading text-3xl tabular-nums", item.valueClassName)}>
 						{item.value}
 					</dd>
-					<dd className="text-muted-foreground text-sm">{item.detail}</dd>
+					<dd className="text-muted-foreground text-small">{item.detail}</dd>
 				</div>
 			))}
 		</dl>

@@ -1,4 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { ShareMessageForm } from "./share-message-form";
@@ -31,27 +30,16 @@ export async function EventShare({ eventId }: { eventId: string }) {
 			};
 
 	return (
-		<section aria-labelledby="share-heading" className="flex flex-col gap-6">
-			<header className="flex flex-col gap-1">
-				<h2 id="share-heading" className="font-heading text-2xl font-medium">
-					Share message
-				</h2>
-				<p className="text-muted-foreground text-sm">
-					The WhatsApp button in the guest list sends this message, filled in for each guest. Write
-					it once for the whole event.
-				</p>
-			</header>
-			<Card className="lg:max-w-2xl">
-				<CardContent>
-					<ShareMessageForm
-						template={settings.template}
-						defaultTemplate={defaultShareTemplate(settings.language)}
-						eventTitle={settings.eventTitle}
-						preview={preview}
-						onSave={saveShareMessageAction.bind(null, eventId)}
-					/>
-				</CardContent>
-			</Card>
+		<section aria-label="Share message">
+			<ShareMessageForm
+				template={settings.template}
+				defaultTemplate={defaultShareTemplate(settings.language)}
+				eventTitle={settings.eventTitle}
+				preview={preview}
+				previewIsSample={!firstGuest}
+				language={settings.language}
+				onSave={saveShareMessageAction.bind(null, eventId)}
+			/>
 		</section>
 	);
 }
@@ -59,8 +47,10 @@ export async function EventShare({ eventId }: { eventId: string }) {
 export function EventShareSkeleton() {
 	return (
 		<div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading the share message">
-			<Skeleton className="h-7 w-40" />
-			<Skeleton className="h-64 w-full lg:max-w-2xl" />
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_23.75rem]">
+				<Skeleton className="h-96 rounded-2xl" />
+				<Skeleton className="h-64 rounded-2xl" />
+			</div>
 		</div>
 	);
 }

@@ -1,4 +1,4 @@
-import { Alert02Icon, ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ArrowLeft01Icon, ViewIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,16 +7,24 @@ import { cn } from "@/lib/utils";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle
+} from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { CreateEventFlow } from "./create-event-flow";
-import { DeleteEvent } from "./delete-event";
 import { EditEventForm } from "./edit-event-form";
+import { EventActionsMenu } from "./event-actions-menu";
 import { EventStatusBadge } from "./event-status-badge";
 import { EventTabs } from "./event-tabs";
 import { PublishEvent } from "./publish-event";
 import { requireHost } from "@/features/auth/utils/session";
+import { ArchArt } from "@/features/brand/components/arch-art";
 import { eventTypeNames } from "@/features/card-content/types/event-type";
 import { formatEventDate, formatEventTime } from "@/features/card-content/utils/format";
 import { designs } from "@/features/designs/components/designs";
@@ -36,7 +44,8 @@ function BackToEvents() {
 	return (
 		<Button
 			variant="ghost"
-			className="self-start"
+			size="sm"
+			className="-ms-2.5 self-start"
 			nativeButton={false}
 			render={<Link href="/events" />}
 		>
@@ -51,30 +60,44 @@ export async function NewEventScreen() {
 	return (
 		<div className="flex flex-col gap-6">
 			<BackToEvents />
-			<CreateEventFlow />
+			<UnsavedChangesProvider>
+				<CreateEventFlow />
+			</UnsavedChangesProvider>
 		</div>
 	);
 }
 
 export async function EditEventScreen({ eventId }: { eventId: string }) {
 	const host = await requireHost();
-	const event = await invitations.getEvent(host.id, eventId);
+	const [event, guestList] = await Promise.all([
+		invitations.getEvent(host.id, eventId),
+		invitations.listGuests(host.id, eventId)
+	]);
+	const guestCount = guestList?.guests.length ?? 0;
 
 	if (!event) {
 		// Also shown for another host's event, so nobody learns that it exists.
 		return (
 			<div className="flex flex-col gap-6">
 				<BackToEvents />
-				<Card>
-					<CardHeader>
-						<CardTitle>
+				<Empty>
+					<EmptyHeader>
+						<EmptyMedia>
+							<ArchArt />
+						</EmptyMedia>
+						<EmptyTitle>
 							<h1>Event not found</h1>
-						</CardTitle>
-						<CardDescription>
+						</EmptyTitle>
+						<EmptyDescription>
 							This event does not exist, or it belongs to another account.
-						</CardDescription>
-					</CardHeader>
-				</Card>
+						</EmptyDescription>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button nativeButton={false} render={<Link href="/events" />}>
+							Back to your events
+						</Button>
+					</EmptyContent>
+				</Empty>
 			</div>
 		);
 	}
@@ -116,13 +139,24 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 						) : null}
 					</div>
 					<div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-						<DeleteEvent eventId={event.id} />
-						{draft ? <PublishEvent eventId={event.id} /> : null}
+						{draft ? (
+							<PublishEvent eventId={event.id} />
+						) : (
+							<Button
+								variant="outline"
+								nativeButton={false}
+								render={<Link href={`/events/${event.id}?tab=preview`} />}
+							>
+								<HugeiconsIcon icon={ViewIcon} strokeWidth={2} data-icon="inline-start" />
+								View as guest
+							</Button>
+						)}
+						<EventActionsMenu eventId={event.id} hasGuests={guestCount > 0} />
 					</div>
 				</div>
 				{draft ? (
-					<Alert className="border-warning/40 bg-warning-soft">
-						<HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="text-warning" />
+					<Alert variant="warning">
+						<HugeiconsIcon icon={Alert02Icon} strokeWidth={2} />
 						<AlertTitle>This event is a draft</AlertTitle>
 						<AlertDescription>
 							You can add guests now, but their invitation links don&apos;t work until you publish.
@@ -134,6 +168,7 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 				<EventTabs
 					eventId={event.id}
 					defaultTab={draft ? "details" : "guests"}
+					guestCount={guestCount}
 					details={
 						<EditEventForm
 							eventId={event.id}
@@ -144,7 +179,11 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 					}
 					guests={
 						<Suspense fallback={<EventGuestsSkeleton />}>
-							<EventGuests eventId={event.id} canShare={event.status === "published"} />
+							<EventGuests
+								eventId={event.id}
+								canShare={event.status === "published"}
+								rsvpDeadline={event.details.rsvpDeadline}
+							/>
 						</Suspense>
 					}
 					share={

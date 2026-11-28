@@ -22,6 +22,8 @@ type ShareButtonsProps = {
 	canShare: boolean;
 	/** Records that the invitation was sent. Called each time; the server keeps the first. */
 	onSent: () => Promise<MarkSentResult>;
+	/** Once sent, the button says Resend and steps back from the primary colour. */
+	sent?: boolean;
 };
 
 type CopyState = "idle" | "copied" | "failed";
@@ -39,15 +41,21 @@ export function ShareButtons({
 	message,
 	link,
 	canShare,
-	onSent
+	onSent,
+	sent = false
 }: ShareButtonsProps) {
 	const [copyState, setCopyState] = useState<CopyState>("idle");
 
-	// Icon buttons keep the guest list narrow; the label names the guest for
-	// screen readers and the title shows on hover.
+	// The visible words are short; the labels name the guest for screen readers.
 	const whatsAppLabel = `WhatsApp ${guestName}`;
 	const copyLabel = `Copy link for ${guestName}`;
-	const whatsAppIcon = <HugeiconsIcon icon={WhatsappIcon} strokeWidth={2} />;
+	const whatsAppContent = (
+		<>
+			<HugeiconsIcon icon={WhatsappIcon} strokeWidth={2} data-icon="inline-start" />
+			{sent ? "Resend" : "WhatsApp"}
+		</>
+	);
+	const whatsAppVariant = sent ? "outline" : "default";
 
 	async function copyLink() {
 		try {
@@ -62,27 +70,33 @@ export function ShareButtons({
 	}
 
 	return (
-		<div className="flex flex-col items-end gap-1">
-			<div className="flex justify-end gap-2">
+		<div className="flex flex-col items-end gap-1 max-md:items-start">
+			<div className="flex items-center gap-1.5">
 				{canShare ? (
 					<a
 						href={whatsAppShareUrl(phone, message)}
 						target="_blank"
 						rel="noopener noreferrer"
-						className={cn(buttonVariants({ variant: "outline", size: "icon-sm" }))}
+						className={cn(buttonVariants({ variant: whatsAppVariant, size: "sm" }))}
 						aria-label={whatsAppLabel}
 						title="Send on WhatsApp"
 						onClick={() => void onSent()}
 					>
-						{whatsAppIcon}
+						{whatsAppContent}
 					</a>
 				) : (
-					<Button variant="outline" size="icon-sm" disabled aria-label={whatsAppLabel}>
-						{whatsAppIcon}
+					<Button
+						variant={whatsAppVariant}
+						size="sm"
+						disabled
+						aria-label={whatsAppLabel}
+						title="Publish the event first. Links don't work while it is a draft."
+					>
+						{whatsAppContent}
 					</Button>
 				)}
 				<Button
-					variant="outline"
+					variant="ghost"
 					size="icon-sm"
 					disabled={!canShare}
 					aria-label={copyLabel}

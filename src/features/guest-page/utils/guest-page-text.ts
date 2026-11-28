@@ -46,6 +46,8 @@ export type RsvpText = {
 	tab: string;
 	/** The closed panel's button before the guest has answered. */
 	open: string;
+	/** The closed panel's button once RSVPs have closed and the guest never answered. */
+	closedButton: string;
 	question: string;
 	yes: string;
 	no: string;
@@ -122,13 +124,14 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		envelope: {
 			region: "আপনার আমন্ত্রণ",
 			seal: "আমন্ত্রণ",
-			open: "খামটি খুলুন",
+			open: "আমন্ত্রণ খুলুন",
 			tapToOpen: "খুলতে ট্যাপ করুন",
 			skip: "এড়িয়ে যান"
 		},
 		rsvp: {
 			tab: "উপস্থিতি",
 			open: "উপস্থিতি জানান",
+			closedButton: "উত্তরের সময় শেষ",
 			question: "আপনি কি আসছেন?",
 			yes: "হ্যাঁ, আসছি",
 			no: "দুঃখিত, আসতে পারছি না",
@@ -182,13 +185,14 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		envelope: {
 			region: "Your invitation",
 			seal: "Invite",
-			open: "Open the envelope",
+			open: "Open the invite",
 			tapToOpen: "Tap to open",
 			skip: "Skip"
 		},
 		rsvp: {
 			tab: "RSVP",
 			open: "RSVP",
+			closedButton: "RSVPs closed",
 			question: "Will you come?",
 			yes: "Yes, I'll come",
 			no: "Sorry, I can't come",

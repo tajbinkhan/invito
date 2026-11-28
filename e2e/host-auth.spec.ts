@@ -24,7 +24,7 @@ test.describe("host sign-in", () => {
 		await page.goto("/events");
 
 		await expect(page).toHaveURL(/\/sign-in$/);
-		await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+		await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 	});
 
 	test("should sign up, verify the email, sign out and sign in again", async ({ page }) => {

@@ -26,12 +26,16 @@ describe("HomePage", () => {
 		expect(occasions.getByText("গায়ে হলুদ")).toBeVisible();
 	});
 
-	it("should answer every question on the page", () => {
-		renderWithProviders(<HomePage />);
+	it("should list every question and open its answer", async () => {
+		const { user } = renderWithProviders(<HomePage />);
 
 		const questions = within(screen.getByRole("region", { name: "Questions" }));
-		expect(questions.getAllByRole("term")).toHaveLength(6);
-		expect(questions.getByText("Do guests need an account or an app?")).toBeVisible();
+		expect(questions.getAllByRole("button")).toHaveLength(6);
+		await user.click(
+			questions.getByRole("button", { name: "Do guests need an account or an app?" })
+		);
+
+		expect(questions.getByText(/The link opens in the phone's browser/)).toBeVisible();
 	});
 
 	it("should show no picture copied from a real card", () => {

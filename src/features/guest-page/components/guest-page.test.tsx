@@ -156,6 +156,33 @@ describe("GuestPage", () => {
 		expect(screen.getByRole("button", { name: "Show details", expanded: false })).toBeVisible();
 	});
 
+	it("should give the page a heading for screen readers", () => {
+		renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: { language: "en", title: "Walima" } })}
+				mode="guest"
+			/>
+		);
+
+		expect(
+			screen.getByRole("heading", { level: 1, name: "Your invitation: Walima" })
+		).toBeInTheDocument();
+	});
+
+	it("should hide the closed bar's buttons while the details are open", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: { language: "en", title: "Walima" } })}
+				mode="guest"
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: "Show details" }));
+
+		expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
+		expect(screen.getByRole("tab", { name: "Details" })).toBeVisible();
+	});
+
 	it("should label the host's preview", () => {
 		renderWithProviders(
 			<GuestPage
@@ -335,7 +362,8 @@ describe("GuestPage RSVP", () => {
 		expect(actions.cancel).toHaveBeenCalledOnce();
 		expect(await within(panel).findByText("Your answer was cancelled.")).toBeVisible();
 		expect(within(panel).getByRole("radio", { name: "Sorry, I can't come" })).not.toBeChecked();
-		expect(screen.getByRole("button", { name: "RSVP" })).toBeInTheDocument();
+		// The closed bar is hidden while the panel is open; it asks to RSVP again.
+		expect(screen.getByRole("button", { name: "RSVP", hidden: true })).toBeInTheDocument();
 	});
 
 	it("should keep the answer when the guest backs out of cancelling it", async () => {
@@ -367,7 +395,7 @@ describe("GuestPage RSVP", () => {
 			/>
 		);
 
-		await user.click(screen.getByRole("button", { name: "RSVP" }));
+		await user.click(screen.getByRole("button", { name: "RSVPs closed" }));
 		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
 
 		expect(within(panel).getByText("RSVPs are closed.")).toBeVisible();

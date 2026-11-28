@@ -40,11 +40,6 @@ type RadioCardFieldProps<Values extends FieldValues, Value extends string> = {
  * and its radio, inside a fieldset with a legend and the field's error. An
  * empty string or no value means nothing is picked yet.
  */
-// Used when the caller passes no classes of its own (the guest page passes its design's).
-const defaultCardClass =
-	"has-[>[data-slot=field]]:border-control has-[>[data-slot=field]]:bg-card has-data-checked:has-[>[data-slot=field]]:border-primary has-data-checked:bg-accent";
-const defaultRadioClass = "border-control bg-card";
-
 export function RadioCardField<Values extends FieldValues, Value extends string>({
 	control,
 	name,
@@ -81,18 +76,10 @@ export function RadioCardField<Values extends FieldValues, Value extends string>
 						{options.map(option => {
 							const id = `${idPrefix}-${option.value}`;
 							const radio = (
-								<RadioGroupItem
-									value={option.value}
-									id={id}
-									className={radioClassName ?? defaultRadioClass}
-								/>
+								<RadioGroupItem value={option.value} id={id} className={radioClassName} />
 							);
 							return (
-								<FieldLabel
-									key={option.value}
-									htmlFor={id}
-									className={cardClassName ?? defaultCardClass}
-								>
+								<FieldLabel key={option.value} htmlFor={id} className={cardClassName}>
 									<Field orientation="horizontal">
 										{radioPlacement === "start" ? radio : null}
 										<FieldContent>

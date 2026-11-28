@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { ChooseDesignResult } from "./design-picker-form";
 import { DesignSwitcher } from "./design-switcher";
-import { EventDetailsForm, type SaveResult } from "./event-details-form";
+import { EventDetailsForm, PublishedNotice, type SaveResult } from "./event-details-form";
 import type { DesignId } from "@/features/designs/schemas/design-id";
 import {
 	changeDesignAction,
@@ -39,20 +39,20 @@ export function EditEventForm({ eventId, status, designId, details }: EditEventF
 
 	const isDraft = status === "draft";
 	return (
-		<div className="flex flex-col gap-6">
-			{/* Outside the details form: the dialog's own form must not submit it. */}
-			<DesignSwitcher
-				designId={currentDesignId}
-				content={buildCardContent(details)}
-				onChange={changeDesign}
-			/>
-			<EventDetailsForm
-				defaultValues={details}
-				designId={currentDesignId}
-				submitLabel={isDraft ? "Save draft" : "Save changes"}
-				savedMessage={isDraft ? "Draft saved." : "Changes saved."}
-				onSave={save}
-			/>
-		</div>
+		<EventDetailsForm
+			defaultValues={details}
+			designId={currentDesignId}
+			submitLabel={isDraft ? "Save draft" : "Save changes"}
+			savedMessage={isDraft ? "Draft saved." : "Saved. Guests see the changes now."}
+			onSave={save}
+			notice={isDraft ? null : <PublishedNotice />}
+			designAction={
+				<DesignSwitcher
+					designId={currentDesignId}
+					content={buildCardContent(details)}
+					onChange={changeDesign}
+				/>
+			}
+		/>
 	);
 }

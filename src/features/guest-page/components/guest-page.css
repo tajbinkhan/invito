@@ -8,64 +8,98 @@
  */
 
 .gp-design-red-and-gold {
-	--gp-bg: #3a050c;
-	--gp-ink: #f6e8cc;
-	--gp-accent: #e6c372;
-	--gp-on-accent: #3a050c;
+	--gp-bg: #5e0c18;
+	--gp-ink: #f7e6bd;
+	--gp-muted: #e8cf9c;
+	--gp-sheet: #fff8ec;
+	--gp-sheet-ink: #3d0a13;
+	--gp-sheet-muted: #6e4a3f;
+	--gp-sheet-line: #ecdcc4;
+	--gp-accent: #7a1120;
+	--gp-on-accent: #fff3da;
 }
 
 .gp-design-green-arch {
-	--gp-bg: #072820;
-	--gp-ink: #eee6cf;
-	--gp-accent: #dab865;
-	--gp-on-accent: #072820;
+	--gp-bg: #183d2f;
+	--gp-ink: #f6efdd;
+	--gp-muted: #cfd8cc;
+	--gp-sheet: #fbf7ec;
+	--gp-sheet-ink: #1d3a2d;
+	--gp-sheet-muted: #586a5d;
+	--gp-sheet-line: #e2d9c3;
+	--gp-accent: #1d4636;
+	--gp-on-accent: #fbf7ec;
 }
 
 .gp-design-ivory-alpona {
-	--gp-bg: #f4ecdd;
-	--gp-ink: #3d141b;
-	--gp-accent: #8a1c2b;
-	--gp-on-accent: #fbf5e9;
+	--gp-bg: #f1e4cc;
+	--gp-ink: #5c0f1d;
+	--gp-muted: #6e3f36;
+	--gp-sheet: #fffaf2;
+	--gp-sheet-ink: #5c0f1d;
+	--gp-sheet-muted: #6e3f36;
+	--gp-sheet-line: #ecdcc8;
+	--gp-accent: #8e1d2f;
+	--gp-on-accent: #ffffff;
 	--gp-tone: light;
 }
 
 .gp-design-navy-jali {
-	--gp-bg: #0a1430;
-	--gp-ink: #e9e4d6;
-	--gp-accent: #d8b46a;
-	--gp-on-accent: #0a1430;
+	--gp-bg: #0f2140;
+	--gp-ink: #f4e8ca;
+	--gp-muted: #d6cbb0;
+	--gp-sheet: #fbf6ea;
+	--gp-sheet-ink: #13284a;
+	--gp-sheet-muted: #4d5a73;
+	--gp-sheet-line: #e3dccb;
+	--gp-accent: #13284a;
+	--gp-on-accent: #fbf6ea;
 }
 
 .gp-design-jamdani {
-	--gp-bg: #ede6d6;
-	--gp-ink: #2b2a27;
-	--gp-accent: #1d5c63;
-	--gp-on-accent: #f6f1e6;
+	--gp-bg: #e4dfd3;
+	--gp-ink: #2b2838;
+	--gp-muted: #4f4a5a;
+	--gp-sheet: #fbfaf6;
+	--gp-sheet-ink: #2b2838;
+	--gp-sheet-muted: #57525f;
+	--gp-sheet-line: #e0dbd0;
+	--gp-accent: #2b2838;
+	--gp-on-accent: #ffffff;
 	--gp-tone: light;
 }
 
 .gp-design-nakshi-kantha {
-	--gp-bg: #ece0c6;
-	--gp-ink: #2a2f4a;
-	--gp-accent: #b3262e;
-	--gp-on-accent: #f3ead6;
+	--gp-bg: #f2e6cf;
+	--gp-ink: #1d376a;
+	--gp-muted: #3d5079;
+	--gp-sheet: #fffaf0;
+	--gp-sheet-ink: #1d376a;
+	--gp-sheet-muted: #44587f;
+	--gp-sheet-line: #e8dcc4;
+	--gp-accent: #1d376a;
+	--gp-on-accent: #ffffff;
 	--gp-tone: light;
 }
 
 .gp-design-blush-florals {
-	--gp-bg: #f8ebe6;
-	--gp-ink: #4a2a31;
-	--gp-accent: #7a3346;
-	--gp-on-accent: #fdf7f3;
+	--gp-bg: #f3dcd9;
+	--gp-ink: #4a1a31;
+	--gp-muted: #6e4656;
+	--gp-sheet: #fffafa;
+	--gp-sheet-ink: #4a1a31;
+	--gp-sheet-muted: #6e4656;
+	--gp-sheet-line: #ecd3d4;
+	--gp-accent: #7d3550;
+	--gp-on-accent: #ffffff;
 	--gp-tone: light;
 }
 
-/* Surfaces and lines: light on dark designs, dark on light ones. */
+/* Lines and soft fills on the page itself: light on dark designs, dark on light ones. */
 .gp-root {
-	--gp-surface: rgba(255, 255, 255, 0.06);
-	--gp-line: rgba(255, 255, 255, 0.14);
-	--gp-muted: color-mix(in oklch, var(--gp-ink) 68%, transparent);
-	--gp-peek: 7.25rem;
+	--gp-surface: rgba(255, 255, 255, 0.08);
+	--gp-line: rgba(255, 255, 255, 0.4);
+	--gp-peek: 7.75rem;
 	--gp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 	background: var(--gp-bg);
 	color: var(--gp-ink);
@@ -75,8 +109,21 @@
 .gp-design-jamdani,
 .gp-design-nakshi-kantha,
 .gp-design-blush-florals {
-	--gp-surface: rgba(0, 0, 0, 0.035);
-	--gp-line: rgba(0, 0, 0, 0.1);
+	--gp-surface: rgba(0, 0, 0, 0.04);
+	--gp-line: rgba(0, 0, 0, 0.3);
+}
+
+/*
+ * The panel at the bottom is a cream sheet in every design. Inside it, ink,
+ * muted text and lines switch to the sheet's own, so every class reading
+ * --gp-ink, --gp-muted and --gp-line works on both.
+ */
+.gp-sheet {
+	--gp-ink: var(--gp-sheet-ink);
+	--gp-muted: var(--gp-sheet-muted);
+	--gp-line: var(--gp-sheet-line);
+	--gp-surface: color-mix(in oklch, var(--gp-accent) 9%, transparent);
+	color: var(--gp-ink);
 }
 
 .gp-root:lang(bn) {
@@ -87,15 +134,21 @@
 	color: var(--gp-muted);
 }
 
+/* The guest's name over the card: a display serif on its own line. */
 .gp-name {
-	color: var(--gp-accent);
-	font-family: var(--font-card-display), serif;
-	font-size: 1.25rem;
+	display: block;
+	color: var(--gp-ink);
+	font-family: var(--font-card-serif), serif;
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.2;
 }
 
 .gp-root:lang(en) .gp-name {
-	font-family: var(--font-card-latin-display), serif;
-	font-weight: 600;
+	font-family: var(--font-heading), serif;
+	font-size: 1.625rem;
+	font-style: italic;
+	font-weight: 500;
 }
 
 .gp-card-stage {
@@ -111,16 +164,15 @@
 }
 
 .gp-card-shadow {
-	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+	box-shadow: 0 18px 30px rgba(0, 0, 0, 0.28);
 }
 
 .gp-sheet {
 	height: 78dvh;
 	transform: translateY(calc(78dvh - var(--gp-peek)));
 	transition: transform 300ms var(--gp-ease-out);
-	background: var(--gp-bg);
-	border-top: 1px solid var(--gp-line);
-	box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.35);
+	background: var(--gp-sheet);
+	box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
 }
 
 .gp-sheet[data-open] {
@@ -137,7 +189,7 @@
 }
 
 .gp-handle {
-	background: var(--gp-line);
+	background: var(--gp-sheet-line);
 }
 
 .gp-divide > * + * {

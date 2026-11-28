@@ -1,10 +1,9 @@
+import { buildEventDetails } from "../../../../test/factories/event-details.factory";
+import { renderWithProviders, screen, within } from "../../../../test/utils/render";
 import { describe, expect, it, vi } from "vitest";
 
 import { EventDetailsForm } from "@/features/events/components/event-details-form";
 import { newEventDetails } from "@/features/events/utils/new-event-details";
-
-import { buildEventDetails } from "../../../../test/factories/event-details.factory";
-import { renderWithProviders, screen, within } from "../../../../test/utils/render";
 
 function renderForm(props: Partial<Parameters<typeof EventDetailsForm>[0]> = {}) {
 	const onSave = vi.fn().mockResolvedValue({ ok: true });
@@ -45,16 +44,25 @@ describe("EventDetailsForm", () => {
 	});
 
 	it.each([
-		{ eventType: "wedding", fields: ["Groom's name", "Groom's parents", "Bride's name", "Bride's parents"] },
-		{ eventType: "anniversary", fields: ["First partner's name", "Second partner's name", "Years married"] },
+		{
+			eventType: "wedding",
+			fields: ["Groom's name", "Groom's parents", "Bride's name", "Bride's parents"]
+		},
+		{
+			eventType: "anniversary",
+			fields: ["First partner's name", "Second partner's name", "Years married"]
+		},
 		{ eventType: "birthday", fields: ["Birthday person's name", "Age they are turning"] }
-	] as const)("should ask for $fields when the event type is $eventType", ({ eventType, fields }) => {
-		renderForm({ defaultValues: newEventDetails(eventType, "en") });
+	] as const)(
+		"should ask for $fields when the event type is $eventType",
+		({ eventType, fields }) => {
+			renderForm({ defaultValues: newEventDetails(eventType, "en") });
 
-		for (const field of fields) {
-			expect(screen.getByLabelText(field)).toBeInTheDocument();
+			for (const field of fields) {
+				expect(screen.getByLabelText(field)).toBeInTheDocument();
+			}
 		}
-	});
+	);
 
 	it("should not show an honoree section when the event type is Other", () => {
 		renderForm({ defaultValues: newEventDetails("other", "en") });
@@ -65,6 +73,8 @@ describe("EventDetailsForm", () => {
 	it("should show the years error when an anniversary is saved without them", async () => {
 		const { user } = renderForm({ defaultValues: newEventDetails("anniversary", "en") });
 
+		// The save bar shows once something changes.
+		await user.type(screen.getByLabelText("First partner's name"), "Selim");
 		await user.click(screen.getByRole("button", { name: /save draft/i }));
 
 		expect(await screen.findByText("Enter the number of years")).toBeVisible();
@@ -112,9 +122,12 @@ describe("EventDetailsForm", () => {
 		const details = buildEventDetails();
 		const { user, onSave } = renderForm({ defaultValues: details });
 
+		await user.type(screen.getByLabelText("Venue name"), " Annex");
 		await user.click(screen.getByRole("button", { name: /save draft/i }));
 
-		await expect.poll(() => onSave.mock.calls).toEqual([[details]]);
+		await expect
+			.poll(() => onSave.mock.calls)
+			.toEqual([[{ ...details, venueName: `${details.venueName} Annex` }]]);
 	});
 
 	it("should show the server's error under the field when saving fails", async () => {
@@ -125,9 +138,24 @@ describe("EventDetailsForm", () => {
 		});
 		const { user } = renderForm({ defaultValues: buildEventDetails(), onSave });
 
+		await user.type(screen.getByLabelText("Venue name"), " Annex");
 		await user.click(screen.getByRole("button", { name: /save draft/i }));
 
 		expect(await screen.findByText("Enter the venue name")).toBeVisible();
 		expect(screen.getByText("Check the highlighted fields.")).toBeVisible();
+	});
+
+	it("should show the save bar only once something changes, and hide it after discarding", async () => {
+		const { user } = renderForm({ defaultValues: buildEventDetails() });
+
+		expect(screen.queryByText("Unsaved changes")).toBeNull();
+		await user.type(screen.getByLabelText("Venue name"), " Annex");
+		expect(screen.getByText("Unsaved changes")).toBeVisible();
+
+		await user.click(screen.getByRole("button", { name: "Discard" }));
+		await user.click(await screen.findByRole("button", { name: "Discard changes" }));
+
+		expect(screen.queryByText("Unsaved changes")).toBeNull();
+		expect(screen.getByLabelText("Venue name")).not.toHaveValue(expect.stringContaining("Annex"));
 	});
 });

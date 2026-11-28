@@ -116,7 +116,7 @@ export function PasteGuestsForm({ existingNames = [], onAdd }: PasteGuestsFormPr
 			/>
 			<PastePreview control={form.control} existingNames={existingNames} />
 			<FieldError errors={[form.formState.errors.root]} />
-			<LoadingButton type="submit" className="self-start" loading={form.formState.isSubmitting}>
+			<LoadingButton type="submit" className="self-end" loading={form.formState.isSubmitting}>
 				Add guests
 			</LoadingButton>
 			{lastAdded ? <AddedGuestsMessage {...lastAdded} /> : null}

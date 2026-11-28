@@ -72,6 +72,10 @@ export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPag
 				cardFontVariables
 			)}
 		>
+			<h1 className="sr-only">
+				{text.envelope.region}: {page.card.title}
+			</h1>
+
 			{children}
 
 			<div

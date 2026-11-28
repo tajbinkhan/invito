@@ -1,5 +1,12 @@
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyMedia,
+	EmptyTitle
+} from "@/components/ui/empty";
 
+import { ArchArt } from "@/features/brand/components/arch-art";
 import { unavailableText } from "@/features/guest-page/utils/guest-page-text";
 
 /**
@@ -10,14 +17,17 @@ import { unavailableText } from "@/features/guest-page/utils/guest-page-text";
 export function InvitationUnavailable() {
 	return (
 		<main className="flex min-h-dvh flex-1 items-center justify-center px-4 py-10">
-			<Empty>
+			<Empty className="max-w-130 gap-5">
+				<EmptyMedia>
+					<ArchArt />
+				</EmptyMedia>
 				<EmptyHeader lang="bn">
 					<EmptyTitle>
-						<h1>{unavailableText.bn.title}</h1>
+						<h1 className="font-bengali text-2xl font-semibold">{unavailableText.bn.title}</h1>
 					</EmptyTitle>
 					<EmptyDescription>{unavailableText.bn.body}</EmptyDescription>
 				</EmptyHeader>
-				<EmptyHeader lang="en">
+				<EmptyHeader lang="en" className="w-full border-t pt-5">
 					<EmptyTitle>
 						<p>{unavailableText.en.title}</p>
 					</EmptyTitle>

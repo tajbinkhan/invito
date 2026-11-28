@@ -1,8 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Controller, useForm } from "react-hook-form";
 
+import { Button } from "@/components/ui/button";
 import {
 	Field,
 	FieldDescription,
@@ -35,6 +38,8 @@ type DesignPickerFormProps = {
 	currentDesignId?: DesignId;
 	submitLabel: string;
 	onChoose: (designId: DesignId) => Promise<ChooseDesignResult> | void;
+	/** Shows a Back button before the submit button. */
+	onBack?: () => void;
 };
 
 /** All seven designs, each drawn with the same content, to pick one from. */
@@ -42,7 +47,8 @@ export function DesignPickerForm({
 	content,
 	currentDesignId,
 	submitLabel,
-	onChoose
+	onChoose,
+	onBack
 }: DesignPickerFormProps) {
 	const form = useForm<DesignChoiceInput, unknown, DesignChoice>({
 		resolver: zodResolver(designChoiceSchema),
@@ -73,22 +79,22 @@ export function DesignPickerForm({
 							onValueChange={value => field.onChange(value)}
 							inputRef={field.ref}
 							aria-invalid={fieldState.invalid}
-							className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+							className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
 						>
 							{designIds.map(designId => (
-								<FieldLabel key={designId} htmlFor={`design-${designId}`}>
-									<Field className="gap-3">
+								<FieldLabel
+									key={designId}
+									htmlFor={`design-${designId}`}
+									className="*:data-[slot=field]:p-2.5"
+								>
+									<Field className="h-full justify-between gap-2.5">
 										{/* The card is a picture of the design here; the radio's name is the design's name. */}
 										<div aria-hidden="true">
-											<InvitationCard
-												designId={designId}
-												content={content}
-												className="rounded-lg"
-											/>
+											<InvitationCard designId={designId} content={content} />
 										</div>
 										<div className="flex items-center gap-3">
 											<RadioGroupItem value={designId} id={`design-${designId}`} />
-											<FieldTitle>{designs[designId].name}</FieldTitle>
+											<FieldTitle className="font-semibold">{designs[designId].name}</FieldTitle>
 										</div>
 									</Field>
 								</FieldLabel>
@@ -98,14 +104,16 @@ export function DesignPickerForm({
 					</FieldSet>
 				)}
 			/>
-			<div className="flex flex-col gap-3">
-				{rootError ? <FieldError errors={[rootError]} /> : null}
-				<LoadingButton
-					type="submit"
-					size="lg"
-					className="self-start"
-					loading={form.formState.isSubmitting}
-				>
+			{rootError ? <FieldError errors={[rootError]} /> : null}
+			<div className="flex flex-wrap items-center gap-3 border-t pt-5">
+				{onBack ? (
+					<Button type="button" variant="ghost" onClick={onBack}>
+						<HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} data-icon="inline-start" />
+						Back
+					</Button>
+				) : null}
+				<span className="grow" />
+				<LoadingButton type="submit" size="lg" loading={form.formState.isSubmitting}>
 					{submitLabel}
 				</LoadingButton>
 			</div>

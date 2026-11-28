@@ -10,11 +10,11 @@ export const metadata: Metadata = { ...privatePage, title: "Forgot your password
 export default function ForgotPasswordPage() {
 	return (
 		<AuthPage
-			title="Forgot your password?"
-			description="Enter the email you signed up with."
+			title="Reset your password"
+			description="Enter the email you signed up with. We'll send a link to choose a new password."
 			form={<ForgotPasswordForm />}
 			footer={
-				<Link href="/sign-in" className="text-foreground font-medium underline underline-offset-4">
+				<Link href="/sign-in" className="text-primary font-semibold underline underline-offset-3">
 					Back to sign in
 				</Link>
 			}

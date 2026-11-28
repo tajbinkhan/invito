@@ -21,7 +21,7 @@ describe("EventTabs", () => {
 		expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual([
 			"Details",
 			"Guests",
-			"Share",
+			"Message",
 			"Preview"
 		]);
 	});
@@ -65,7 +65,7 @@ describe("EventTabs", () => {
 
 	it.each([
 		["Guests", "Guest list"],
-		["Share", "Share message"]
+		["Message", "Share message"]
 	])("should show the %s tab's content when the host opens it", async (tab, content) => {
 		const { user } = renderTabs();
 

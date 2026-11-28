@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 import {
-	outlineButtonClass,
-	surfaceButtonClass
+	accentButtonClass,
+	outlineButtonClass
 } from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -88,7 +88,7 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 								<a
 									href={inviter.phoneHref}
 									aria-label={text.callInviter(inviter.name)}
-									className={cn(buttonVariants({ size: "lg" }), surfaceButtonClass)}
+									className={cn(buttonVariants({ size: "lg" }), accentButtonClass)}
 								>
 									{text.call}
 								</a>

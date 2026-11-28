@@ -11,7 +11,8 @@ import type { UseRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import { describeDeadline, describeRsvp } from "@/features/guest-page/utils/describe-rsvp";
 import {
 	accentButtonClass,
-	outlineButtonClass
+	outlineButtonClass,
+	textButtonClass
 } from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -129,7 +130,7 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 						<Button
 							size="lg"
 							variant="link"
-							className="text-(--gp-ink) underline underline-offset-4"
+							className={textButtonClass}
 							disabled={!rsvp.canSend}
 							onClick={() => {
 								setNotice(null);

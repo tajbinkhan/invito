@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 
 import { RadioCardField, type RadioCardOption } from "@/components/form/radio-card-field";
@@ -18,10 +19,10 @@ import {
 } from "@/features/events/schemas/event-start-schema";
 
 const eventTypeHints: Record<EventType, string> = {
-	wedding: "Groom and bride, with their parents",
-	walima: "Groom and bride, with their parents",
-	holud: "Groom and bride, with their parents",
-	engagement: "Groom and bride, with their parents",
+	wedding: "The marriage ceremony, with the groom, bride and their parents",
+	walima: "The reception after the wedding, hosted by the groom's family",
+	holud: "The turmeric ceremony before the wedding",
+	engagement: "The promise before the wedding. Groom, bride and their parents",
 	anniversary: "The couple and how many years",
 	birthday: "The birthday person and their age",
 	other: "Any other occasion, with no honorees"
@@ -55,7 +56,7 @@ export function EventStartForm({ onStart }: EventStartFormProps) {
 			onSubmit={form.handleSubmit(values =>
 				onStart({ eventType: values.eventType, language: values.language })
 			)}
-			className="flex flex-col gap-10"
+			className="flex flex-col gap-8"
 		>
 			<RadioCardField
 				control={form.control}
@@ -63,7 +64,8 @@ export function EventStartForm({ onStart }: EventStartFormProps) {
 				legend="Event type"
 				description="It sets the starting wording on the card and which honorees to fill in."
 				options={eventTypeOptions}
-				className="grid gap-3 sm:grid-cols-2"
+				radioPlacement="start"
+				className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
 			/>
 			<RadioCardField
 				control={form.control}
@@ -71,11 +73,18 @@ export function EventStartForm({ onStart }: EventStartFormProps) {
 				legend="Event language"
 				description="The language of the card and the guest page. Your own screens stay in English."
 				options={languageOptions}
+				radioPlacement="start"
 				className="grid gap-3 sm:grid-cols-2"
 			/>
-			<Button type="submit" size="lg" className="self-start">
-				Continue
-			</Button>
+			<div className="flex flex-wrap items-center gap-3 border-t pt-5">
+				<Button variant="ghost" nativeButton={false} render={<Link href="/events" />}>
+					Cancel
+				</Button>
+				<span className="grow" />
+				<Button type="submit" size="lg">
+					Continue
+				</Button>
+			</div>
 		</form>
 	);
 }

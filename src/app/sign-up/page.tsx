@@ -12,17 +12,14 @@ export const metadata: Metadata = {
 export default function SignUpPage() {
 	return (
 		<AuthPage
-			title="Create an account"
-			description="Make invitation cards for your events and track RSVPs."
+			title="Create your account"
+			description="You make the cards and keep the guest list. Your guests never need an account."
 			googleLabel="Sign up with Google"
 			form={<SignUpForm />}
 			footer={
 				<>
 					Already have an account?{" "}
-					<Link
-						href="/sign-in"
-						className="text-foreground font-medium underline underline-offset-4"
-					>
+					<Link href="/sign-in" className="text-primary font-semibold underline underline-offset-3">
 						Sign in
 					</Link>
 				</>

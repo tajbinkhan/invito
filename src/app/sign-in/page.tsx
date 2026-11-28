@@ -9,17 +9,14 @@ export const metadata: Metadata = { title: "Sign in", alternates: { canonical: "
 export default function SignInPage() {
 	return (
 		<AuthPage
-			title="Sign in"
+			title="Welcome back"
 			description="Sign in to manage your events and guest lists."
 			googleLabel="Sign in with Google"
 			form={<SignInForm />}
 			footer={
 				<>
 					New to Invito?{" "}
-					<Link
-						href="/sign-up"
-						className="text-foreground font-medium underline underline-offset-4"
-					>
+					<Link href="/sign-up" className="text-primary font-semibold underline underline-offset-3">
 						Create an account
 					</Link>
 				</>

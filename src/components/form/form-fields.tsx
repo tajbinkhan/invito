@@ -24,9 +24,6 @@ import { Textarea } from "@/components/ui/textarea";
 // Form fields shared by every feature. Each one is a Controller inside a
 // shadcn Field, with its label, optional description and error.
 
-// A visible 3:1 edge and a card fill, so fields stand out from the page.
-const controlClass = "border-control bg-card dark:bg-card";
-
 type BaseFieldProps<Values extends FieldValues> = {
 	control: Control<Values>;
 	name: FieldPath<Values>;
@@ -95,7 +92,6 @@ export function TextInputField<Values extends FieldValues>({
 					<FieldLabel htmlFor={ids.id}>{label}</FieldLabel>
 					<Input
 						{...field}
-						className={controlClass}
 						value={field.value ?? ""}
 						id={ids.id}
 						type={type}
@@ -133,7 +129,6 @@ export function TextareaField<Values extends FieldValues>({
 					<FieldLabel htmlFor={ids.id}>{label}</FieldLabel>
 					<Textarea
 						{...field}
-						className={controlClass}
 						value={field.value ?? ""}
 						id={ids.id}
 						placeholder={placeholder}
@@ -173,7 +168,6 @@ export function NumberField<Values extends FieldValues>({
 				<Field data-invalid={fieldState.invalid}>
 					<FieldLabel htmlFor={ids.id}>{label}</FieldLabel>
 					<Input
-						className={controlClass}
 						ref={field.ref}
 						name={field.name}
 						onBlur={field.onBlur}
@@ -213,7 +207,6 @@ export function SwitchField<Values extends FieldValues>({
 			render={({ field, fieldState }) => (
 				<Field orientation="horizontal" data-invalid={fieldState.invalid}>
 					<Switch
-						className="data-unchecked:bg-control"
 						id={ids.id}
 						name={field.name}
 						checked={Boolean(field.value)}
@@ -263,7 +256,7 @@ export function SelectField<Values extends FieldValues>({
 					>
 						<SelectTrigger
 							id={ids.id}
-							className={`w-full ${controlClass}`}
+							className="w-full"
 							onBlur={field.onBlur}
 							aria-invalid={fieldState.invalid}
 							aria-describedby={describedBy(fieldState, ids, Boolean(description))}

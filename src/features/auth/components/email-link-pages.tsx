@@ -14,7 +14,7 @@ import { resetLinkResult, verifyLinkResult } from "@/features/auth/utils/email-l
 type SearchParamsPromise = Promise<Record<string, string | string[] | undefined>>;
 
 const signInLink = (
-	<Link href="/sign-in" className="text-foreground font-medium underline underline-offset-4">
+	<Link href="/sign-in" className="text-primary font-semibold underline underline-offset-3">
 		Back to sign in
 	</Link>
 );
@@ -34,6 +34,7 @@ export function CheckEmailPage() {
 	return (
 		<AuthPage
 			title="Check your email"
+			badge={{ label: "Email sent", variant: "info" }}
 			description="We sent you a link to verify your email address. Open it on this device to finish creating your account. The link works for one hour."
 			form={
 				<div className="flex flex-col gap-4">
@@ -67,6 +68,7 @@ export async function EmailVerifiedPage({ searchParams }: { searchParams: Search
 		return (
 			<AuthPage
 				title="Your email is verified"
+				badge={{ label: "Verified", variant: "success" }}
 				description="You are signed in and can start making events."
 				form={
 					<Link href={afterSignInPath} className={buttonVariants({ size: "lg" })}>

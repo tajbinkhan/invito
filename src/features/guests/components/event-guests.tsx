@@ -1,7 +1,3 @@
-import { Download01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { GuestListEditor } from "./guest-list-editor";
@@ -15,10 +11,22 @@ type EventGuestsProps = {
 	eventId: string;
 	/** True once the event is published, so its invitation links work. */
 	canShare: boolean;
+	/** "YYYY-MM-DDTHH:MM", or "" when RSVPs close at the start. */
+	rsvpDeadline: string;
 };
 
+/** "8 Dec" from "2026-12-08T23:59". */
+function shortDeadline(deadline: string): string {
+	const [year, month, day] = deadline.slice(0, 10).split("-").map(Number);
+	return new Intl.DateTimeFormat("en-GB", {
+		day: "numeric",
+		month: "short",
+		timeZone: "UTC"
+	}).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
 /** The Guests area of the event page. Reads the session and the database. */
-export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
+export async function EventGuests({ eventId, canShare, rsvpDeadline }: EventGuestsProps) {
 	const host = await requireHost();
 	const [list, shareSettings] = await Promise.all([
 		invitations.listGuests(host.id, eventId),
@@ -27,45 +35,34 @@ export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 	if (!list || !shareSettings) return null;
 
 	const count = list.guests.length;
+	const seats = list.defaultSeatLimit;
 	return (
 		<section aria-labelledby="guests-heading" className="flex flex-col gap-6">
-			<header className="flex flex-col gap-1">
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 id="guests-heading" className="font-heading text-2xl font-medium">
-						Guests
-					</h2>
-					{count > 0 ? (
-						<Button
-							variant="outline"
-							size="sm"
-							nativeButton={false}
-							render={<a href={`/events/${list.eventId}/guests.csv`} download />}
-						>
-							<HugeiconsIcon icon={Download01Icon} strokeWidth={2} data-icon="inline-start" />
-							Download CSV
-						</Button>
-					) : null}
-				</div>
-				<p className="text-muted-foreground text-sm">
-					{count === 1 ? "1 guest" : `${count} guests`}. Each guest can bring up to{" "}
-					{list.defaultSeatLimit} {list.defaultSeatLimit === 1 ? "person" : "people"}, themselves
-					included, unless you give them their own seat limit.
-				</p>
-				{canShare ? null : (
-					<p className="text-muted-foreground text-sm">
-						Publish the event to send invitations. Its links don&apos;t work while it is a draft.
-					</p>
-				)}
-			</header>
+			<h2 id="guests-heading" className="sr-only">
+				Guests
+			</h2>
 			{count > 0 ? (
 				<GuestTotals
 					totals={list.totals}
 					notSent={list.guests.filter(entry => entry.sentAt === null).length}
+					rsvpCloses={
+						rsvpDeadline
+							? `RSVP closes ${shortDeadline(rsvpDeadline)}`
+							: "RSVP closes when the event starts"
+					}
 				/>
 			) : null}
+			<p className="text-muted-foreground text-small">
+				Each guest can bring up to{" "}
+				<b className="text-foreground font-semibold">
+					{seats} {seats === 1 ? "person" : "people"}
+				</b>
+				, themselves included, unless you give them their own seat limit. Change the default under
+				Details.
+			</p>
 			<GuestListEditor
 				eventId={list.eventId}
-				defaultSeatLimit={list.defaultSeatLimit}
+				defaultSeatLimit={seats}
 				guests={list.guests.map(entry => toGuestRow(entry, appUrl))}
 				share={{
 					eventTitle: shareSettings.eventTitle,
@@ -79,12 +76,14 @@ export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 
 export function EventGuestsSkeleton() {
 	return (
-		<div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading the guest list">
-			<Skeleton className="h-7 w-28" />
-			<div className="grid gap-8 lg:grid-cols-5">
-				<Skeleton className="h-72 w-full lg:col-span-2" />
-				<Skeleton className="h-72 w-full lg:col-span-3" />
+		<div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading the guest list">
+			<div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+				{[0, 1, 2, 3].map(index => (
+					<Skeleton key={index} className="h-24" />
+				))}
 			</div>
+			<Skeleton className="h-11" />
+			<Skeleton className="h-80" />
 		</div>
 	);
 }

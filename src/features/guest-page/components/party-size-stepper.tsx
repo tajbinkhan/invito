@@ -10,7 +10,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import { formatNumber } from "@/features/card-content/utils/format";
-import { outlineButtonClass } from "@/features/guest-page/utils/guest-page-classes";
+import { stepperButtonClass } from "@/features/guest-page/utils/guest-page-classes";
 import type { RsvpText } from "@/features/guest-page/utils/guest-page-text";
 import type { RsvpFormValues } from "@/features/invitations/schemas/rsvp-schemas";
 
@@ -36,13 +36,13 @@ export function PartySizeStepper({ control, name, max, text, language }: PartySi
 			render={({ field, fieldState }) => (
 				<Field data-invalid={fieldState.invalid}>
 					<FieldLabel htmlFor={outputId}>{text.partySize}</FieldLabel>
-					<div className="flex items-center gap-4">
+					<div className="inline-flex items-center gap-1 self-start rounded-full border-[1.5px] border-(--gp-muted) p-1">
 						<Button
 							type="button"
-							variant="outline"
-							size="icon-lg"
+							variant="ghost"
+							size="icon"
 							aria-label={text.fewer}
-							className={outlineButtonClass}
+							className={stepperButtonClass}
 							disabled={field.value <= 1}
 							onClick={() => field.onChange(field.value - 1)}
 						>
@@ -51,16 +51,16 @@ export function PartySizeStepper({ control, name, max, text, language }: PartySi
 						<output
 							id={outputId}
 							aria-live="polite"
-							className="min-w-8 text-center text-2xl font-semibold tabular-nums"
+							className="min-w-12 text-center text-xl font-bold tabular-nums"
 						>
 							{formatNumber(field.value, language)}
 						</output>
 						<Button
 							type="button"
-							variant="outline"
-							size="icon-lg"
+							variant="ghost"
+							size="icon"
 							aria-label={text.more}
-							className={outlineButtonClass}
+							className={stepperButtonClass}
 							disabled={field.value >= max}
 							onClick={() => field.onChange(field.value + 1)}
 						>

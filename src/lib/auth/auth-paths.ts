@@ -6,3 +6,6 @@ export const resetPasswordPath = "/reset-password";
 // Where the sign-up form goes once the verification email is on its way.
 export const checkEmailPath = "/check-email";
 export const forgotPasswordPath = "/forgot-password";
+
+// Where a host goes once they are signed in.
+export const afterSignInPath = "/events";

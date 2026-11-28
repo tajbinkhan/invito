@@ -61,7 +61,7 @@ export function SignInForm() {
 				/>
 				<Link
 					href={forgotPasswordPath}
-					className="text-muted-foreground -mt-3 self-end text-sm underline underline-offset-4"
+					className="text-primary text-small -mt-3 inline-flex min-h-6 items-center self-end font-semibold underline underline-offset-3"
 				>
 					Forgot your password?
 				</Link>

@@ -66,8 +66,11 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 	await test.step("the host adds a guest and copies their link", async () => {
 		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 		await page.getByRole("tab", { name: "Guests" }).click();
+		await page.getByRole("button", { name: "Add guests" }).click();
 		await page.getByLabel("Guest's name").fill("Selina Haque");
-		await page.getByRole("button", { name: "Add guest" }).click();
+		await page.getByRole("button", { name: "Add guest", exact: true }).click();
+		await expect(page.getByText("Added 1 guest.")).toBeVisible();
+		await page.getByRole("button", { name: "Done" }).click();
 		await expect(page.getByRole("cell", { name: "Selina Haque", exact: true })).toBeVisible();
 
 		await page.getByRole("button", { name: "Copy link for Selina Haque" }).click();
@@ -81,7 +84,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		// The link starts with BETTER_AUTH_URL; open its path on the server under test.
 		await guestPage.goto(new URL(link).pathname);
 
-		await guestPage.getByRole("button", { name: "Open the envelope" }).click();
+		await guestPage.getByRole("button", { name: "Open the invite" }).click();
 		await expect(guestPage.getByRole("region", { name: "Your invitation" })).toBeHidden();
 		await expect(guestPage.getByRole("button", { name: "Show details" })).toBeVisible();
 		await expect(guestPage.getByText("Selina Haque").first()).toBeVisible();
