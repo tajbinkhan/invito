@@ -34,6 +34,8 @@ export type GuestPageText = {
 	callInviter: (name: string) => string;
 	/** Shown on the host's preview of the page. */
 	preview: string;
+	/** The full-screen view of the card, for reading it at a larger size. */
+	cardView: { open: string; close: string; zoomIn: string; zoomOut: string };
 	/** The sealed envelope the page opens with. `seal` is the word on the wax seal. */
 	envelope: { region: string; seal: string; open: string; tapToOpen: string; skip: string };
 	rsvp: RsvpText;
@@ -119,6 +121,12 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		call: "কল করুন",
 		callInviter: name => `${name}-কে কল করুন`,
 		preview: "প্রিভিউ",
+		cardView: {
+			open: "পুরো কার্ড দেখুন",
+			close: "বন্ধ করুন",
+			zoomIn: "বড় করে দেখুন",
+			zoomOut: "ছোট করে দেখুন"
+		},
 		envelope: {
 			region: "আপনার আমন্ত্রণ",
 			seal: "আমন্ত্রণ",
@@ -179,6 +187,12 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		call: "Call",
 		callInviter: name => `Call ${name}`,
 		preview: "Preview",
+		cardView: {
+			open: "View the full card",
+			close: "Close",
+			zoomIn: "Zoom in",
+			zoomOut: "Zoom out"
+		},
 		envelope: {
 			region: "Your invitation",
 			seal: "Invite",

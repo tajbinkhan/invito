@@ -29,6 +29,21 @@ export const envelopeButtonClass =
 export const envelopeSkipClass =
 	"h-11 rounded-full border border-(--gp-line) px-4.5 text-(--gp-ink) no-underline hover:bg-(--gp-surface) hover:text-(--gp-ink) hover:no-underline";
 
+/** The ghost button that covers the card and opens it full screen. */
+export const cardOpenClass =
+	"absolute inset-0 z-10 size-full cursor-zoom-in rounded-sm bg-transparent p-0 hover:bg-transparent focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(--gp-ink) dark:hover:bg-transparent";
+
+/** The round expand mark in the card's corner, inside cardOpenClass. */
+export const cardOpenMarkClass =
+	"absolute right-2.5 bottom-2.5 flex size-9 items-center justify-center rounded-full border border-(--gp-line) bg-(--gp-bg) text-(--gp-ink) shadow-md";
+
+/**
+ * The round Zoom and Close buttons on the full-screen card. They float over
+ * the card, so they are solid in the design's background colour.
+ */
+export const viewerButtonClass =
+	"size-12 rounded-full border border-(--gp-line) bg-(--gp-bg) text-(--gp-ink) shadow-lg hover:bg-(--gp-bg) hover:text-(--gp-ink) hover:opacity-90 dark:bg-(--gp-bg) dark:hover:bg-(--gp-bg)";
+
 /** The outline badge that marks the host's preview. */
 export const badgeClass = "border-(--gp-ink) font-bold text-(--gp-ink)";
 

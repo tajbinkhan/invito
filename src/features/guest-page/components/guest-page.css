@@ -195,6 +195,44 @@
 	background: var(--gp-sheet-line);
 }
 
+/*
+ * The full-screen card (CardViewer). Like the drawer it renders in a portal,
+ * so it carries the design's palette class. These rules turn the centred
+ * shadcn dialog into a full-screen sheet on the design's background. The card
+ * fits the screen's width up to a comfortable reading size, and zoomed it is
+ * twice that, with the scroll area moving across it.
+ */
+.gp-viewer {
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	padding: 0;
+	overflow: hidden;
+	border-radius: 0;
+	translate: none;
+	background: var(--gp-bg);
+	color: var(--gp-ink);
+}
+
+.gp-viewer-card {
+	width: min(100%, 36rem);
+}
+
+/* Above the phone's home bar on screens that have one. */
+.gp-viewer-actions {
+	bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+}
+
+.gp-viewer[data-zoomed] .gp-viewer-card {
+	width: min(200%, 72rem);
+	max-width: none;
+}
+
 .gp-divide > * + * {
 	border-top: 1px solid var(--gp-line);
 }
