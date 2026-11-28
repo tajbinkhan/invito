@@ -126,7 +126,8 @@
 	color: var(--gp-ink);
 }
 
-.gp-root:lang(bn) {
+.gp-root:lang(bn),
+.gp-drawer:lang(bn) {
 	font-family: var(--font-card-serif), serif;
 }
 
@@ -168,24 +169,23 @@
 }
 
 .gp-sheet {
-	height: 78dvh;
-	transform: translateY(calc(78dvh - var(--gp-peek)));
-	transition: transform 300ms var(--gp-ease-out);
 	background: var(--gp-sheet);
 	box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
 }
 
-.gp-sheet[data-open] {
-	transform: translateY(0);
-}
-
-/* The tabs fade in as the panel opens; closed, only the peek row shows. */
-.gp-sheet-panel {
-	transition: opacity 200ms var(--gp-ease-out);
-}
-
-.gp-sheet:not([data-open]) .gp-sheet-panel {
-	opacity: 0;
+/*
+ * The shadcn drawer that holds the Details and RSVP tabs. It renders in a
+ * portal outside .gp-root, so it carries the design's palette class itself.
+ * These rules shape it like the bar under it: as wide, flat to the bottom
+ * edge, and 78% of the screen tall.
+ */
+.gp-drawer {
+	--drawer-inset: 0px;
+	height: 78dvh;
+	max-width: 32rem;
+	margin-inline: auto;
+	border: 0;
+	border-radius: 1.25rem 1.25rem 0 0;
 }
 
 .gp-handle {

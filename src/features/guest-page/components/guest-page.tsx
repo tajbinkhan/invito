@@ -5,7 +5,6 @@ import { type ReactNode, type Ref, useState } from "react";
 import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 import "./guest-page.css";
 import { GuestSheet } from "./guest-sheet";
@@ -13,7 +12,7 @@ import { InvitationCard } from "@/features/designs/components/invitation-card";
 import { cardFontVariables } from "@/features/designs/utils/card-fonts";
 import { useRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
-import { badgeClass, scrimButtonClass } from "@/features/guest-page/utils/guest-page-classes";
+import { badgeClass } from "@/features/guest-page/utils/guest-page-classes";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
@@ -103,16 +102,6 @@ export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPag
 					</div>
 				</div>
 			</div>
-
-			{sheetOpen ? (
-				<Button
-					variant="ghost"
-					tabIndex={-1}
-					aria-label={text.closeDetails}
-					className={cn(scrimButtonClass, "absolute inset-0 z-20 h-auto rounded-none")}
-					onClick={() => setSheetOpen(false)}
-				/>
-			) : null}
 
 			<div inert={hidden} aria-hidden={hidden || undefined} className="gp-sheet-dock">
 				<GuestSheet

@@ -25,10 +25,6 @@ export const textButtonClass =
 export const closeButtonClass =
 	"size-11 rounded-full bg-transparent text-(--gp-ink) hover:bg-(--gp-surface) hover:text-(--gp-ink) dark:hover:bg-(--gp-surface)";
 
-/** The invisible ghost button over the card that closes the panel. */
-export const scrimButtonClass =
-	"cursor-default bg-transparent hover:bg-transparent dark:hover:bg-transparent";
-
 /** The ghost button that covers the envelope drawing, which shows through it. */
 export const envelopeButtonClass =
 	"absolute inset-0 z-20 size-full cursor-pointer rounded-sm bg-transparent p-0 hover:bg-transparent focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(--gp-ink) disabled:opacity-100 dark:hover:bg-transparent";
