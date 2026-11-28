@@ -14,7 +14,7 @@ import { invitationMetadata } from "@/features/sharing/utils/link-preview";
 // URL (the guest's only credential, ADR 0002) going out as a referrer.
 export async function generateMetadata({ params }: PageProps<"/i/[code]">): Promise<Metadata> {
 	const { code } = await params;
-	return invitationMetadata(await loadInvitation(code), appUrl);
+	return invitationMetadata(await loadInvitation(code), appUrl, code);
 }
 
 // Link preview bots (WhatsApp, Facebook) get the metadata in <head>, so their

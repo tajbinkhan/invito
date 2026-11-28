@@ -9,6 +9,7 @@ import {
 } from "@/features/sharing/utils/link-preview";
 
 const appUrl = "https://invito.test";
+const code = "AbCdEfGhIjKlMnOpQrStUv";
 
 const privacy = {
 	robots: { index: false, follow: false },
@@ -23,7 +24,7 @@ describe("invitationMetadata", () => {
 			details: { language: "en", title: "Walima Invitation" }
 		});
 
-		const metadata = invitationMetadata({ status: "available", page }, appUrl);
+		const metadata = invitationMetadata({ status: "available", page }, appUrl, code);
 
 		expect(metadata).toMatchObject({
 			...privacy,
@@ -33,6 +34,7 @@ describe("invitationMetadata", () => {
 				title: "Rahim Uddin, you're invited to Walima Invitation",
 				description: "Saturday, 12 December 2026 · Sample Community Hall",
 				type: "website",
+				url: "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv",
 				locale: "en_US",
 				images: [
 					{
@@ -46,6 +48,16 @@ describe("invitationMetadata", () => {
 		});
 	});
 
+	// WhatsApp needs og:title, og:description and og:url. Without og:url it
+	// falls back to a small thumbnail instead of the large picture.
+	it("should give og:url the guest's own invitation link when the invitation is available", () => {
+		const page = buildGuestPage({ designId: "navy-jali" });
+
+		const metadata = invitationMetadata({ status: "available", page }, appUrl, code);
+
+		expect(metadata.openGraph?.url).toBe("https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv");
+	});
+
 	it("should give the twitter: tags the guest's title and picture, not the site's", () => {
 		const page = buildGuestPage({
 			designId: "navy-jali",
@@ -53,7 +65,7 @@ describe("invitationMetadata", () => {
 			details: { language: "en", title: "Walima Invitation" }
 		});
 
-		const metadata = invitationMetadata({ status: "available", page }, appUrl);
+		const metadata = invitationMetadata({ status: "available", page }, appUrl, code);
 
 		expect(metadata.twitter).toMatchObject({
 			card: "summary_large_image",
@@ -70,7 +82,7 @@ describe("invitationMetadata", () => {
 			details: { language: "bn", title: "ওয়ালিমার দাওয়াত" }
 		});
 
-		const metadata = invitationMetadata({ status: "available", page }, appUrl);
+		const metadata = invitationMetadata({ status: "available", page }, appUrl, code);
 
 		expect(metadata).toMatchObject({
 			title: { absolute: "রহিম উদ্দিন, আপনি আমন্ত্রিত: ওয়ালিমার দাওয়াত" },
@@ -83,7 +95,7 @@ describe("invitationMetadata", () => {
 	});
 
 	it("should give an unavailable invitation generic tags with nobody's name", () => {
-		const metadata = invitationMetadata({ status: "unavailable" }, appUrl);
+		const metadata = invitationMetadata({ status: "unavailable" }, appUrl, code);
 
 		expect(metadata).toEqual({ ...privacy, title: { absolute: "Invitation | Invito" } });
 	});
@@ -101,7 +113,7 @@ describe("invitationLink", () => {
 		["an app URL", "https://invito.test"],
 		["an app URL with a trailing slash", "https://invito.test/"]
 	])("should give the guest page's full address for %s", (_, url) => {
-		expect(invitationLink(url, "AbCdEfGhIjKlMnOpQrStUv")).toBe(
+		expect(invitationLink(url, code)).toBe(
 			"https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv"
 		);
 	});
