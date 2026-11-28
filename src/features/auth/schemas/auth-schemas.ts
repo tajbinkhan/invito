@@ -16,17 +16,21 @@ export const signInSchema = z.object({
 	password: z.string().min(1, "Enter your password")
 });
 
-const newPasswordField = z
+// Shared with the change password form on /account.
+export const newPasswordField = z
 	.string()
 	.min(passwordMinLength, `Use at least ${passwordMinLength} characters`)
 	.max(passwordMaxLength, `Use at most ${passwordMaxLength} characters`);
 
+// Shared with the profile form on /account.
+export const nameField = z
+	.string()
+	.trim()
+	.min(1, "Enter your name")
+	.max(nameMaxLength, `Use at most ${nameMaxLength} characters`);
+
 export const signUpSchema = z.object({
-	name: z
-		.string()
-		.trim()
-		.min(1, "Enter your name")
-		.max(nameMaxLength, `Use at most ${nameMaxLength} characters`),
+	name: nameField,
 	email: emailField,
 	password: newPasswordField
 });

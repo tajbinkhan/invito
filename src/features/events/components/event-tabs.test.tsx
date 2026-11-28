@@ -93,4 +93,46 @@ describe("EventTabs", () => {
 			"/events/e1/preview"
 		);
 	});
+
+	it("should offer no design picker when every guest sees the event's design", async () => {
+		const { user } = renderWithProviders(
+			<EventTabs
+				eventId="e1"
+				details={<p>Details form</p>}
+				guests={<p>Guest list</p>}
+				share={<p>Share message</p>}
+				previewDesigns={[{ value: "red-and-gold", label: "Red and gold" }]}
+			/>
+		);
+
+		await user.click(screen.getByRole("tab", { name: "Preview" }));
+
+		expect(screen.queryByRole("combobox", { name: "Preview the design" })).toBeNull();
+	});
+
+	it("should preview a guest's own design when the host picks it", async () => {
+		const { user } = renderWithProviders(
+			<EventTabs
+				eventId="e1"
+				details={<p>Details form</p>}
+				guests={<p>Guest list</p>}
+				share={<p>Share message</p>}
+				previewDesigns={[
+					{ value: "red-and-gold", label: "Red and gold" },
+					{ value: "jamdani", label: "Jamdani" }
+				]}
+			/>
+		);
+		await user.click(screen.getByRole("tab", { name: "Preview" }));
+		const picker = screen.getByRole("combobox", { name: "Preview the design" });
+		expect(picker).toHaveTextContent("Red and gold (event's design)");
+
+		await user.click(picker);
+		await user.click(await screen.findByRole("option", { name: "Jamdani" }));
+
+		expect(screen.getByTitle("Preview of the guest page")).toHaveAttribute(
+			"src",
+			"/events/e1/preview?design=jamdani"
+		);
+	});
 });

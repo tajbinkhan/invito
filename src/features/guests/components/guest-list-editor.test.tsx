@@ -19,7 +19,13 @@ describe("GuestListEditor", () => {
 	it("should keep the added message when the first guest replaces the empty state", async () => {
 		vi.mocked(addGuestAction).mockResolvedValue({ ok: true, added: 1, duplicateNames: [] });
 		const { user, rerender } = renderWithProviders(
-			<GuestListEditor eventId="event-1" defaultSeatLimit={2} guests={[]} share={share} />
+			<GuestListEditor
+				eventId="event-1"
+				defaultSeatLimit={2}
+				eventDesignId="red-and-gold"
+				guests={[]}
+				share={share}
+			/>
 		);
 
 		await user.click(screen.getByRole("button", { name: "Add guests" }));
@@ -31,6 +37,7 @@ describe("GuestListEditor", () => {
 			<GuestListEditor
 				eventId="event-1"
 				defaultSeatLimit={2}
+				eventDesignId="red-and-gold"
 				guests={[buildGuestRow({ name: "Selina Haque" })]}
 				share={share}
 			/>

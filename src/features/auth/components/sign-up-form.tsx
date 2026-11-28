@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
@@ -73,7 +74,15 @@ export function SignUpForm() {
 					Create account
 				</LoadingButton>
 				<FieldDescription className="text-center">
-					By creating an account you can make events and send invitations.
+					By creating an account you agree to the{" "}
+					<Link href="/terms" className="underline underline-offset-3">
+						terms of service
+					</Link>{" "}
+					and the{" "}
+					<Link href="/privacy" className="underline underline-offset-3">
+						privacy policy
+					</Link>
+					.
 				</FieldDescription>
 			</FieldGroup>
 		</form>

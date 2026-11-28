@@ -142,7 +142,7 @@ describe("GuestPage", () => {
 		expect(within(details).getByRole("link", { name: "দিকনির্দেশনা" })).toBeVisible();
 	});
 
-	it("should close the details again", async () => {
+	it("should close the details again when the guest presses Escape", async () => {
 		const { user } = renderWithProviders(
 			<GuestPage
 				page={buildGuestPage({ details: { language: "en", title: "Walima" } })}
@@ -151,9 +151,23 @@ describe("GuestPage", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Show details" }));
 
-		await user.click(screen.getAllByRole("button", { name: "Close" })[0]);
+		await user.keyboard("{Escape}");
 
 		expect(screen.getByRole("button", { name: "Show details", expanded: false })).toBeVisible();
+	});
+
+	it("should show no close button in the open details", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: { language: "en", title: "Walima" } })}
+				mode="guest"
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: "Show details" }));
+
+		expect(screen.getByRole("tab", { name: "Details" })).toBeVisible();
+		expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
 	});
 
 	it("should give the page a heading for screen readers", () => {
@@ -315,7 +329,7 @@ describe("GuestPage RSVP", () => {
 		await user.click(within(panel).getByRole("button", { name: "একজন বেশি" }));
 		await user.click(within(panel).getByRole("button", { name: "উত্তর পাঠান" }));
 		await within(panel).findByText("ধন্যবাদ! আপনার উত্তর পেয়েছি।");
-		await user.click(screen.getAllByRole("button", { name: "বন্ধ করুন" })[0]);
+		await user.keyboard("{Escape}");
 
 		expect(screen.getByRole("button", { name: /✓ ২ জন/ })).toBeVisible();
 	});

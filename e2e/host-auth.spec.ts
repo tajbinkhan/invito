@@ -2,7 +2,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import { deleteUsersByEmail } from "./fixtures/db";
 import { waitForEmailLink } from "./fixtures/emails";
-import { openPage } from "./fixtures/navigation";
+import { openPage, waitForHydratedForms } from "./fixtures/navigation";
 
 // These tests start signed out and make their own account. The dev server
 // writes auth emails to a file instead of sending them (fixtures/emails.ts).
@@ -78,6 +78,7 @@ test.describe("host sign-in", () => {
 		await expect(page).toHaveURL(/\/$/);
 		await openPage(page, "/events");
 		await expect(page).toHaveURL(/\/sign-in$/);
+		await waitForHydratedForms(page);
 
 		await page.getByRole("textbox", { name: "Email" }).fill(email);
 		await page.getByLabel("Password").fill("not-the-password");

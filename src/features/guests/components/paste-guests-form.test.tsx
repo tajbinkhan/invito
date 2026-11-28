@@ -7,11 +7,24 @@ import type { AddGuestsActionResult } from "@/features/invitations/types/guest-a
 function renderForm(result: AddGuestsActionResult = { ok: true, added: 2, duplicateNames: [] }) {
 	const onAdd = vi.fn<(pasted: { text: string }) => Promise<AddGuestsActionResult>>();
 	onAdd.mockResolvedValue(result);
-	const view = renderWithProviders(<PasteGuestsForm onAdd={onAdd} />);
+	const view = renderWithProviders(<PasteGuestsForm eventDesignId="red-and-gold" onAdd={onAdd} />);
 	return { ...view, onAdd };
 }
 
 describe("PasteGuestsForm", () => {
+	it("should send the design picked for the whole list and keep it for the next list", async () => {
+		const { user, onAdd } = renderForm();
+		await user.type(screen.getByLabelText("Guest list"), "Rahim Uddin{enter}Selina");
+
+		await user.click(screen.getByRole("combobox", { name: "Card design" }));
+		await user.click(await screen.findByRole("option", { name: "Green arch" }));
+		await user.click(screen.getByRole("button", { name: /add guests/i }));
+
+		expect(await screen.findByText("Added 2 guests.")).toBeVisible();
+		expect(onAdd).toHaveBeenCalledWith({ text: "Rahim Uddin\nSelina", design: "green-arch" });
+		expect(screen.getByRole("combobox", { name: "Card design" })).toHaveTextContent("Green arch");
+	});
+
 	it("should send the pasted text and say how many guests were added", async () => {
 		const { user, onAdd } = renderForm();
 
@@ -19,7 +32,10 @@ describe("PasteGuestsForm", () => {
 		await user.click(screen.getByRole("button", { name: /add guests/i }));
 
 		expect(await screen.findByText("Added 2 guests.")).toBeVisible();
-		expect(onAdd).toHaveBeenCalledWith({ text: "Rahim Uddin 01711223344\nSelina" });
+		expect(onAdd).toHaveBeenCalledWith({
+			text: "Rahim Uddin 01711223344\nSelina",
+			design: "event"
+		});
 		expect(screen.getByLabelText("Guest list")).toHaveValue("");
 	});
 
@@ -98,7 +114,7 @@ describe("PasteGuestsForm", () => {
 	it("should flag a pasted name that is already on the list", async () => {
 		const onAdd = vi.fn<(pasted: { text: string }) => Promise<AddGuestsActionResult>>();
 		const { user } = renderWithProviders(
-			<PasteGuestsForm existingNames={["Rahim Uddin"]} onAdd={onAdd} />
+			<PasteGuestsForm eventDesignId="red-and-gold" existingNames={["Rahim Uddin"]} onAdd={onAdd} />
 		);
 
 		await user.type(screen.getByLabelText("Guest list"), "rahim uddin{enter}Selina");

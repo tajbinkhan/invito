@@ -95,6 +95,9 @@ export const guest = pgTable(
 		phone: text("phone"),
 		// Null: the event's default seat limit applies.
 		seatLimitOverride: integer("seat_limit_override"),
+		// The guest's own card design, a design id like event.design_id. Null:
+		// the event's design applies.
+		designId: text("design_id"),
 		// 16 random bytes in base64url (22 characters), the guest's only
 		// credential (ADR 0002).
 		code: text("code").notNull().unique(),

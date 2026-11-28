@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { GuestPageOpening } from "./guest-page-opening";
 import { requireHost } from "@/features/auth/utils/session";
+import { designIdSchema } from "@/features/designs/schemas/design-id";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
 /**
@@ -11,10 +12,22 @@ import { invitations } from "@/features/invitations/utils/app-invitations";
  * opens with the envelope as a guest's link does, in preview mode and with
  * no RecordOpened, so nothing is written. Render it inside <Suspense>.
  */
-export async function HostPreviewScreen({ eventId }: { eventId: string }) {
+export async function HostPreviewScreen({
+	eventId,
+	design
+}: {
+	eventId: string;
+	/** The ?design= query value. Anything that is not a design shows the event's. */
+	design?: string | string[];
+}) {
 	await io();
 	const host = await requireHost();
-	const page = await invitations.previewInvitation(host.id, eventId);
+	const designId = designIdSchema.safeParse(design);
+	const page = await invitations.previewInvitation(
+		host.id,
+		eventId,
+		designId.success ? designId.data : undefined
+	);
 	if (!page) {
 		return (
 			<main className="flex h-dvh items-center justify-center px-6 text-center">

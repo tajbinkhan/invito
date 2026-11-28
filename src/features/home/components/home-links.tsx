@@ -32,19 +32,30 @@ export function MakeCardButtonSkeleton({ size = "default" }: Pick<MakeCardButton
 
 const footerLinkClass = "underline-offset-4 hover:underline";
 
-/** Create an account and Sign in, or Your events and New event for a host. */
+const legalLinks = [
+	{ href: "/privacy", label: "Privacy" },
+	{ href: "/terms", label: "Terms" }
+];
+
+/**
+ * Create an account and Sign in, or Your events and New event for a host,
+ * then the Privacy and Terms links for everyone.
+ */
 export function FooterLinks({ signedIn = false }: { signedIn?: boolean }) {
-	const links = signedIn
-		? [
-				{ href: "/events", label: "Your events" },
-				{ href: "/events/new", label: "New event" }
-			]
-		: [
-				{ href: "/sign-up", label: "Create an account" },
-				{ href: "/sign-in", label: "Sign in" }
-			];
+	const links = [
+		...(signedIn
+			? [
+					{ href: "/events", label: "Your events" },
+					{ href: "/events/new", label: "New event" }
+				]
+			: [
+					{ href: "/sign-up", label: "Create an account" },
+					{ href: "/sign-in", label: "Sign in" }
+				]),
+		...legalLinks
+	];
 	return (
-		<ul className="flex gap-4">
+		<ul className="flex flex-wrap gap-x-4 gap-y-2">
 			{links.map(link => (
 				<li key={link.href}>
 					<Link href={link.href} className={footerLinkClass}>

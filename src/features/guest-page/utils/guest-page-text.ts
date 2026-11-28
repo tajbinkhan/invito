@@ -14,7 +14,6 @@ export type GuestPageText = {
 	card: string;
 	details: string;
 	showDetails: string;
-	closeDetails: string;
 	/** After the countdown: "১২ দিন ... বাকি". */
 	remaining: string;
 	/** Instead of the countdown once the event has started. */
@@ -35,6 +34,8 @@ export type GuestPageText = {
 	callInviter: (name: string) => string;
 	/** Shown on the host's preview of the page. */
 	preview: string;
+	/** The full-screen view of the card, for reading it at a larger size. */
+	cardView: { open: string; close: string; zoomIn: string; zoomOut: string };
 	/** The sealed envelope the page opens with. `seal` is the word on the wax seal. */
 	envelope: { region: string; seal: string; open: string; tapToOpen: string; skip: string };
 	rsvp: RsvpText;
@@ -107,7 +108,6 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		card: "আমন্ত্রণপত্র",
 		details: "বিস্তারিত",
 		showDetails: "বিস্তারিত দেখুন",
-		closeDetails: "বন্ধ করুন",
 		remaining: "বাকি",
 		started: "অনুষ্ঠান শুরু হয়ে গেছে",
 		unit: unit => bengaliUnits[unit],
@@ -121,6 +121,12 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		call: "কল করুন",
 		callInviter: name => `${name}-কে কল করুন`,
 		preview: "প্রিভিউ",
+		cardView: {
+			open: "পুরো কার্ড দেখুন",
+			close: "বন্ধ করুন",
+			zoomIn: "বড় করে দেখুন",
+			zoomOut: "ছোট করে দেখুন"
+		},
 		envelope: {
 			region: "আপনার আমন্ত্রণ",
 			seal: "আমন্ত্রণ",
@@ -168,7 +174,6 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		card: "Invitation card",
 		details: "Details",
 		showDetails: "Show details",
-		closeDetails: "Close",
 		remaining: "to go",
 		started: "The celebration has begun",
 		unit: (unit, count) => englishUnits[unit][count === 1 ? 0 : 1],
@@ -182,6 +187,12 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		call: "Call",
 		callInviter: name => `Call ${name}`,
 		preview: "Preview",
+		cardView: {
+			open: "View the full card",
+			close: "Close",
+			zoomIn: "Zoom in",
+			zoomOut: "Zoom out"
+		},
 		envelope: {
 			region: "Your invitation",
 			seal: "Invite",

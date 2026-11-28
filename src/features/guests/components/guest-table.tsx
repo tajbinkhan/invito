@@ -28,6 +28,8 @@ import {
 
 import { EditGuestDialog } from "./edit-guest-dialog";
 import { RemoveGuestDialog } from "./remove-guest-dialog";
+import { designs } from "@/features/designs/components/designs";
+import type { DesignId } from "@/features/designs/schemas/design-id";
 import type { GuestRow } from "@/features/guests/utils/guest-row";
 import type { GuestDetailsValues } from "@/features/invitations/schemas/guest-schemas";
 import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
@@ -48,6 +50,8 @@ export type GuestTableShare = {
 type GuestTableProps = {
 	guests: GuestRow[];
 	defaultSeatLimit: number;
+	/** The event's design, which every guest without their own design sees. */
+	eventDesignId: DesignId;
 	onSave: (guestId: string, details: GuestDetailsValues) => Promise<GuestActionResult>;
 	onRemove: (guestId: string) => Promise<GuestActionResult>;
 	share?: GuestTableShare;
@@ -129,6 +133,7 @@ function Seats({ guest }: { guest: GuestRow }) {
 function GuestActions({
 	guest,
 	defaultSeatLimit,
+	eventDesignId,
 	onSave,
 	onRemove,
 	share
@@ -175,6 +180,7 @@ function GuestActions({
 			<EditGuestDialog
 				guest={guest}
 				defaultSeatLimit={defaultSeatLimit}
+				eventDesignId={eventDesignId}
 				onSave={onSave}
 				open={editing}
 				onOpenChange={setEditing}
@@ -216,6 +222,9 @@ export function GuestTable({ guests, ...rest }: GuestTableProps) {
 									<span className="flex flex-wrap items-center gap-2">
 										<span className="font-semibold">{guest.name}</span>
 										{guest.hasDuplicateName ? <Badge variant="secondary">Same name</Badge> : null}
+										{guest.designId ? (
+											<Badge variant="outline">{designs[guest.designId].name} design</Badge>
+										) : null}
 									</span>
 									<span className="text-muted-foreground text-small tabular-nums">
 										{guest.phone || "No phone number"}

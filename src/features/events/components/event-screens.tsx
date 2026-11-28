@@ -29,6 +29,7 @@ import { eventTypeNames } from "@/features/card-content/types/event-type";
 import { formatEventDate, formatEventTime } from "@/features/card-content/utils/format";
 import { designs } from "@/features/designs/components/designs";
 import { describeDaysUntil } from "@/features/events/utils/days-until";
+import { designsInUse } from "@/features/events/utils/designs-in-use";
 import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 import { zonedDateTimeToInstant } from "@/features/invitations/utils/zoned-time";
@@ -169,6 +170,10 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 					eventId={event.id}
 					defaultTab={draft ? "details" : "guests"}
 					guestCount={guestCount}
+					previewDesigns={designsInUse(event.designId, guestList?.guests ?? []).map(designId => ({
+						value: designId,
+						label: designs[designId].name
+					}))}
 					details={
 						<EditEventForm
 							eventId={event.id}

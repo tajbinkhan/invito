@@ -11,7 +11,14 @@ export default function robots(): MetadataRoute.Robots {
 		rules: {
 			userAgent: "*",
 			allow: "/",
-			disallow: ["/api/", "/events", "/check-email", "/email-verified", "/reset-password"]
+			disallow: [
+				"/api/",
+				"/events",
+				"/account",
+				"/check-email",
+				"/email-verified",
+				"/reset-password"
+			]
 		},
 		sitemap: new URL("/sitemap.xml", appUrl).toString(),
 		host: new URL(appUrl).origin

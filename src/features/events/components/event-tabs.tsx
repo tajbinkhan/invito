@@ -3,8 +3,17 @@
 import { useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+import { Label } from "@/components/ui/label";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import type { DesignId } from "@/features/designs/schemas/design-id";
 import { useUnsavedChanges } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
 const tabValues = ["details", "guests", "share", "preview"];
@@ -32,7 +41,18 @@ export type EventTabsProps = {
 	guests: ReactNode;
 	/** The share message every guest gets. */
 	share: ReactNode;
+	/**
+	 * The designs the guests see, the event's first. With more than one, the
+	 * Preview tab lets the host pick which to preview.
+	 */
+	previewDesigns?: { value: DesignId; label: string }[];
 };
+
+/** The host-only preview route, in one design or the event's. */
+function previewSrc(eventId: string, designId: DesignId | null): string {
+	const path = `/events/${eventId}/preview`;
+	return designId ? `${path}?design=${designId}` : path;
+}
 
 /**
  * Tabs on the event page. Details, Guests and Share stay mounted while hidden,
@@ -46,9 +66,20 @@ export function EventTabs({
 	guestCount,
 	details,
 	guests,
-	share
+	share,
+	previewDesigns = []
 }: EventTabsProps) {
 	const { isUnsaved } = useUnsavedChanges();
+	// Null: the event's design. A design no longer in use falls back to it.
+	const [pickedDesign, setPickedDesign] = useState<DesignId | null>(null);
+	const previewDesign =
+		pickedDesign && previewDesigns.slice(1).some(option => option.value === pickedDesign)
+			? pickedDesign
+			: null;
+	const previewOptions = previewDesigns.map((option, index) => ({
+		value: option.value,
+		label: index === 0 ? `${option.label} (event's design)` : option.label
+	}));
 	// Only the first default counts: publishing refreshes the page with a new
 	// one, and the host should stay on the tab they are on. A ?tab= link (such
 	// as "View as guest") switches tabs whenever it changes.
@@ -100,9 +131,33 @@ export function EventTabs({
 					This is what a guest sees, with a sample guest name. Nothing here is recorded and nobody
 					can reply from it.
 				</p>
+				{previewDesigns.length > 1 ? (
+					<div className="flex w-full max-w-97.5 flex-col gap-2">
+						<Label htmlFor="preview-design">Preview the design</Label>
+						<Select
+							value={previewDesign ?? previewDesigns[0].value}
+							onValueChange={value => {
+								const picked = previewDesigns.slice(1).find(option => option.value === value);
+								setPickedDesign(picked?.value ?? null);
+							}}
+							items={previewOptions}
+						>
+							<SelectTrigger id="preview-design" className="w-full">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{previewOptions.map(option => (
+									<SelectItem key={option.value} value={option.value}>
+										{option.label}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+				) : null}
 				<iframe
 					title="Preview of the guest page"
-					src={`/events/${eventId}/preview`}
+					src={previewSrc(eventId, previewDesign)}
 					className="border-bezel shadow-soft h-190 max-h-[78dvh] w-full max-w-97.5 rounded-[2.25rem] border-10"
 				/>
 			</TabsContent>

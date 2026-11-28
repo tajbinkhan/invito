@@ -18,18 +18,23 @@ import {
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
+import { GuestDesignField } from "./guest-design-field";
+import type { DesignId } from "@/features/designs/schemas/design-id";
 import type { GuestRow } from "@/features/guests/utils/guest-row";
 import { maxSeatLimit } from "@/features/invitations/schemas/event-schemas";
 import {
 	type GuestDetailsInput,
 	type GuestDetailsValues,
-	guestDetailsSchema
+	guestDetailsSchema,
+	toGuestDesignChoice
 } from "@/features/invitations/schemas/guest-schemas";
 import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
 
 type EditGuestDialogProps = {
 	guest: GuestRow;
 	defaultSeatLimit: number;
+	/** The event's design, which the guest sees unless they have their own. */
+	eventDesignId: DesignId;
 	onSave: (guestId: string, details: GuestDetailsValues) => Promise<GuestActionResult>;
 	/** Opens the dialog from elsewhere, such as a menu item. When set, no Edit button is drawn. */
 	open?: boolean;
@@ -39,6 +44,7 @@ type EditGuestDialogProps = {
 function EditGuestForm({
 	guest,
 	defaultSeatLimit,
+	eventDesignId,
 	onSave,
 	onSaved
 }: EditGuestDialogProps & { onSaved: () => void }) {
@@ -47,7 +53,8 @@ function EditGuestForm({
 		defaultValues: {
 			name: guest.name,
 			phone: guest.phone,
-			seatLimit: guest.seatLimitOverride ?? undefined
+			seatLimit: guest.seatLimitOverride ?? undefined,
+			design: toGuestDesignChoice(guest.designId)
 		}
 	});
 	const idPrefix = `edit-guest-${guest.id}`;
@@ -56,7 +63,8 @@ function EditGuestForm({
 		const result = await onSave(guest.id, {
 			name: values.name,
 			phone: values.phone,
-			seatLimit: values.seatLimit
+			seatLimit: values.seatLimit,
+			design: values.design
 		});
 		if (!result.ok) {
 			for (const fieldError of result.fieldErrors) {
@@ -100,6 +108,12 @@ function EditGuestForm({
 					min={1}
 					max={maxSeatLimit}
 				/>
+				<GuestDesignField
+					control={form.control}
+					name="design"
+					idPrefix={idPrefix}
+					eventDesignId={eventDesignId}
+				/>
 			</FieldGroup>
 			<FieldError errors={[form.formState.errors.root]} />
 			<DialogFooter>
@@ -111,7 +125,7 @@ function EditGuestForm({
 	);
 }
 
-/** Edits a guest's name, phone number and own seat limit. */
+/** Edits a guest's name, phone number, own seat limit and card design. */
 export function EditGuestDialog({ open: openProp, onOpenChange, ...props }: EditGuestDialogProps) {
 	const [openState, setOpenState] = useState(false);
 	const controlled = openProp !== undefined;

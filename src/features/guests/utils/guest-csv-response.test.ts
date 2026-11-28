@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import {
-	buildGuestCsvResponse,
-	guestCsvFilename,
-	guestListCsv
-} from "./guest-csv-response";
+import { buildGuestCsvResponse, guestCsvFilename, guestListCsv } from "./guest-csv-response";
 import type { GuestExport } from "@/features/invitations/utils/guest-list";
 
 const sample: GuestExport = {
@@ -17,16 +13,18 @@ const sample: GuestExport = {
 			opened: false,
 			rsvp: "Coming",
 			partySize: 2,
-			seatLimit: 3
+			seatLimit: 3,
+			design: "Navy jali"
 		},
 		{
-			name: "=HYPERLINK(\"http://example.test\")",
+			name: '=HYPERLINK("http://example.test")',
 			phone: "",
 			sent: false,
 			opened: false,
 			rsvp: "No answer",
 			partySize: null,
-			seatLimit: 2
+			seatLimit: 2,
+			design: "Red and gold"
 		}
 	]
 };
@@ -34,15 +32,15 @@ const sample: GuestExport = {
 describe("guestListCsv", () => {
 	it("should write a header and one row per guest, with Bengali names and formula guards", () => {
 		expect(guestListCsv(sample)).toBe(
-			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit\r\n" +
-				"রহিম উদ্দিন,01711-223344,Yes,No,Coming,2,3\r\n" +
-				"\"'=HYPERLINK(\"\"http://example.test\"\")\",,No,No,No answer,,2\r\n"
+			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit,Design\r\n" +
+				"রহিম উদ্দিন,01711-223344,Yes,No,Coming,2,3,Navy jali\r\n" +
+				'"\'=HYPERLINK(""http://example.test"")",,No,No,No answer,,2,Red and gold\r\n'
 		);
 	});
 
 	it("should write only the header for an event with no guests", () => {
 		expect(guestListCsv({ eventTitle: "x", rows: [] })).toBe(
-			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit\r\n"
+			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit,Design\r\n"
 		);
 	});
 });

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 
 import { Badge } from "@/components/ui/badge";
 
+import { CardViewer } from "./card-viewer";
 import "./guest-page.css";
 import { GuestSheet } from "./guest-sheet";
 import { InvitationCard } from "@/features/designs/components/invitation-card";
@@ -94,11 +95,13 @@ export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPag
 				</p>
 				<div className="flex min-h-0 w-full flex-1 items-start justify-center">
 					<div ref={intro?.cardSlotRef} className="gp-card-slot aspect-5/7 h-full max-w-full">
-						<InvitationCard
-							designId={page.designId}
-							content={page.card}
-							className="gp-card-shadow"
-						/>
+						<CardViewer page={page} text={text}>
+							<InvitationCard
+								designId={page.designId}
+								content={page.card}
+								className="gp-card-shadow"
+							/>
+						</CardViewer>
 					</div>
 				</div>
 			</div>

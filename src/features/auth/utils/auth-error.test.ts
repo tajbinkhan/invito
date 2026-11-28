@@ -21,7 +21,19 @@ describe("toAuthFormError", () => {
 		["PASSWORD_TOO_LONG", "password", "Use at most 128 characters"],
 		["EMAIL_NOT_VERIFIED", "root", "Verify your email before you sign in. We sent you a new link."],
 		["INVALID_TOKEN", "root", "This reset link is not valid or has expired. Ask for a new one."],
-		["TOKEN_EXPIRED", "root", "This reset link is not valid or has expired. Ask for a new one."]
+		["TOKEN_EXPIRED", "root", "This reset link is not valid or has expired. Ask for a new one."],
+		["INVALID_PASSWORD", "password", "That password isn't right"],
+		["PASSWORD_REQUIRED", "password", "Enter your password"],
+		[
+			"SESSION_EXPIRED",
+			"root",
+			"You signed in more than a day ago. Sign out, sign in again, then try once more."
+		],
+		[
+			"CREDENTIAL_ACCOUNT_NOT_FOUND",
+			"root",
+			"Your account has no password yet. Reload the page to set one."
+		]
 	])("should map %s to the %s field", (code, field, message) => {
 		expect(toAuthFormError({ code })).toEqual({ field, message });
 	});

@@ -4,7 +4,14 @@ import { invitationLink } from "@/features/sharing/utils/link-preview";
 /** The guest fields the host's guest list screen shows and edits. */
 export type GuestRow = Pick<
 	Guest,
-	"id" | "name" | "phone" | "seatLimit" | "seatLimitOverride" | "hasDuplicateName" | "overLimit"
+	| "id"
+	| "name"
+	| "phone"
+	| "seatLimit"
+	| "seatLimitOverride"
+	| "designId"
+	| "hasDuplicateName"
+	| "overLimit"
 > & {
 	/** Whether the guest has opened their invitation (not the host or a preview). */
 	opened: boolean;
@@ -24,6 +31,7 @@ export function toGuestRow(guest: Guest, appUrl: string): GuestRow {
 		phone: guest.phone,
 		seatLimit: guest.seatLimit,
 		seatLimitOverride: guest.seatLimitOverride,
+		designId: guest.designId,
 		hasDuplicateName: guest.hasDuplicateName,
 		opened: guest.openedAt !== null,
 		sent: guest.sentAt !== null,

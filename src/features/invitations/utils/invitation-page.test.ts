@@ -191,6 +191,23 @@ describe("invitations: publishing and opening", () => {
 			expect(page.seatLimit).toBe(6);
 		});
 
+		it.each([
+			["the event's design when the guest has none", null, "green-arch"],
+			["the guest's own design when the host chose one", "jamdani", "jamdani"]
+		] as const)("should show %s", async (_label, guestDesign, expected) => {
+			const { guest } = await publishedInvitation();
+			await invitations.updateGuest(host.id, guest.id, {
+				name: guest.name,
+				phone: "",
+				seatLimit: null,
+				designId: guestDesign
+			});
+
+			const page = await openPage(guest.code);
+
+			expect(page.designId).toBe(expected);
+		});
+
 		it("should give each inviter a tap-to-call link with plain digits, and none without a phone", async () => {
 			const { guest } = await publishedInvitation({
 				inviters: [
@@ -326,6 +343,14 @@ describe("invitations: publishing and opening", () => {
 			const page = await invitations.previewInvitation(host.id, eventId);
 
 			expect(page?.designId).toBe("red-and-gold");
+		});
+
+		it("should show the design the host asked to preview", async () => {
+			const { eventId } = await draftInvitation();
+
+			const page = await invitations.previewInvitation(host.id, eventId, "navy-jali");
+
+			expect(page?.designId).toBe("navy-jali");
 		});
 
 		it("should use an English sample name on an English event", async () => {
