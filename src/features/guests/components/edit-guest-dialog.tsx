@@ -31,6 +31,9 @@ type EditGuestDialogProps = {
 	guest: GuestRow;
 	defaultSeatLimit: number;
 	onSave: (guestId: string, details: GuestDetailsValues) => Promise<GuestActionResult>;
+	/** Opens the dialog from elsewhere, such as a menu item. When set, no Edit button is drawn. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 };
 
 function EditGuestForm({
@@ -109,15 +112,23 @@ function EditGuestForm({
 }
 
 /** Edits a guest's name, phone number and own seat limit. */
-export function EditGuestDialog(props: EditGuestDialogProps) {
-	const [open, setOpen] = useState(false);
+export function EditGuestDialog({ open: openProp, onOpenChange, ...props }: EditGuestDialogProps) {
+	const [openState, setOpenState] = useState(false);
+	const controlled = openProp !== undefined;
+	const open = controlled ? openProp : openState;
+	function setOpen(next: boolean) {
+		if (!controlled) setOpenState(next);
+		onOpenChange?.(next);
+	}
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
-			<DialogTrigger
-				render={<Button variant="outline" size="sm" aria-label={`Edit ${props.guest.name}`} />}
-			>
-				Edit
-			</DialogTrigger>
+			{controlled ? null : (
+				<DialogTrigger
+					render={<Button variant="outline" size="sm" aria-label={`Edit ${props.guest.name}`} />}
+				>
+					Edit
+				</DialogTrigger>
+			)}
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Edit guest</DialogTitle>

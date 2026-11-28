@@ -33,7 +33,7 @@ describe("GuestPageOpening", () => {
 		expect(within(envelope).getByText("আমন্ত্রণ")).toBeVisible();
 		expect(within(envelope).queryByText("র · সা")).toBeNull();
 		expect(within(envelope).getByText("খুলতে ট্যাপ করুন")).toBeVisible();
-		expect(within(envelope).getByRole("button", { name: "খামটি খুলুন" })).toBeEnabled();
+		expect(within(envelope).getByRole("button", { name: "আমন্ত্রণ খুলুন" })).toBeEnabled();
 		expect(within(envelope).getByRole("button", { name: "এড়িয়ে যান" })).toBeVisible();
 	});
 
@@ -63,9 +63,9 @@ describe("GuestPageOpening", () => {
 	it("should land on the card and the panel after the guest taps the envelope", async () => {
 		const { user } = renderWithProviders(<GuestPageOpening page={englishWalima} />);
 
-		await user.click(screen.getByRole("button", { name: "Open the envelope" }));
+		await user.click(screen.getByRole("button", { name: "Open the invite" }));
 
-		expect(screen.getByRole("button", { name: "Open the envelope" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Open the invite" })).toBeDisabled();
 		await waitFor(
 			() => expect(screen.getByRole("button", { name: "Show details" })).toBeVisible(),
 			{ timeout: 3000 }

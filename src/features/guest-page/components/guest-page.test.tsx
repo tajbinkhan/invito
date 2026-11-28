@@ -156,6 +156,33 @@ describe("GuestPage", () => {
 		expect(screen.getByRole("button", { name: "Show details", expanded: false })).toBeVisible();
 	});
 
+	it("should give the page a heading for screen readers", () => {
+		renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: { language: "en", title: "Walima" } })}
+				mode="guest"
+			/>
+		);
+
+		expect(
+			screen.getByRole("heading", { level: 1, name: "Your invitation: Walima" })
+		).toBeInTheDocument();
+	});
+
+	it("should hide the closed bar's buttons while the details are open", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: { language: "en", title: "Walima" } })}
+				mode="guest"
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: "Show details" }));
+
+		expect(screen.queryByRole("button", { name: "Show details" })).toBeNull();
+		expect(screen.getByRole("tab", { name: "Details" })).toBeVisible();
+	});
+
 	it("should label the host's preview", () => {
 		renderWithProviders(
 			<GuestPage
@@ -329,11 +356,68 @@ describe("GuestPage RSVP", () => {
 		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
 
 		await user.click(within(panel).getByRole("button", { name: "Cancel answer" }));
+		expect(actions.cancel).not.toHaveBeenCalled();
+		await user.click(within(panel).getByRole("button", { name: "Yes, cancel it" }));
 
 		expect(actions.cancel).toHaveBeenCalledOnce();
 		expect(await within(panel).findByText("Your answer was cancelled.")).toBeVisible();
 		expect(within(panel).getByRole("radio", { name: "Sorry, I can't come" })).not.toBeChecked();
-		expect(screen.getByRole("button", { name: "RSVP" })).toBeInTheDocument();
+		// The closed bar is hidden while the panel is open; it asks to RSVP again.
+		expect(screen.getByRole("button", { name: "RSVP", hidden: true })).toBeInTheDocument();
+	});
+
+	it("should keep the answer when the guest backs out of cancelling it", async () => {
+		const actions = savingActions();
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: english, rsvp: { attending: false, partySize: 0 } })}
+				mode="guest"
+				rsvpActions={actions}
+			/>
+		);
+		await user.click(screen.getByRole("button", { name: /✕ Not coming/ }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+
+		await user.click(within(panel).getByRole("button", { name: "Cancel answer" }));
+		expect(within(panel).getByText("Cancel your answer?")).toBeVisible();
+		await user.click(within(panel).getByRole("button", { name: "Keep my answer" }));
+
+		expect(actions.cancel).not.toHaveBeenCalled();
+		expect(within(panel).getByRole("button", { name: "Change answer" })).toBeVisible();
+	});
+
+	it("should tell a guest who never answered how to reach the hosts once RSVPs close", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: english, rsvp: null, rsvpClosed: true })}
+				mode="guest"
+				rsvpActions={savingActions()}
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: "RSVPs closed" }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+
+		expect(within(panel).getByText("RSVPs are closed.")).toBeVisible();
+		expect(
+			within(panel).getByText("If you plan to come, contact the person who invited you.")
+		).toBeVisible();
+		expect(within(panel).queryByText(/To change your answer/)).toBeNull();
+	});
+
+	it("should show the special note in the details", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ details: { ...english, note: "Kindly do not bring gifts." } })}
+				mode="guest"
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: "Show details" }));
+
+		const details = screen.getByRole("tabpanel", { name: "Details" });
+		expect(within(details).getByText("A note from the hosts")).toBeVisible();
+		expect(within(details).getByText("Kindly do not bring gifts.")).toBeVisible();
 	});
 
 	it("should say RSVPs are closed and keep showing the answer once they are", async () => {

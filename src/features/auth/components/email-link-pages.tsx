@@ -1,6 +1,10 @@
 import Link from "next/link";
 
-import { forgotPasswordPath } from "@/lib/auth/auth-paths";
+import {
+	afterSignInPath,
+	forgotPasswordPath,
+	signInLinkExpiresInMinutes
+} from "@/lib/auth/auth-paths";
 
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,13 +12,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AuthPage } from "./auth-page";
 import { ResendVerificationForm } from "./resend-verification-form";
 import { ResetPasswordForm } from "./reset-password-form";
-import { afterSignInPath } from "./sign-in-form";
-import { resetLinkResult, verifyLinkResult } from "@/features/auth/utils/email-link-result";
+import { SignInLinkForm } from "./sign-in-link-form";
+import {
+	resetLinkResult,
+	signInLinkResult,
+	verifyLinkResult
+} from "@/features/auth/utils/email-link-result";
 
 type SearchParamsPromise = Promise<Record<string, string | string[] | undefined>>;
 
 const signInLink = (
-	<Link href="/sign-in" className="text-foreground font-medium underline underline-offset-4">
+	<Link href="/sign-in" className="text-primary font-semibold underline underline-offset-3">
 		Back to sign in
 	</Link>
 );
@@ -34,6 +42,7 @@ export function CheckEmailPage() {
 	return (
 		<AuthPage
 			title="Check your email"
+			badge={{ label: "Email sent", variant: "info" }}
 			description="We sent you a link to verify your email address. Open it on this device to finish creating your account. The link works for one hour."
 			form={
 				<div className="flex flex-col gap-4">
@@ -67,6 +76,7 @@ export async function EmailVerifiedPage({ searchParams }: { searchParams: Search
 		return (
 			<AuthPage
 				title="Your email is verified"
+				badge={{ label: "Verified", variant: "success" }}
 				description="You are signed in and can start making events."
 				form={
 					<Link href={afterSignInPath} className={buttonVariants({ size: "lg" })}>
@@ -111,6 +121,25 @@ export async function ResetPasswordPage({ searchParams }: { searchParams: Search
 			title="Choose a new password"
 			description="Your other devices will be signed out."
 			form={<ResetPasswordForm token={result.token} />}
+			footer={signInLink}
+		/>
+	);
+}
+
+// Asks for an emailed sign-in link. A link that did not work lands here too,
+// with `?error=`, so the host can ask for a new one on the spot.
+export async function SignInLinkPage({ searchParams }: { searchParams: SearchParamsPromise }) {
+	const result = signInLinkResult(await searchParams);
+
+	return (
+		<AuthPage
+			title={result === "invalid" ? "This sign-in link is not valid" : "Sign in with an email link"}
+			description={
+				result === "invalid"
+					? `Sign-in links work once, for ${signInLinkExpiresInMinutes} minutes. Ask for a new one below.`
+					: "Enter the email on your account. We'll send a link that signs you in, no password needed."
+			}
+			form={<SignInLinkForm />}
 			footer={signInLink}
 		/>
 	);

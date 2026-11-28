@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 import {
-	outlineButtonClass,
-	surfaceButtonClass
+	accentButtonClass,
+	outlineButtonClass
 } from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -62,6 +62,13 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 				</dd>
 			</div>
 
+			{card.note ? (
+				<div className="flex flex-col gap-1 py-4">
+					<dt className="gp-muted text-sm">{text.note}</dt>
+					<dd className="leading-relaxed">{card.note}</dd>
+				</div>
+			) : null}
+
 			{page.inviters.length > 0 ? (
 				<div className="flex flex-col gap-3 py-4">
 					<dt className="gp-muted text-sm">{text.invitedBy}</dt>
@@ -81,7 +88,7 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 								<a
 									href={inviter.phoneHref}
 									aria-label={text.callInviter(inviter.name)}
-									className={cn(buttonVariants({ size: "lg" }), surfaceButtonClass)}
+									className={cn(buttonVariants({ size: "lg" }), accentButtonClass)}
 								>
 									{text.call}
 								</a>

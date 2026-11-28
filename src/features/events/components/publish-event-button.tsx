@@ -1,5 +1,7 @@
 "use client";
 
+import { SentIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, useTransition } from "react";
 
 import {
@@ -48,7 +50,10 @@ export function PublishEventButton({ onPublish }: PublishEventButtonProps) {
 				if (!next) setError(null);
 			}}
 		>
-			<AlertDialogTrigger render={<Button />}>Publish</AlertDialogTrigger>
+			<AlertDialogTrigger render={<Button size="lg" />}>
+				<HugeiconsIcon icon={SentIcon} strokeWidth={2} data-icon="inline-start" />
+				Publish
+			</AlertDialogTrigger>
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>Publish this event?</AlertDialogTitle>

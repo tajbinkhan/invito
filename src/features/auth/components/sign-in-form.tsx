@@ -6,16 +6,15 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { authClient } from "@/lib/auth-client";
-import { forgotPasswordPath } from "@/lib/auth/auth-paths";
+import { afterSignInPath, forgotPasswordPath, signInLinkPath } from "@/lib/auth/auth-paths";
 
 import { TextInputField } from "@/components/form/form-fields";
+import { buttonVariants } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import { type SignInValues, signInSchema } from "@/features/auth/schemas/auth-schemas";
 import { toAuthFormError } from "@/features/auth/utils/auth-error";
-
-export const afterSignInPath = "/events";
 
 export function SignInForm() {
 	const router = useRouter();
@@ -41,7 +40,7 @@ export function SignInForm() {
 	const rootError = form.formState.errors.root;
 
 	return (
-		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+		<form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
 				<TextInputField
 					control={form.control}
@@ -61,7 +60,7 @@ export function SignInForm() {
 				/>
 				<Link
 					href={forgotPasswordPath}
-					className="text-muted-foreground -mt-3 self-end text-sm underline underline-offset-4"
+					className="text-primary text-small -mt-3 inline-flex min-h-6 items-center self-end font-semibold underline underline-offset-3"
 				>
 					Forgot your password?
 				</Link>
@@ -69,6 +68,9 @@ export function SignInForm() {
 				<LoadingButton type="submit" size="lg" loading={form.formState.isSubmitting}>
 					Sign in
 				</LoadingButton>
+				<Link href={signInLinkPath} className={buttonVariants({ variant: "ghost", size: "lg" })}>
+					Email me a sign-in link instead
+				</Link>
 			</FieldGroup>
 		</form>
 	);

@@ -36,7 +36,7 @@ describe("EditEventForm design switcher", () => {
 		await user.click(within(dialog).getByRole("button", { name: "Use this design" }));
 
 		await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
-		expect(screen.getByText("Design: Navy jali")).toBeVisible();
+		expect(screen.getByText("Navy jali design. The card updates as you type.")).toBeVisible();
 		expect(changeDesignAction).toHaveBeenCalledWith(eventId, "navy-jali");
 	});
 
@@ -55,6 +55,6 @@ describe("EditEventForm design switcher", () => {
 		expect(await within(dialog).findByRole("alert")).toHaveTextContent(
 			"This event could not be found."
 		);
-		expect(screen.getByText("Design: Red and gold")).toBeVisible();
+		expect(screen.getByText("Red and gold design. The card updates as you type.")).toBeVisible();
 	});
 });

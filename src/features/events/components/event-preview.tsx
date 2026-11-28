@@ -20,9 +20,8 @@ export function EventPreview({ control, designId }: EventPreviewProps) {
 	const content = buildCardContent(values);
 
 	return (
-		<section aria-label="Card preview" className="flex flex-col gap-3">
-			<h2 className="text-sm font-medium text-muted-foreground">Preview</h2>
-			<InvitationCard designId={designId} content={content} className="rounded-xl shadow-md" />
+		<section aria-label="Card preview">
+			<InvitationCard designId={designId} content={content} className="shadow-soft" />
 		</section>
 	);
 }

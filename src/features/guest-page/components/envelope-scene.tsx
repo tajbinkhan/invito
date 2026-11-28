@@ -53,12 +53,11 @@ export function EnvelopeScene({
 			aria-label={text.envelope.region}
 			data-opening={opening || undefined}
 			data-exiting={exiting || undefined}
-			className="gp-envelope flex flex-col items-center justify-center gap-8 px-6"
+			className="gp-envelope flex flex-col items-center justify-center gap-5.5 px-4"
 		>
-			<div className="gp-envelope-greeting text-center">
-				<p className="gp-muted text-sm">{text.dear}</p>
-				<p className="gp-name gp-envelope-name">{guestName}</p>
-			</div>
+			<p className="gp-envelope-greeting gp-muted text-body text-center">
+				{text.dear} <b className="font-semibold text-(--gp-ink)">{guestName}</b>
+			</p>
 
 			<div className="gp-envelope-art">
 				<div className="gp-envelope-body" aria-hidden="true">
@@ -86,8 +85,8 @@ export function EnvelopeScene({
 				/>
 			</div>
 
-			<div inert={opening} className="gp-envelope-hint flex flex-col items-center gap-3">
-				<p>{text.envelope.tapToOpen}</p>
+			<div inert={opening} className="gp-envelope-hint flex flex-col items-center gap-5">
+				<p className="gp-muted text-body">{text.envelope.tapToOpen}</p>
 				<Button variant="link" className={envelopeSkipClass} onClick={onSkip}>
 					{text.envelope.skip}
 				</Button>

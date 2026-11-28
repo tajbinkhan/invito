@@ -4,15 +4,17 @@ import { describe, expect, it } from "vitest";
 import { HomePage } from "@/features/home/components/home-page";
 
 describe("HomePage", () => {
-	it("should draw the sample designs with invented sample content", () => {
+	it("should draw all seven designs with invented sample content", () => {
 		renderWithProviders(<HomePage />);
 
-		const designs = within(screen.getByRole("region", { name: "A few of the designs" }));
-		expect(designs.getAllByRole("figure")).toHaveLength(3);
+		const designs = within(
+			screen.getByRole("region", { name: "Seven designs, drawn with your details" })
+		);
+		expect(designs.getAllByRole("figure")).toHaveLength(7);
 		expect(designs.getByText("Green arch")).toBeVisible();
 		expect(designs.getByText("Navy jali")).toBeVisible();
 		expect(designs.getByText("Jamdani")).toBeVisible();
-		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(3);
+		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(7);
 	});
 
 	it("should list each occasion with its Bengali name", () => {
@@ -24,12 +26,16 @@ describe("HomePage", () => {
 		expect(occasions.getByText("গায়ে হলুদ")).toBeVisible();
 	});
 
-	it("should answer every question on the page", () => {
-		renderWithProviders(<HomePage />);
+	it("should list every question and open its answer", async () => {
+		const { user } = renderWithProviders(<HomePage />);
 
 		const questions = within(screen.getByRole("region", { name: "Questions" }));
-		expect(questions.getAllByRole("term")).toHaveLength(6);
-		expect(questions.getByText("Do guests need an account or an app?")).toBeVisible();
+		expect(questions.getAllByRole("button")).toHaveLength(6);
+		await user.click(
+			questions.getByRole("button", { name: "Do guests need an account or an app?" })
+		);
+
+		expect(questions.getByText(/The link opens in the phone's browser/)).toBeVisible();
 	});
 
 	it("should show no picture copied from a real card", () => {

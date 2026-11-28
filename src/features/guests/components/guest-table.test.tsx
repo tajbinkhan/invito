@@ -5,36 +5,67 @@ import { describe, expect, it, vi } from "vitest";
 import { GuestTable } from "@/features/guests/components/guest-table";
 
 describe("GuestTable", () => {
-	it("should show which guests have opened their invitation", () => {
+	it("should show whether each invitation was opened, sent or not sent yet", () => {
 		renderWithProviders(
 			<GuestTable
-				guests={[row({ name: "Rahim Uddin", opened: true }), row({ name: "Nasima Akter" })]}
+				guests={[
+					row({ name: "Rahim Uddin", sent: true, opened: true }),
+					row({ name: "Nasima Akter", sent: true }),
+					row({ name: "Salma Begum" })
+				]}
 				defaultSeatLimit={2}
 				onSave={vi.fn()}
 				onRemove={vi.fn()}
 			/>
 		);
 
-		expect(screen.getByRole("columnheader", { name: "Opened" })).toBeVisible();
-		const [, opened, notOpened] = screen.getAllByRole("row");
+		expect(screen.getByRole("columnheader", { name: "Invitation" })).toBeVisible();
+		const [, opened, sent, notSent] = screen.getAllByRole("row");
 		expect(within(opened).getByText("Opened")).toBeVisible();
-		expect(within(notOpened).getByText("Not yet")).toBeVisible();
+		expect(within(sent).getByText("Sent, not opened")).toBeVisible();
+		expect(within(notSent).getByText("Not sent")).toBeVisible();
 	});
 
-	it("should show which guests have been sent their invitation", () => {
+	it("should open the edit and remove dialogs from a guest's menu", async () => {
+		const { user } = renderWithProviders(
+			<GuestTable
+				guests={[row({ name: "Rahim Uddin" })]}
+				defaultSeatLimit={2}
+				onSave={vi.fn()}
+				onRemove={vi.fn()}
+			/>
+		);
+
+		await user.click(screen.getByRole("button", { name: "More for Rahim Uddin" }));
+		await user.click(await screen.findByRole("menuitem", { name: "Edit guest" }));
+		expect(await screen.findByRole("dialog", { name: "Edit guest" })).toBeVisible();
+		await user.keyboard("{Escape}");
+
+		await user.click(screen.getByRole("button", { name: "More for Rahim Uddin" }));
+		await user.click(await screen.findByRole("menuitem", { name: "Remove guest" }));
+		expect(await screen.findByRole("alertdialog", { name: "Remove Rahim Uddin?" })).toBeVisible();
+	});
+
+	it("should say Resend once a guest's invitation was sent", () => {
 		renderWithProviders(
 			<GuestTable
 				guests={[row({ name: "Rahim Uddin", sent: true }), row({ name: "Nasima Akter" })]}
 				defaultSeatLimit={2}
 				onSave={vi.fn()}
 				onRemove={vi.fn()}
+				share={{
+					eventTitle: "Walima",
+					template: "Hi {guest}: {link}",
+					canShare: true,
+					onSent: vi.fn()
+				}}
 			/>
 		);
 
-		expect(screen.getByRole("columnheader", { name: "Sent" })).toBeVisible();
-		const [, sent, notSent] = screen.getAllByRole("row");
-		expect(within(sent).getByText("Sent")).toBeVisible();
-		expect(within(notSent).getByText("Not sent")).toBeVisible();
+		expect(screen.getByRole("link", { name: "WhatsApp Rahim Uddin" })).toHaveTextContent("Resend");
+		expect(screen.getByRole("link", { name: "WhatsApp Nasima Akter" })).toHaveTextContent(
+			"WhatsApp"
+		);
 	});
 
 	it("should show each guest's RSVP and party size", () => {
@@ -103,5 +134,32 @@ describe("GuestTable", () => {
 		await user.click(screen.getByRole("button", { name: "Copy link for Nasima Akter" }));
 
 		expect(onSent).toHaveBeenCalledWith("guest-2");
+	});
+
+	it("should tell guests with the same name apart in their share buttons' labels", () => {
+		renderWithProviders(
+			<GuestTable
+				guests={[
+					row({ name: "Kamal Hossain", phone: "", hasDuplicateName: true }),
+					row({ name: "Kamal Hossain", phone: "01822119900", hasDuplicateName: true })
+				]}
+				defaultSeatLimit={2}
+				onSave={vi.fn()}
+				onRemove={vi.fn()}
+				share={{
+					eventTitle: "Walima",
+					template: "Hi {guest}: {link}",
+					canShare: true,
+					onSent: vi.fn()
+				}}
+			/>
+		);
+
+		expect(
+			screen.getByRole("button", { name: "Copy link for Kamal Hossain (no phone)" })
+		).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Copy link for Kamal Hossain (01822119900)" })
+		).toBeVisible();
 	});
 });

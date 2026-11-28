@@ -22,11 +22,25 @@ import type { GuestActionResult } from "@/features/invitations/types/guest-actio
 type RemoveGuestDialogProps = {
 	guest: GuestRow;
 	onRemove: (guestId: string) => Promise<GuestActionResult>;
+	/** Opens the confirmation from elsewhere, such as a menu item. When set, no Remove button is drawn. */
+	open?: boolean;
+	onOpenChange?: (open: boolean) => void;
 };
 
 /** Asks the host to confirm, then removes the guest and their invitation. */
-export function RemoveGuestDialog({ guest, onRemove }: RemoveGuestDialogProps) {
-	const [open, setOpen] = useState(false);
+export function RemoveGuestDialog({
+	guest,
+	onRemove,
+	open: openProp,
+	onOpenChange
+}: RemoveGuestDialogProps) {
+	const [openState, setOpenState] = useState(false);
+	const controlled = openProp !== undefined;
+	const open = controlled ? openProp : openState;
+	function setOpen(next: boolean) {
+		if (!controlled) setOpenState(next);
+		onOpenChange?.(next);
+	}
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startTransition] = useTransition();
 
@@ -50,17 +64,19 @@ export function RemoveGuestDialog({ guest, onRemove }: RemoveGuestDialogProps) {
 				if (!next) setError(null);
 			}}
 		>
-			<AlertDialogTrigger
-				render={<Button variant="ghost" size="sm" aria-label={`Remove ${guest.name}`} />}
-			>
-				Remove
-			</AlertDialogTrigger>
+			{controlled ? null : (
+				<AlertDialogTrigger
+					render={<Button variant="ghost" size="sm" aria-label={`Remove ${guest.name}`} />}
+				>
+					Remove
+				</AlertDialogTrigger>
+			)}
 			<AlertDialogContent>
 				<AlertDialogHeader>
 					<AlertDialogTitle>Remove {guest.name}?</AlertDialogTitle>
 					<AlertDialogDescription>
-						Their invitation link will stop working and any answer they gave is deleted. This
-						can&apos;t be undone.
+						Their invitation link stops working and any answer they gave is deleted. This can&apos;t
+						be undone.
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<FieldError errors={error ? [{ message: error }] : undefined} />

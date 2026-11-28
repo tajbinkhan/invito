@@ -24,6 +24,8 @@ export type GuestPageText = {
 	when: string;
 	where: string;
 	invitedBy: string;
+	/** Heading over the card's special note in the details. */
+	note: string;
 	directions: string;
 	addToCalendar: string;
 	/** Under the turned-off Add to Calendar button in a preview. */
@@ -44,6 +46,8 @@ export type RsvpText = {
 	tab: string;
 	/** The closed panel's button before the guest has answered. */
 	open: string;
+	/** The closed panel's button once RSVPs have closed and the guest never answered. */
+	closedButton: string;
 	question: string;
 	yes: string;
 	no: string;
@@ -72,6 +76,12 @@ export type RsvpText = {
 	cancelled: string;
 	closed: string;
 	closedHelp: string;
+	/** The closed panel for a guest who never answered. */
+	closedNoAnswer: string;
+	/** Asked before cancelling an answer, with the two buttons below it. */
+	confirmCancel: string;
+	confirmCancelYes: string;
+	confirmCancelNo: string;
 	previewOff: string;
 	unavailable: string;
 	failed: string;
@@ -104,6 +114,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		when: "কবে",
 		where: "কোথায়",
 		invitedBy: "আমন্ত্রণে",
+		note: "বিশেষ অনুরোধ",
 		directions: "দিকনির্দেশনা",
 		addToCalendar: "ক্যালেন্ডারে যোগ করুন",
 		calendarPreviewOff: "প্রিভিউতে ক্যালেন্ডার ফাইল পাওয়া যায় না।",
@@ -113,13 +124,14 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		envelope: {
 			region: "আপনার আমন্ত্রণ",
 			seal: "আমন্ত্রণ",
-			open: "খামটি খুলুন",
+			open: "আমন্ত্রণ খুলুন",
 			tapToOpen: "খুলতে ট্যাপ করুন",
 			skip: "এড়িয়ে যান"
 		},
 		rsvp: {
 			tab: "উপস্থিতি",
 			open: "উপস্থিতি জানান",
+			closedButton: "উত্তরের সময় শেষ",
 			question: "আপনি কি আসছেন?",
 			yes: "হ্যাঁ, আসছি",
 			no: "দুঃখিত, আসতে পারছি না",
@@ -142,6 +154,10 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 			cancelled: "আপনার উত্তর বাতিল হয়েছে।",
 			closed: "উত্তর দেওয়ার সময় শেষ।",
 			closedHelp: "উত্তর বদলাতে যিনি আমন্ত্রণ জানিয়েছেন, তাঁর সঙ্গে যোগাযোগ করুন।",
+			closedNoAnswer: "আসতে চাইলে যিনি আমন্ত্রণ জানিয়েছেন, তাঁর সঙ্গে যোগাযোগ করুন।",
+			confirmCancel: "আপনার উত্তর বাতিল করবেন?",
+			confirmCancelYes: "হ্যাঁ, বাতিল করুন",
+			confirmCancelNo: "উত্তর রাখুন",
 			previewOff: "প্রিভিউতে উত্তর পাঠানো যায় না।",
 			unavailable: "এই আমন্ত্রণটি আর পাওয়া যাচ্ছে না।",
 			failed: "উত্তর পাঠানো যায়নি। আবার চেষ্টা করুন।"
@@ -159,6 +175,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		when: "When",
 		where: "Where",
 		invitedBy: "Invited by",
+		note: "A note from the hosts",
 		directions: "Directions",
 		addToCalendar: "Add to Calendar",
 		calendarPreviewOff: "The calendar file is not available in a preview.",
@@ -168,13 +185,14 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		envelope: {
 			region: "Your invitation",
 			seal: "Invite",
-			open: "Open the envelope",
+			open: "Open the invite",
 			tapToOpen: "Tap to open",
 			skip: "Skip"
 		},
 		rsvp: {
 			tab: "RSVP",
 			open: "RSVP",
+			closedButton: "RSVPs closed",
 			question: "Will you come?",
 			yes: "Yes, I'll come",
 			no: "Sorry, I can't come",
@@ -198,6 +216,10 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 			cancelled: "Your answer was cancelled.",
 			closed: "RSVPs are closed.",
 			closedHelp: "To change your answer, contact the person who invited you.",
+			closedNoAnswer: "If you plan to come, contact the person who invited you.",
+			confirmCancel: "Cancel your answer?",
+			confirmCancelYes: "Yes, cancel it",
+			confirmCancelNo: "Keep my answer",
 			previewOff: "RSVPs are off in a preview.",
 			unavailable: "This invitation is no longer available.",
 			failed: "Your answer could not be sent. Please try again."

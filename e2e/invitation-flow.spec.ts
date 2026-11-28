@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { deleteEvents } from "./fixtures/db";
+import { openPage } from "./fixtures/navigation";
 
 // Runs signed in as the E2E host (storageState from the setup project). The
 // host makes the event through the app's own screens; the guest opens the
@@ -27,7 +28,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 	let link = "";
 
 	await test.step("the host creates the event in the create flow", async () => {
-		await page.goto("/events/new");
+		await openPage(page, "/events/new");
 		await page.getByRole("radio", { name: /^Walima/ }).check();
 		await page.getByRole("radio", { name: /^English/ }).check();
 		await page.getByRole("button", { name: "Continue" }).click();
@@ -66,9 +67,12 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 	await test.step("the host adds a guest and copies their link", async () => {
 		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 		await page.getByRole("tab", { name: "Guests" }).click();
+		await page.getByRole("button", { name: "Add guests" }).click();
 		await page.getByLabel("Guest's name").fill("Selina Haque");
-		await page.getByRole("button", { name: "Add guest" }).click();
-		await expect(page.getByRole("cell", { name: "Selina Haque", exact: true })).toBeVisible();
+		await page.getByRole("button", { name: "Add guest", exact: true }).click();
+		await expect(page.getByText("Added 1 guest.")).toBeVisible();
+		await page.getByRole("button", { name: "Done" }).click();
+		await expect(page.getByRole("cell", { name: /^Selina Haque/ })).toBeVisible();
 
 		await page.getByRole("button", { name: "Copy link for Selina Haque" }).click();
 		link = await page.evaluate(() => navigator.clipboard.readText());
@@ -81,7 +85,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		// The link starts with BETTER_AUTH_URL; open its path on the server under test.
 		await guestPage.goto(new URL(link).pathname);
 
-		await guestPage.getByRole("button", { name: "Open the envelope" }).click();
+		await guestPage.getByRole("button", { name: "Open the invite" }).click();
 		await expect(guestPage.getByRole("region", { name: "Your invitation" })).toBeHidden();
 		await expect(guestPage.getByRole("button", { name: "Show details" })).toBeVisible();
 		await expect(guestPage.getByText("Selina Haque").first()).toBeVisible();
@@ -102,6 +106,6 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await page.getByRole("tab", { name: "Guests" }).click();
 		const row = page.getByRole("row").filter({ hasText: "Selina Haque" });
 		await expect(row.getByText("Coming, 2")).toBeVisible();
-		await expect(page.getByText("1 guest, 2 people")).toBeVisible();
+		await expect(page.getByText("2 people from 1 guest")).toBeVisible();
 	});
 });

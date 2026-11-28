@@ -14,7 +14,8 @@ const url = "http://localhost:3000/api/auth/verify-email?token=abc&callbackURL=%
 describe("createAuthEmailSender", () => {
 	it.each([
 		["verify-email", "Verify your email for Invito"],
-		["reset-password", "Reset your Invito password"]
+		["reset-password", "Reset your Invito password"],
+		["sign-in-link", "Your Invito sign-in link"]
 	] as const)("should send the %s email with its subject and link", async (kind, subject) => {
 		const sent = captureResendEmails();
 

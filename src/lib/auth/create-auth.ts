@@ -1,12 +1,20 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { magicLink } from "better-auth/plugins";
 
 import * as schema from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 import type { SendAuthEmail } from "@/lib/email/auth-email";
 
-import { emailVerifiedPath, resetPasswordPath } from "./auth-paths";
+import {
+	afterSignInPath,
+	emailVerifiedPath,
+	resetPasswordPath,
+	signInLinkExpiresInMinutes,
+	signInLinkPath
+} from "./auth-paths";
 
 export type AuthDeps = {
 	db: Database;
@@ -18,9 +26,12 @@ export type AuthDeps = {
 
 // Points an email link's callback at our own page, whatever the request that
 // triggered the email asked for.
-function withCallback(url: string, callbackPath: string): string {
+function withCallback(url: string, callbackPath: string, errorCallbackPath?: string): string {
 	const link = new URL(url);
 	link.searchParams.set("callbackURL", callbackPath);
+	if (errorCallbackPath) {
+		link.searchParams.set("errorCallbackURL", errorCallbackPath);
+	}
 	return link.toString();
 }
 
@@ -72,8 +83,38 @@ export function createAuth({ db, baseURL, secret, google, sendEmail }: AuthDeps)
 		// That stops someone who signs up first with another person's address
 		// from getting into their account later. The test in
 		// create-auth.test.ts ("pre-registered") guards it; keep it passing.
-		// nextCookies must stay the last plugin.
-		plugins: [nextCookies()]
+		plugins: [
+			// "Email me a sign-in link". It signs in existing hosts only: a new host
+			// signs up with Google or email and password, so every account has a name.
+			// A link to an unverified account strips that account's password and
+			// sessions before it signs in (Better Auth's revokeUnprovenAccountAccess),
+			// so a pre-registered address gives the person who registered it nothing.
+			magicLink({
+				disableSignUp: true,
+				expiresIn: signInLinkExpiresInMinutes * 60,
+				// The database keeps a hash, so a leaked verification table opens nothing.
+				storeToken: "hashed",
+				sendMagicLink: async ({ email, url }, ctx) => {
+					// An address without an account gets no email and an error the form
+					// shows, with a way to create the account. Sign-up already tells
+					// anyone which addresses are taken, so this gives away nothing new.
+					const found = await ctx?.context.internalAdapter.findUserByEmail(email);
+					if (!found) {
+						throw new APIError("NOT_FOUND", {
+							code: "NO_ACCOUNT_FOR_EMAIL",
+							message: "No account uses this email."
+						});
+					}
+					await sendEmail({
+						to: email,
+						kind: "sign-in-link",
+						url: withCallback(url, afterSignInPath, signInLinkPath)
+					});
+				}
+			}),
+			// nextCookies must stay the last plugin.
+			nextCookies()
+		]
 	});
 }
 

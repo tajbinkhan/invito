@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 
+import { authClient } from "@/lib/auth-client";
+import { afterSignInPath } from "@/lib/auth/auth-paths";
+
 import { FieldError } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
-import { authClient } from "@/lib/auth-client";
-
-import { afterSignInPath } from "./sign-in-form";
 
 type GoogleSignInButtonProps = {
 	label: string;
@@ -37,7 +37,9 @@ export function GoogleSignInButton({ label }: GoogleSignInButtonProps) {
 			<LoadingButton type="button" variant="outline" size="lg" loading={pending} onClick={signIn}>
 				{label}
 			</LoadingButton>
-			{failed ? <FieldError>Google sign-in is not available right now. Try again.</FieldError> : null}
+			{failed ? (
+				<FieldError>Google sign-in is not available right now. Try again.</FieldError>
+			) : null}
 		</div>
 	);
 }

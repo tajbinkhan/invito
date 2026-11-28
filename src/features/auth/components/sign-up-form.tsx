@@ -43,7 +43,7 @@ export function SignUpForm() {
 	const rootError = form.formState.errors.root;
 
 	return (
-		<form noValidate onSubmit={form.handleSubmit(onSubmit)}>
+		<form method="post" noValidate onSubmit={form.handleSubmit(onSubmit)}>
 			<FieldGroup>
 				<TextInputField
 					control={form.control}

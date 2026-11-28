@@ -64,7 +64,7 @@ export function AddGuestForm({ onAdd }: AddGuestFormProps) {
 				/>
 			</FieldGroup>
 			<FieldError errors={[form.formState.errors.root]} />
-			<LoadingButton type="submit" className="self-start" loading={form.formState.isSubmitting}>
+			<LoadingButton type="submit" className="self-end" loading={form.formState.isSubmitting}>
 				Add guest
 			</LoadingButton>
 			{lastAdded ? <AddedGuestsMessage {...lastAdded} /> : null}

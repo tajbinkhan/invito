@@ -1,6 +1,11 @@
 "use client";
 
-import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute, ReactNode } from "react";
+import {
+	type HTMLInputAutoCompleteAttribute,
+	type HTMLInputTypeAttribute,
+	type ReactNode,
+	useId
+} from "react";
 import {
 	type Control,
 	Controller,
@@ -33,14 +38,18 @@ type BaseFieldProps<Values extends FieldValues> = {
 	idPrefix?: string;
 };
 
-function fieldIds(name: string, idPrefix = "field") {
-	const id = `${idPrefix}-${name}`;
+// useId keeps ids unique across the document. Next.js keeps a page the host
+// left in the DOM, hidden, so two sign-in forms can be there at once, and a
+// label with a repeated id would point at the hidden page's input.
+function useFieldIds(name: string, idPrefix?: string) {
+	const unique = useId();
+	const id = `${idPrefix ?? "field"}-${name}${unique}`;
 	return { id, errorId: `${id}-error`, descriptionId: `${id}-description` };
 }
 
 function describedBy(
 	fieldState: ControllerFieldState,
-	ids: ReturnType<typeof fieldIds>,
+	ids: ReturnType<typeof useFieldIds>,
 	hasDescription: boolean
 ) {
 	const list = [hasDescription ? ids.descriptionId : null, fieldState.invalid ? ids.errorId : null];
@@ -54,7 +63,7 @@ function FieldFooter({
 }: {
 	description?: ReactNode;
 	fieldState: ControllerFieldState;
-	ids: ReturnType<typeof fieldIds>;
+	ids: ReturnType<typeof useFieldIds>;
 }) {
 	return (
 		<>
@@ -82,7 +91,7 @@ export function TextInputField<Values extends FieldValues>({
 	type = "text",
 	autoComplete
 }: TextInputFieldProps<Values>) {
-	const ids = fieldIds(name, idPrefix);
+	const ids = useFieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -119,7 +128,7 @@ export function TextareaField<Values extends FieldValues>({
 	idPrefix,
 	placeholder
 }: TextareaFieldProps<Values>) {
-	const ids = fieldIds(name, idPrefix);
+	const ids = useFieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -159,7 +168,7 @@ export function NumberField<Values extends FieldValues>({
 	min,
 	max
 }: NumberFieldProps<Values>) {
-	const ids = fieldIds(name, idPrefix);
+	const ids = useFieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -199,7 +208,7 @@ export function SwitchField<Values extends FieldValues>({
 	description,
 	idPrefix
 }: BaseFieldProps<Values>) {
-	const ids = fieldIds(name, idPrefix);
+	const ids = useFieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}
@@ -239,7 +248,7 @@ export function SelectField<Values extends FieldValues>({
 	options,
 	placeholder
 }: SelectFieldProps<Values>) {
-	const ids = fieldIds(name, idPrefix);
+	const ids = useFieldIds(name, idPrefix);
 	return (
 		<Controller
 			control={control}

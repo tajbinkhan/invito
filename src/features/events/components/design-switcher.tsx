@@ -14,7 +14,6 @@ import {
 
 import { type ChooseDesignResult, DesignPickerForm } from "./design-picker-form";
 import type { CardContent } from "@/features/card-content/types/card-content";
-import { designs } from "@/features/designs/components/designs";
 import type { DesignId } from "@/features/designs/schemas/design-id";
 
 type DesignSwitcherProps = {
@@ -24,7 +23,7 @@ type DesignSwitcherProps = {
 	onChange: (designId: DesignId) => Promise<ChooseDesignResult> | void;
 };
 
-/** The current design's name, with a dialog to pick another one. */
+/** A Change design button whose dialog shows every design filled with the event's content. */
 export function DesignSwitcher({ designId, content, onChange }: DesignSwitcherProps) {
 	const [open, setOpen] = useState(false);
 
@@ -35,27 +34,24 @@ export function DesignSwitcher({ designId, content, onChange }: DesignSwitcherPr
 	}
 
 	return (
-		<div className="flex flex-wrap items-center gap-3">
-			<p className="text-sm font-medium">Design: {designs[designId].name}</p>
-			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
-					Change design
-				</DialogTrigger>
-				<DialogContent className="max-h-dvh overflow-y-auto sm:max-w-4xl">
-					<DialogHeader>
-						<DialogTitle>Change design</DialogTitle>
-						<DialogDescription>
-							Your wording, date and venue stay the same. Only the look of the card changes.
-						</DialogDescription>
-					</DialogHeader>
-					<DesignPickerForm
-						content={content}
-						currentDesignId={designId}
-						submitLabel="Use this design"
-						onChoose={choose}
-					/>
-				</DialogContent>
-			</Dialog>
-		</div>
+		<Dialog open={open} onOpenChange={setOpen}>
+			<DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
+				Change design
+			</DialogTrigger>
+			<DialogContent className="sm:max-w-4xl">
+				<DialogHeader>
+					<DialogTitle>Change design</DialogTitle>
+					<DialogDescription>
+						Your wording, date and venue stay the same. Only the look of the card changes.
+					</DialogDescription>
+				</DialogHeader>
+				<DesignPickerForm
+					content={content}
+					currentDesignId={designId}
+					submitLabel="Use this design"
+					onChoose={choose}
+				/>
+			</DialogContent>
+		</Dialog>
 	);
 }

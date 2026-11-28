@@ -31,7 +31,9 @@ describe("ShareMessageForm", () => {
 		renderForm();
 
 		expect(screen.getByLabelText("Message")).toHaveValue("Hi {guest}, {event}: {link}");
-		expect(screen.getByText(`Hi Rahim Uddin, Walima Invitation: ${link}`)).toBeVisible();
+		expect(screen.getByRole("region", { name: "How Rahim Uddin sees it" })).toHaveTextContent(
+			`Hi Rahim Uddin, Walima Invitation: ${link}`
+		);
 	});
 
 	it("should save the edited message and say it was saved", async () => {
@@ -48,7 +50,7 @@ describe("ShareMessageForm", () => {
 	it("should put the default message back in the box", async () => {
 		const { user } = renderForm();
 
-		await user.click(screen.getByRole("button", { name: "Use the default message" }));
+		await user.click(screen.getByRole("button", { name: "Use the starting message" }));
 
 		expect(screen.getByLabelText("Message")).toHaveValue(defaultShareTemplate("en"));
 	});

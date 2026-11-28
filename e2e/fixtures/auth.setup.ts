@@ -1,6 +1,7 @@
 import { expect, test as setup } from "@playwright/test";
 
 import { ensureVerifiedHost } from "./db";
+import { openPage } from "./navigation";
 
 export const hostStorageState = "e2e/.auth/host.json";
 
@@ -17,7 +18,7 @@ setup("sign in as the E2E host", async ({ page }) => {
 
 	await ensureVerifiedHost({ name: "E2E Host", email, password });
 
-	await page.goto("/sign-in");
+	await openPage(page, "/sign-in");
 	await page.getByLabel("Email").fill(email);
 	await page.getByLabel("Password").fill(password);
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
