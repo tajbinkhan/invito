@@ -71,7 +71,10 @@ export function AuthPage({ title, description, googleLabel, form, footer }: Auth
 						{googleLabel ? (
 							<>
 								<GoogleSignInButton label={googleLabel} />
-								<FieldSeparator>or use your email</FieldSeparator>
+								{/* The label's fill hides the line behind it, so it takes the card's colour. */}
+								<FieldSeparator className="*:data-[slot=field-separator-content]:bg-card">
+									or use your email
+								</FieldSeparator>
 							</>
 						) : null}
 						{form}
