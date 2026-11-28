@@ -38,6 +38,7 @@ export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 						<Button
 							variant="outline"
 							size="sm"
+							nativeButton={false}
 							render={<a href={`/events/${list.eventId}/guests.csv`} download />}
 						>
 							<HugeiconsIcon icon={Download01Icon} strokeWidth={2} data-icon="inline-start" />
