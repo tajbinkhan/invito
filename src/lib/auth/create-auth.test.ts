@@ -1,12 +1,18 @@
 // @vitest-environment node
 import { type TestDb, createTestDb } from "../../../test/db";
+import { buildEventDetails } from "../../../test/factories/event-details.factory";
+import { buildNewGuest } from "../../../test/factories/guest.factory";
 import { type GoogleProfile, mockGoogleSignIn } from "../../../test/mocks/google";
 import { type SentEmail, captureResendEmails, linkIn } from "../../../test/mocks/resend";
+import { eq, inArray } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type Auth, createAuth } from "@/lib/auth/create-auth";
 import { getHostFromHeaders } from "@/lib/auth/get-host";
+import { event, guest, rsvp, user } from "@/lib/db/schema";
 import { createAuthEmailSender } from "@/lib/email/auth-email";
+
+import { createInvitations } from "@/features/invitations/utils/invitations";
 
 const baseURL = "http://localhost:3000";
 
@@ -503,6 +509,120 @@ describe("createAuth Google sign-in", () => {
 		const host = await getHostFromHeaders(auth, new Headers({ cookie: cookieHeader(response) }));
 		expect(host?.email).toBe("amina@example.com");
 	});
+});
+
+describe("createAuth delete user", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		vi.useRealTimers();
+		await testDb.close();
+	});
+
+	/** A published event with one guest who has RSVPed, owned by the host. */
+	async function giveHostAnEvent(hostId: string) {
+		const invitations = createInvitations(testDb.db, {
+			now: () => new Date("2026-12-01T10:00:00Z")
+		});
+		const created = await invitations.createDraftEvent(hostId, buildEventDetails());
+		const added = await invitations.addGuest(hostId, created.id, buildNewGuest());
+		if (!added) throw new Error("The host should own the event");
+		await invitations.publishEvent(hostId, created.id);
+		await invitations.submitRsvp(added.guests[0].code, { attending: true, partySize: 2 });
+		return { eventId: created.id, guestId: added.guests[0].id };
+	}
+
+	async function rowsFor(eventId: string, guestId: string) {
+		const [events, guests, rsvps] = await Promise.all([
+			testDb.db.select().from(event).where(eq(event.id, eventId)),
+			testDb.db.select().from(guest).where(eq(guest.id, guestId)),
+			testDb.db
+				.select()
+				.from(rsvp)
+				.where(inArray(rsvp.guestId, [guestId]))
+		]);
+		return { events: events.length, guests: guests.length, rsvps: rsvps.length };
+	}
+
+	it("should remove the host's events, guests and RSVPs and keep another host's when the host deletes their account", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+		const otherCookie = await signUpAndGetCookie(auth, "other@example.com");
+		const host = await getHostFromHeaders(auth, new Headers({ cookie }));
+		const other = await getHostFromHeaders(auth, new Headers({ cookie: otherCookie }));
+		if (!host || !other) throw new Error("Both hosts should be signed in");
+		const own = await giveHostAnEvent(host.id);
+		const kept = await giveHostAnEvent(other.id);
+		expect(await rowsFor(own.eventId, own.guestId)).toEqual({ events: 1, guests: 1, rsvps: 1 });
+
+		await auth.api.deleteUser({ body: { password }, headers: new Headers({ cookie }) });
+
+		expect(await rowsFor(own.eventId, own.guestId)).toEqual({ events: 0, guests: 0, rsvps: 0 });
+		expect(await testDb.db.select().from(user).where(eq(user.id, host.id))).toEqual([]);
+		expect(await getHostFromHeaders(auth, new Headers({ cookie }))).toBeNull();
+		expect(await rowsFor(kept.eventId, kept.guestId)).toEqual({ events: 1, guests: 1, rsvps: 1 });
+	});
+
+	it("should keep the account when the password is wrong", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+
+		const remove = auth.api.deleteUser({
+			body: { password: "not-the-password" },
+			headers: new Headers({ cookie })
+		});
+
+		await expect(remove).rejects.toMatchObject({ body: { code: "INVALID_PASSWORD" } });
+		expect(await getHostFromHeaders(auth, new Headers({ cookie }))).not.toBeNull();
+	});
+
+	it("should delete a Google-only host without a password when they signed in recently", async () => {
+		const response = await signInWithGoogle(auth, {
+			sub: "google-user-1",
+			email: "amina@example.com",
+			emailVerified: true,
+			name: "Amina"
+		});
+		const headers = new Headers({ cookie: cookieHeader(response) });
+
+		await auth.api.deleteUser({ body: {}, headers });
+
+		expect(await getHostFromHeaders(auth, headers)).toBeNull();
+		expect(await testDb.db.select().from(user)).toEqual([]);
+	});
+
+	it.each([
+		["just under", 24 * 60 * 60 * 1000 - 60 * 1000, true],
+		["just over", 24 * 60 * 60 * 1000 + 60 * 1000, false]
+	])(
+		"should decide by session age when a host without a password deletes %s a day after signing in",
+		async (_label, elapsedMs, deleted) => {
+			const now = new Date("2026-11-28T10:00:00Z");
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(now);
+			const response = await signInWithGoogle(auth, {
+				sub: "google-user-1",
+				email: "amina@example.com",
+				emailVerified: true,
+				name: "Amina"
+			});
+			const headers = new Headers({ cookie: cookieHeader(response) });
+
+			vi.setSystemTime(now.getTime() + elapsedMs);
+			const remove = auth.api.deleteUser({ body: {}, headers });
+
+			if (deleted) {
+				await expect(remove).resolves.toMatchObject({ success: true });
+			} else {
+				await expect(remove).rejects.toMatchObject({ body: { code: "SESSION_EXPIRED" } });
+				expect(await testDb.db.select().from(user)).toHaveLength(1);
+			}
+		}
+	);
 });
 
 describe("createAuth cookies", () => {

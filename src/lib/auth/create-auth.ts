@@ -77,6 +77,14 @@ export function createAuth({ db, baseURL, secret, google, sendEmail }: AuthDeps)
 		socialProviders: {
 			google: { clientId: google.clientId, clientSecret: google.clientSecret }
 		},
+		user: {
+			// Lets a host delete their own account from /account. Deleting the user
+			// row cascades to their sessions, accounts, events, guests and RSVPs.
+			// A host with a password must send it. A host without one (Google only)
+			// can delete only from a session younger than `session.freshAge` (one
+			// day by default); an older session gets SESSION_EXPIRED.
+			deleteUser: { enabled: true }
+		},
 		// Better Auth 1.7 links a Google sign-in into an existing user with the
 		// same email only when that user has verified the email
 		// (`account.accountLinking.requireLocalEmailVerified`, on by default).

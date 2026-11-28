@@ -1,7 +1,8 @@
 "use client";
 
-import { Logout01Icon } from "@hugeicons/core-free-icons";
+import { Logout01Icon, UserSettings01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -30,7 +31,7 @@ function initials(name: string, email: string): string {
 	return letters.join("").toUpperCase();
 }
 
-/** The host's initials, opening a menu with who is signed in and Sign out. */
+/** The host's initials, opening a menu with who is signed in, Account settings and Sign out. */
 export function AccountMenu({ name, email }: AccountMenuProps) {
 	const router = useRouter();
 	const [pending, setPending] = useState(false);
@@ -63,6 +64,10 @@ export function AccountMenu({ name, email }: AccountMenuProps) {
 					</DropdownMenuLabel>
 				</DropdownMenuGroup>
 				<DropdownMenuSeparator />
+				<DropdownMenuItem render={<Link href="/account" />}>
+					<HugeiconsIcon icon={UserSettings01Icon} strokeWidth={2} />
+					Account settings
+				</DropdownMenuItem>
 				<DropdownMenuItem disabled={pending} onClick={signOut}>
 					<HugeiconsIcon icon={Logout01Icon} strokeWidth={2} />
 					{pending ? "Signing out…" : "Sign out"}

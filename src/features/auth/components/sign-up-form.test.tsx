@@ -18,6 +18,19 @@ async function fillIn(
 }
 
 describe("SignUpForm", () => {
+	it("should link to the terms of service and privacy policy when it renders", () => {
+		renderWithProviders(<SignUpForm />);
+
+		expect(screen.getByRole("link", { name: "terms of service" })).toHaveAttribute(
+			"href",
+			"/terms"
+		);
+		expect(screen.getByRole("link", { name: "privacy policy" })).toHaveAttribute(
+			"href",
+			"/privacy"
+		);
+	});
+
 	it("should show an error on each field when it is submitted empty", async () => {
 		const { user } = renderWithProviders(<SignUpForm />);
 

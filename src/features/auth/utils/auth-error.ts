@@ -39,6 +39,17 @@ const errorsByCode: Record<string, AuthFormError> = {
 		field: "email",
 		message: "There's no account with this email. Create an account, or check the spelling."
 	},
+	// Changing the password or deleting the account with the wrong current password.
+	INVALID_PASSWORD: { field: "password", message: "That password isn't right" },
+	// Deleting the account without a password from a session more than a day old.
+	SESSION_EXPIRED: {
+		field: "root",
+		message: "You signed in more than a day ago. Sign out, sign in again, then try once more."
+	},
+	CREDENTIAL_ACCOUNT_NOT_FOUND: {
+		field: "root",
+		message: "Your account has no password yet. Reload the page to set one."
+	},
 	PASSWORD_TOO_SHORT: {
 		field: "password",
 		message: `Use at least ${passwordMinLength} characters`

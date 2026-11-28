@@ -32,4 +32,14 @@ describe("FooterLinks", () => {
 		expect(screen.getByRole("link", { name: "New event" })).toHaveAttribute("href", "/events/new");
 		expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
 	});
+
+	it.each([false, true])(
+		"should link to the privacy policy and terms when signed in is %s",
+		signedIn => {
+			renderWithProviders(<FooterLinks signedIn={signedIn} />);
+
+			expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
+			expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
+		}
+	);
 });
