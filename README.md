@@ -49,7 +49,7 @@ To add a variable:
 | `BETTER_AUTH_URL`      | server | yes      | The app's own URL, for example `http://localhost:3000`. Must be `https://` in production (only localhost may use `http://`) |
 | `GOOGLE_CLIENT_ID`     | server | yes      | Google OAuth client id for "Sign in with Google"                        |
 | `GOOGLE_CLIENT_SECRET` | server | yes      | Google OAuth client secret                                              |
-| `RESEND_API_KEY`       | server | yes      | Resend API key (`re_...`) for the verify-email and reset-password emails |
+| `RESEND_API_KEY`       | server | yes      | Resend API key (`re_...`) for the auth emails (verify, reset, sign-in link) |
 | `EMAIL_FROM`           | server | yes      | Sender of those emails, `Invito <auth@your-domain>`, on a domain verified in Resend |
 | `EMAIL_TRANSPORT`      | server | no       | `resend` (default) sends the emails; `log` writes them to `test-results/auth-emails.jsonl` instead. Must be `resend` in production |
 
@@ -61,10 +61,12 @@ E2E host account. The app does not use them.
 
 ### Email
 
-Resend sends two emails and nothing else: the link to verify a new email sign-up, and the link to
-reset a password. Guests never get email. The sender is `src/lib/email/auth-email.ts`;
-`src/lib/auth/create-auth.ts` calls it from Better Auth's `sendVerificationEmail` and
-`sendResetPassword` hooks. Email sign-in needs a verified address. Tests never call Resend. In
+Resend sends three emails and nothing else: the link to verify a new email sign-up, the link to
+reset a password, and the sign-in link a host asks for on `/sign-in-link`. Guests never get email.
+The sender is `src/lib/email/auth-email.ts`; `src/lib/auth/create-auth.ts` calls it from Better
+Auth's `sendVerificationEmail` and `sendResetPassword` hooks and the magic link plugin's
+`sendMagicLink`. Email sign-in needs a verified address. A sign-in link works once, for 15 minutes,
+and only for an address that already has an account. Tests never call Resend. In
 Vitest, MSW answers `https://api.resend.com/emails` (`test/mocks/resend.ts`). The Playwright dev
 server runs with `EMAIL_TRANSPORT=log`, and E2E tests open the links from
 `test-results/auth-emails.jsonl` (`src/lib/email/log-email.ts`). The env schema and the sender

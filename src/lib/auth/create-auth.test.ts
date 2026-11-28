@@ -2,7 +2,7 @@
 import { type TestDb, createTestDb } from "../../../test/db";
 import { type GoogleProfile, mockGoogleSignIn } from "../../../test/mocks/google";
 import { type SentEmail, captureResendEmails, linkIn } from "../../../test/mocks/resend";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type Auth, createAuth } from "@/lib/auth/create-auth";
 import { getHostFromHeaders } from "@/lib/auth/get-host";
@@ -295,6 +295,131 @@ describe("createAuth password reset", () => {
 		await auth.api.resetPassword({ body: { token, newPassword: "a-new-password" } });
 
 		expect(await getHostFromHeaders(auth, new Headers({ cookie }))).toBeNull();
+	});
+});
+
+describe("createAuth sign-in link", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		vi.useRealTimers();
+		await testDb.close();
+	});
+
+	async function requestSignInLink(email: string, callbackURL = "/events") {
+		const sent = captureResendEmails();
+		const result = await auth.api.signInMagicLink({
+			body: { email, callbackURL, errorCallbackURL: "/sign-in-link" },
+			headers: new Headers()
+		});
+		return { sent, result };
+	}
+
+	it("should send a sign-in link to the host when they ask for one", async () => {
+		await signUpAndVerify(auth, "amina@example.com");
+
+		const { sent } = await requestSignInLink("amina@example.com");
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toMatchObject({
+			from: "Invito <auth@example.test>",
+			to: "amina@example.com",
+			subject: "Your Invito sign-in link"
+		});
+		expect(linkIn(sent[0])).toMatch(
+			/^http:\/\/localhost:3000\/api\/auth\/magic-link\/verify\?token=/
+		);
+	});
+
+	it("should send no email and refuse with a no-account error when the address has no account", async () => {
+		const sent = captureResendEmails();
+
+		const request = auth.api.signInMagicLink({
+			body: { email: "nobody@example.com", callbackURL: "/events" },
+			headers: new Headers()
+		});
+
+		await expect(request).rejects.toMatchObject({
+			statusCode: 404,
+			body: { code: "NO_ACCOUNT_FOR_EMAIL" }
+		});
+		expect(sent).toHaveLength(0);
+	});
+
+	it("should sign the host in and open their events when they follow the link", async () => {
+		await signUpAndVerify(auth, "amina@example.com");
+		const { sent } = await requestSignInLink("amina@example.com");
+
+		const response = await auth.handler(new Request(linkIn(sent[0])));
+
+		expect(response.status).toBe(302);
+		expect(response.headers.get("location")).toBe(`${baseURL}/events`);
+		const host = await getHostFromHeaders(auth, new Headers({ cookie: cookieHeader(response) }));
+		expect(host?.email).toBe("amina@example.com");
+	});
+
+	it("should point the link at the events and the link page whatever the request asked for", async () => {
+		await signUpAndVerify(auth, "amina@example.com");
+
+		const { sent } = await requestSignInLink("amina@example.com", "https://evil.example/steal");
+
+		const params = new URL(linkIn(sent[0])).searchParams;
+		expect(params.get("callbackURL")).toBe("/events");
+		expect(params.get("errorCallbackURL")).toBe("/sign-in-link");
+	});
+
+	it("should refuse the link and send the host back to the link page when it is used twice", async () => {
+		await signUpAndVerify(auth, "amina@example.com");
+		const { sent } = await requestSignInLink("amina@example.com");
+		await auth.handler(new Request(linkIn(sent[0])));
+
+		const again = await auth.handler(new Request(linkIn(sent[0])));
+
+		expect(again.status).toBe(302);
+		expect(again.headers.get("location")).toBe(`${baseURL}/sign-in-link?error=INVALID_TOKEN`);
+		expect(cookieHeader(again)).not.toMatch(/session_token=[^;]+/);
+	});
+
+	it.each([
+		["just before", 15 * 60 * 1000 - 1000, `${baseURL}/events`],
+		["just after", 15 * 60 * 1000 + 1000, `${baseURL}/sign-in-link?error=INVALID_TOKEN`]
+	])(
+		"should send the host to the right page when they follow the link %s it expires",
+		async (_label, elapsedMs, location) => {
+			await signUpAndVerify(auth, "amina@example.com");
+			const now = new Date("2026-11-28T10:00:00Z");
+			vi.useFakeTimers({ toFake: ["Date"] });
+			vi.setSystemTime(now);
+			const { sent } = await requestSignInLink("amina@example.com");
+
+			vi.setSystemTime(now.getTime() + elapsedMs);
+			const response = await auth.handler(new Request(linkIn(sent[0])));
+
+			expect(response.headers.get("location")).toBe(location);
+		}
+	);
+
+	it("should strip the password when someone pre-registered the address and the owner signs in by link", async () => {
+		// The attacker signs up with the victim's address and never verifies it.
+		await auth.api.signUpEmail({
+			body: { name: "Attacker", email: "amina@example.com", password: "attacker-password" }
+		});
+		const { sent } = await requestSignInLink("amina@example.com");
+
+		const response = await auth.handler(new Request(linkIn(sent[0])));
+
+		expect(response.headers.get("location")).toBe(`${baseURL}/events`);
+		await expect(
+			auth.api.signInEmail({
+				body: { email: "amina@example.com", password: "attacker-password" }
+			})
+		).rejects.toMatchObject({ body: { code: "INVALID_EMAIL_OR_PASSWORD" } });
 	});
 });
 

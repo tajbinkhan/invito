@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 import { deleteUsersByEmail } from "./fixtures/db";
 import { waitForEmailLink } from "./fixtures/emails";
@@ -17,6 +17,16 @@ function newAccount() {
 	const email = `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
 	createdEmails.push(email);
 	return { email, password: `pw-${crypto.randomUUID()}` };
+}
+
+// Opens an emailed sign-in link in the page's cookie jar and returns where it
+// redirects. Better Auth builds that redirect from BETTER_AUTH_URL, which may
+// name another port than the one Playwright serves, so read it, don't follow it.
+async function openSignInLink(page: Page, link: string): Promise<string> {
+	const response = await page.request.get(link, { maxRedirects: 0 });
+	expect(response.status()).toBe(302);
+	const { pathname, search } = new URL(response.headers().location ?? "");
+	return `${pathname}${search}`;
 }
 
 test.describe("host sign-in", () => {
@@ -109,6 +119,43 @@ test.describe("host sign-in", () => {
 		await page.getByLabel("Password").fill(newPassword);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
 		await expect(page).toHaveURL(/\/events$/);
+	});
+
+	test("should sign in from an emailed sign-in link and refuse the link a second time", async ({
+		page
+	}) => {
+		const { email, password } = newAccount();
+
+		await page.goto("/sign-up");
+		await page.getByLabel("Name").fill("Amina Rahman");
+		await page.getByLabel("Email").fill(email);
+		await page.getByLabel("Password").fill(password);
+		await page.getByRole("button", { name: "Create account" }).click();
+		await expect(page).toHaveURL(/\/check-email$/);
+		await page.goto(await waitForEmailLink(email, "verify-email"));
+		await expect(page.getByRole("heading", { name: "Your email is verified" })).toBeVisible();
+		await page.context().clearCookies();
+
+		await page.goto("/sign-in");
+		await page.getByRole("link", { name: "Email me a sign-in link instead" }).click();
+		await expect(page).toHaveURL(/\/sign-in-link$/);
+		await page.getByLabel("Email").fill(email);
+		await page.getByRole("button", { name: "Send sign-in link" }).click();
+		await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+
+		const link = await waitForEmailLink(email, "sign-in-link");
+		expect(await openSignInLink(page, link)).toBe("/events");
+		await page.goto("/events");
+		await page.getByRole("button", { name: /^Account menu for / }).click();
+		await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+
+		await page.context().clearCookies();
+		const again = await openSignInLink(page, link);
+		expect(again).toBe("/sign-in-link?error=INVALID_TOKEN");
+		await page.goto(again);
+		await expect(
+			page.getByRole("heading", { name: "This sign-in link is not valid" })
+		).toBeVisible();
 	});
 
 	test("should say a reset link is not valid when it has no token", async ({ page }) => {

@@ -34,6 +34,11 @@ const errorsByCode: Record<string, AuthFormError> = {
 	USER_ALREADY_EXISTS: { field: "email", message: accountExists },
 	USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { field: "email", message: accountExists },
 	INVALID_EMAIL: { field: "email", message: "Enter a valid email" },
+	// Our own code, from the sign-in link request (create-auth.ts).
+	NO_ACCOUNT_FOR_EMAIL: {
+		field: "email",
+		message: "There's no account with this email. Create an account, or check the spelling."
+	},
 	PASSWORD_TOO_SHORT: {
 		field: "password",
 		message: `Use at least ${passwordMinLength} characters`

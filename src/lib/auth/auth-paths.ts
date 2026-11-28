@@ -7,5 +7,9 @@ export const resetPasswordPath = "/reset-password";
 export const checkEmailPath = "/check-email";
 export const forgotPasswordPath = "/forgot-password";
 
+// Asks for an emailed sign-in link, and is where a bad link lands.
+export const signInLinkPath = "/sign-in-link";
+export const signInLinkExpiresInMinutes = 15;
+
 // Where a host goes once they are signed in.
 export const afterSignInPath = "/events";

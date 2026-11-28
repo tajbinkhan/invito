@@ -1,8 +1,10 @@
 import { Resend } from "resend";
 
-// The two emails the app sends. Resend sends nothing else: guests never get
+import { signInLinkExpiresInMinutes } from "@/lib/auth/auth-paths";
+
+// The three emails the app sends. Resend sends nothing else: guests never get
 // email from Invito.
-export type AuthEmailKind = "verify-email" | "reset-password";
+export type AuthEmailKind = "verify-email" | "reset-password" | "sign-in-link";
 
 export type AuthEmail = {
 	to: string;
@@ -36,6 +38,12 @@ const contentByKind: Record<AuthEmailKind, EmailContent> = {
 		intro: "Open this link to choose a new password for your Invito account.",
 		action: "Reset password",
 		outro: "The link works for one hour. If you did not ask for this, ignore this email."
+	},
+	"sign-in-link": {
+		subject: "Your Invito sign-in link",
+		intro: "Open this link to sign in to your Invito account.",
+		action: "Sign in",
+		outro: `The link works once, for ${signInLinkExpiresInMinutes} minutes. If you did not ask to sign in, ignore this email.`
 	}
 };
 

@@ -6,16 +6,15 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 
 import { authClient } from "@/lib/auth-client";
-import { forgotPasswordPath } from "@/lib/auth/auth-paths";
+import { afterSignInPath, forgotPasswordPath, signInLinkPath } from "@/lib/auth/auth-paths";
 
 import { TextInputField } from "@/components/form/form-fields";
+import { buttonVariants } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
 import { type SignInValues, signInSchema } from "@/features/auth/schemas/auth-schemas";
 import { toAuthFormError } from "@/features/auth/utils/auth-error";
-
-export const afterSignInPath = "/events";
 
 export function SignInForm() {
 	const router = useRouter();
@@ -69,6 +68,9 @@ export function SignInForm() {
 				<LoadingButton type="submit" size="lg" loading={form.formState.isSubmitting}>
 					Sign in
 				</LoadingButton>
+				<Link href={signInLinkPath} className={buttonVariants({ variant: "ghost", size: "lg" })}>
+					Email me a sign-in link instead
+				</Link>
 			</FieldGroup>
 		</form>
 	);

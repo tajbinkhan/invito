@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
 			}
 		}
 	},
-	allowedDevOrigins: ["football-notes-greatly-measured.trycloudflare.com"]
+	allowedDevOrigins: ["*.trycloudflare.com"]
 };
 
 export default nextConfig;

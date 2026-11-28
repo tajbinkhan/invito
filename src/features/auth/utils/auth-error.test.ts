@@ -12,6 +12,11 @@ describe("toAuthFormError", () => {
 		],
 		["USER_ALREADY_EXISTS", "email", "An account with this email already exists. Sign in instead."],
 		["INVALID_EMAIL", "email", "Enter a valid email"],
+		[
+			"NO_ACCOUNT_FOR_EMAIL",
+			"email",
+			"There's no account with this email. Create an account, or check the spelling."
+		],
 		["PASSWORD_TOO_SHORT", "password", "Use at least 8 characters"],
 		["PASSWORD_TOO_LONG", "password", "Use at most 128 characters"],
 		["EMAIL_NOT_VERIFIED", "root", "Verify your email before you sign in. We sent you a new link."],

@@ -27,3 +27,11 @@ export function resetLinkResult(searchParams: SearchParams): ResetLinkResult {
 	}
 	return { ok: true, token };
 }
+
+export type SignInLinkResult = "request" | "invalid";
+
+// `/sign-in-link` has `?error=` when a sign-in link was used, expired or forged.
+// A good link never comes back here: it goes straight to the host's events.
+export function signInLinkResult(searchParams: SearchParams): SignInLinkResult {
+	return first(searchParams.error) ? "invalid" : "request";
+}

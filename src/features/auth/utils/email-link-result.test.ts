@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { resetLinkResult, verifyLinkResult } from "@/features/auth/utils/email-link-result";
+import {
+	resetLinkResult,
+	signInLinkResult,
+	verifyLinkResult
+} from "@/features/auth/utils/email-link-result";
 
 describe("verifyLinkResult", () => {
 	it.each([
@@ -25,5 +29,17 @@ describe("resetLinkResult", () => {
 		["an empty token", { token: "" }]
 	])("should refuse the link when it has %s", (_label, searchParams) => {
 		expect(resetLinkResult(searchParams)).toEqual({ ok: false });
+	});
+});
+
+describe("signInLinkResult", () => {
+	it.each([
+		[{}, "request"],
+		[{ error: "" }, "request"],
+		[{ error: "INVALID_TOKEN" }, "invalid"],
+		[{ error: "new_user_signup_disabled" }, "invalid"],
+		[{ error: ["INVALID_TOKEN"] }, "invalid"]
+	])("should read %j as %s", (searchParams, result) => {
+		expect(signInLinkResult(searchParams)).toBe(result);
 	});
 });
