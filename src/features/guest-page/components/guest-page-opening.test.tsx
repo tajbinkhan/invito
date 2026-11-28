@@ -11,7 +11,7 @@ const englishWalima = buildGuestPage({
 });
 
 describe("GuestPageOpening", () => {
-	it("should greet the guest on a sealed envelope with the honorees' initials in Bengali", () => {
+	it("should greet the guest on an envelope sealed with the Bengali word for invitation", () => {
 		renderWithProviders(
 			<GuestPageOpening
 				page={buildGuestPage({
@@ -30,10 +30,18 @@ describe("GuestPageOpening", () => {
 		const envelope = screen.getByRole("region", { name: "আপনার আমন্ত্রণ" });
 		expect(within(envelope).getByText("প্রিয়")).toBeVisible();
 		expect(within(envelope).getByText("করিম সাহেব")).toBeVisible();
-		expect(within(envelope).getByText("র · সা")).toBeVisible();
+		expect(within(envelope).getByText("আমন্ত্রণ")).toBeVisible();
+		expect(within(envelope).queryByText("র · সা")).toBeNull();
 		expect(within(envelope).getByText("খুলতে ট্যাপ করুন")).toBeVisible();
 		expect(within(envelope).getByRole("button", { name: "খামটি খুলুন" })).toBeEnabled();
 		expect(within(envelope).getByRole("button", { name: "এড়িয়ে যান" })).toBeVisible();
+	});
+
+	it("should seal an English event's envelope with the English word", () => {
+		renderWithProviders(<GuestPageOpening page={englishWalima} />);
+
+		const envelope = screen.getByRole("region", { name: "Your invitation" });
+		expect(within(envelope).getByText("Invite")).toBeVisible();
 	});
 
 	it("should keep the panel out of reach while the envelope is sealed", () => {

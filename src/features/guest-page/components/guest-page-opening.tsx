@@ -8,7 +8,6 @@ import { useReducedMotion } from "@/features/guest-page/hooks/use-reduced-motion
 import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 import { glideEasing, glideMs, handoffAtMs } from "@/features/guest-page/utils/envelope-motion";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
-import { sealInitials } from "@/features/guest-page/utils/seal-initials";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
 /**
@@ -108,7 +107,6 @@ export function GuestPageOpening({
 				<EnvelopeScene
 					text={text}
 					guestName={page.guestName}
-					initials={sealInitials(page.card.honorees)}
 					designId={page.designId}
 					card={page.card}
 					opening={shown !== "sealed"}
