@@ -580,6 +580,24 @@ describe("createAuth delete user", () => {
 		expect(await getHostFromHeaders(auth, new Headers({ cookie }))).not.toBeNull();
 	});
 
+	// The dialog asks for the password, but a stolen session cookie could call
+	// the endpoint directly. Better Auth on its own accepts a fresh session
+	// without the password.
+	it.each([
+		["no password", {}],
+		["an empty password", { password: "" }]
+	])(
+		"should keep the account when a host with a password sends %s from a fresh session",
+		async (_label, body) => {
+			const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+
+			const remove = auth.api.deleteUser({ body, headers: new Headers({ cookie }) });
+
+			await expect(remove).rejects.toMatchObject({ body: { code: "PASSWORD_REQUIRED" } });
+			expect(await getHostFromHeaders(auth, new Headers({ cookie }))).not.toBeNull();
+		}
+	);
+
 	it("should delete a Google-only host without a password when they signed in recently", async () => {
 		const response = await signInWithGoogle(auth, {
 			sub: "google-user-1",

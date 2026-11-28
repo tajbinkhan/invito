@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins";
 
@@ -84,6 +84,31 @@ export function createAuth({ db, baseURL, secret, google, sendEmail }: AuthDeps)
 			// can delete only from a session younger than `session.freshAge` (one
 			// day by default); an older session gets SESSION_EXPIRED.
 			deleteUser: { enabled: true }
+		},
+		hooks: {
+			before: createAuthMiddleware(async ctx => {
+				if (ctx.path !== "/delete-user") return;
+				// Better Auth deletes from a fresh session without the password, so a
+				// stolen cookie could delete a host who has one. Require it here; the
+				// endpoint itself then checks that it is right.
+				const body: unknown = ctx.body;
+				const sentPassword =
+					typeof body === "object" &&
+					body !== null &&
+					"password" in body &&
+					typeof body.password === "string" &&
+					body.password.length > 0;
+				if (sentPassword) return;
+				const session = await getSessionFromCtx(ctx);
+				if (!session) return;
+				const account = await ctx.context.internalAdapter.findCredentialAccount(session.user.id);
+				if (account?.password) {
+					throw new APIError("BAD_REQUEST", {
+						code: "PASSWORD_REQUIRED",
+						message: "Enter your password to delete your account."
+					});
+				}
+			})
 		},
 		// Better Auth 1.7 links a Google sign-in into an existing user with the
 		// same email only when that user has verified the email

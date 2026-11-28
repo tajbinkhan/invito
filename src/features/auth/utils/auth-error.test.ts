@@ -23,6 +23,7 @@ describe("toAuthFormError", () => {
 		["INVALID_TOKEN", "root", "This reset link is not valid or has expired. Ask for a new one."],
 		["TOKEN_EXPIRED", "root", "This reset link is not valid or has expired. Ask for a new one."],
 		["INVALID_PASSWORD", "password", "That password isn't right"],
+		["PASSWORD_REQUIRED", "password", "Enter your password"],
 		[
 			"SESSION_EXPIRED",
 			"root",

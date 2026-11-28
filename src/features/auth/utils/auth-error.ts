@@ -41,6 +41,9 @@ const errorsByCode: Record<string, AuthFormError> = {
 	},
 	// Changing the password or deleting the account with the wrong current password.
 	INVALID_PASSWORD: { field: "password", message: "That password isn't right" },
+	// Deleting the account without the password, for a host who has one
+	// (the check in create-auth.ts).
+	PASSWORD_REQUIRED: { field: "password", message: "Enter your password" },
 	// Deleting the account without a password from a session more than a day old.
 	SESSION_EXPIRED: {
 		field: "root",
