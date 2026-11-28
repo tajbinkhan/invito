@@ -111,7 +111,7 @@ export function GuestSheet({ page, text, rsvp, open, onOpenChange }: GuestSheetP
 				<Tabs
 					value={tab}
 					onValueChange={value => setTab(String(value))}
-					className="min-h-0 flex-1 px-4"
+					className="mt-6 min-h-0 flex-1 px-4"
 				>
 					{/* No close button: swiping down, tapping outside or Escape closes it. */}
 					<TabsList className={cn(tabsListClass, "grid w-full grid-cols-2")}>
