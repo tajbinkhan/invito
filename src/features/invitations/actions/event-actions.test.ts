@@ -86,6 +86,22 @@ describe("event actions", () => {
 			expect((await invitations.getEvent(host.id, created.id))?.designId).toBe("ivory-alpona");
 		});
 
+		it("should refresh the host's page when the design changes, so the guest forms offer the new design", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+
+			await changeDesignAction(created.id, "navy-jali");
+
+			expect(refreshMock).toHaveBeenCalled();
+		});
+
+		it("should not refresh the page when the design change is refused", async () => {
+			const created = await invitations.createDraftEvent(host.id, buildEventDetails());
+
+			await changeDesignAction(created.id, "not-a-design");
+
+			expect(refreshMock).not.toHaveBeenCalled();
+		});
+
 		it("should refuse and keep the design when another host is signed in", async () => {
 			const created = await invitations.createDraftEvent(host.id, buildEventDetails(), "jamdani");
 			app.host = await createHost(testDb.db);

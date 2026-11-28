@@ -74,6 +74,9 @@ export async function changeDesignAction(
 
 	const changed = await invitations.changeDesign(host.id, eventId, design.data);
 	if (!changed) return { ok: false, message: eventNotFound };
+	// The guest list on the same page reads the event's design on the server,
+	// so its add and edit forms only offer the new design after a refresh.
+	refresh();
 	return { ok: true, designId: changed.designId };
 }
 
