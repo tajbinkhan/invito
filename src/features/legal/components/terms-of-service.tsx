@@ -38,7 +38,9 @@ export function TermsOfService() {
 
 			<LegalSection id="account" title="Your account">
 				<LegalList>
-					<li>You must be old enough to make a binding agreement where you live.</li>
+					<li>
+						You must be old enough to make a binding agreement under the laws of {governingCountry}.
+					</li>
 					<li>Give your real name and an email address you can read.</li>
 					<li>
 						Keep your password and sign-in links to yourself. You are responsible for what happens
@@ -107,9 +109,10 @@ export function TermsOfService() {
 					your own copy of any guest list you rely on, which you can get with the CSV export.
 				</p>
 				<p>
-					As far as the law allows, {operatorName} is not liable for indirect losses, such as a
-					missed RSVP, a guest who does not come, or costs you plan around RSVP numbers. Nothing in
-					these terms limits rights the law does not let us limit.
+					As far as the laws of {governingCountry} allow, {operatorName} is not liable for indirect
+					losses, such as a missed RSVP, a guest who does not come, or costs you plan around RSVP
+					numbers. Nothing in these terms limits rights that the laws of {governingCountry} do not
+					let us limit.
 				</p>
 			</LegalSection>
 
@@ -137,9 +140,9 @@ export function TermsOfService() {
 
 			<LegalSection id="governing-law" title="Governing law">
 				<p>
-					The laws of {governingCountry} govern these terms. The courts of {governingCountry} decide
-					any dispute about them, unless the law where you live gives you the right to go to your
-					local courts.
+					The laws of {governingCountry} govern these terms. All applicable laws of{" "}
+					{governingCountry} apply to your use of Invito, and only the courts of {governingCountry}{" "}
+					decide any dispute about these terms or the service.
 				</p>
 			</LegalSection>
 

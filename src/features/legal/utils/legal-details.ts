@@ -12,11 +12,10 @@ export type LegalDetails = {
 	lastUpdated: string;
 };
 
-// PLACEHOLDERS: replace every value below with the real details before launch.
-// The pages go live with whatever is here.
+// Change lastUpdated whenever the text of either page changes.
 export const legalDetails: LegalDetails = {
-	operatorName: "[Operator legal name]",
-	contactEmail: "privacy@example.com",
-	governingCountry: "[Governing country]",
+	operatorName: "Webphics",
+	contactEmail: "invito@webphics.com",
+	governingCountry: "Bangladesh",
 	lastUpdated: "2026-11-28"
 };

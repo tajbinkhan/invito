@@ -34,6 +34,14 @@ describe("TermsOfService", () => {
 		);
 	});
 
+	it("should send every dispute to the governing country's courts only when rendered", () => {
+		renderWithProviders(<TermsOfService />);
+
+		const governingLaw = screen.getByRole("region", { name: "Governing law" });
+		expect(governingLaw).toHaveTextContent(`only the courts of ${legalDetails.governingCountry}`);
+		expect(governingLaw).not.toHaveTextContent(/where you live|local courts/);
+	});
+
 	it("should link the contact email from legal-details when rendered", () => {
 		renderWithProviders(<TermsOfService />);
 

@@ -151,7 +151,7 @@ export function PrivacyPolicy() {
 				</p>
 				<p>
 					Our fonts come from our own server, not from Google Fonts. Neon and Vercel may store and
-					process data outside your country.
+					process data outside {legalDetails.governingCountry}.
 				</p>
 			</LegalSection>
 
@@ -214,8 +214,9 @@ export function PrivacyPolicy() {
 				<p>
 					You can ask us for a copy of the data we hold about you, or ask us to correct or delete
 					it. Hosts can do most of this themselves by editing an event, exporting a guest list or
-					deleting their account. The law where you live may give you further rights, and you can
-					use them by contacting us.
+					deleting their account. We handle personal data under the applicable laws of{" "}
+					{legalDetails.governingCountry}. If those laws give you further rights, you can use them
+					by contacting us.
 				</p>
 			</LegalSection>
 
