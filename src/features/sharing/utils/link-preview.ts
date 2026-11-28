@@ -44,7 +44,11 @@ export function invitationLink(appUrl: string, code: string): string {
  * design's picture. An unavailable invitation gets generic tags, so the link
  * says nothing about the guest or the event.
  */
-export function invitationMetadata(result: OpenInvitationResult, appUrl: string): Metadata {
+export function invitationMetadata(
+	result: OpenInvitationResult,
+	appUrl: string,
+	code: string
+): Metadata {
 	if (result.status === "unavailable")
 		return { ...privacy, title: { absolute: "Invitation | Invito" } };
 
@@ -67,6 +71,10 @@ export function invitationMetadata(result: OpenInvitationResult, appUrl: string)
 			title,
 			description,
 			type: "website",
+			// WhatsApp needs og:url with og:title and og:description, or it shows a
+			// small thumbnail instead of the large picture. It is the link the guest
+			// already has in the message, so it gives nothing new away.
+			url: invitationLink(appUrl, code),
 			locale: ogLocales[page.language],
 			images: [image]
 		},
