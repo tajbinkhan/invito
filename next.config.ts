@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
 	cacheComponents: true,
 	partialPrefetching: true,
 	reactCompiler: true,
+	logging: {
+		browserToTerminal: false,
+		serverFunctions: false
+	},
+	devIndicators: false,
 	turbopack: {
 		rules: {
 			"*.css": {
@@ -17,7 +22,8 @@ const nextConfig: NextConfig = {
 				as: "*.css"
 			}
 		}
-	}
+	},
+	allowedDevOrigins: ["football-notes-greatly-measured.trycloudflare.com"]
 };
 
 export default nextConfig;

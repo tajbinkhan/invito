@@ -38,11 +38,17 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await page.getByLabel("Title", { exact: true }).fill(title);
 		await page.getByLabel("Groom's name").fill("Rafi Ahmed");
 		await page.getByLabel("Bride's name").fill("Nadia Islam");
+		await page.getByRole("button", { name: "Continue" }).click();
+
 		await page.getByLabel("Date", { exact: true }).fill(dateInAMonth());
 		await page.getByLabel("Start time").fill("13:30");
 		await page.getByLabel("Venue name").fill("Shapla Convention Hall");
 		await page.getByLabel("Address").fill("House 12, Road 4, Dhaka");
+		await page.getByRole("button", { name: "Continue" }).click();
+
 		await page.getByLabel("Inviter's name").fill("Karim Ahmed");
+		await page.getByRole("button", { name: "Continue" }).click();
+
 		await page.getByRole("button", { name: "Save draft" }).click();
 
 		await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
