@@ -1,24 +1,12 @@
 import type { Metadata } from "next";
 
 import type { EventLanguage } from "@/features/card-content/types/event-language";
-import type { DesignId } from "@/features/designs/schemas/design-id";
 import type { OpenInvitationResult } from "@/features/invitations/types/guest-page-content";
 
 // What WhatsApp (and other apps) show when a host shares an invitation link.
-// Cards are drawn by the browser, not as images on the server (ADR 0005), so
-// each design has one fixed picture in public/og/. The pictures show only the
-// design's ornament and colours, never a name.
-
-/** The fixed link preview picture of each design, 1200 x 630. */
-export const linkPreviewImages: Record<DesignId, string> = {
-	"red-and-gold": "/og/red-and-gold.png",
-	"green-arch": "/og/green-arch.png",
-	"ivory-alpona": "/og/ivory-alpona.png",
-	"navy-jali": "/og/navy-jali.png",
-	jamdani: "/og/jamdani.png",
-	"nakshi-kantha": "/og/nakshi-kantha.png",
-	"blush-florals": "/og/blush-florals.png"
-};
+// The picture is not set here: src/app/i/[code]/opengraph-image.ts draws one
+// per invitation with the event's names (ADR 0007), and Next.js adds its
+// og:image tags to the page.
 
 const ogLocales: Record<EventLanguage, string> = { bn: "bn_BD", en: "en_US" };
 
@@ -40,9 +28,9 @@ export function invitationLink(appUrl: string, code: string): string {
 }
 
 /**
- * The guest page's metadata: the personal title in the event language and the
- * design's picture. An unavailable invitation gets generic tags, so the link
- * says nothing about the guest or the event.
+ * The guest page's metadata: the personal title in the event language. An
+ * unavailable invitation gets generic tags, so the link says nothing about the
+ * guest or the event.
  */
 export function invitationMetadata(
 	result: OpenInvitationResult,
@@ -55,12 +43,6 @@ export function invitationMetadata(
 	const { page } = result;
 	const title = invitedTitle[page.language](page.guestName, page.card.title);
 	const description = `${page.card.dateLabel} · ${page.card.venueName}`;
-	const image = {
-		url: new URL(linkPreviewImages[page.designId], appUrl).toString(),
-		width: 1200,
-		height: 630,
-		alt: page.card.title
-	};
 	return {
 		...privacy,
 		// Absolute, so the root layout's "| Invito" template leaves the guest's
@@ -75,11 +57,11 @@ export function invitationMetadata(
 			// small thumbnail instead of the large picture. It is the link the guest
 			// already has in the message, so it gives nothing new away.
 			url: invitationLink(appUrl, code),
-			locale: ogLocales[page.language],
-			images: [image]
+			locale: ogLocales[page.language]
 		},
 		// Set here too, or the page keeps the site's twitter: tags from the root
-		// layout and apps that read them show the site, not the invitation.
-		twitter: { card: "summary_large_image", title, description, images: [image] }
+		// layout and apps that read them show the site, not the invitation. No
+		// twitter:image, so those apps fall back to the og:image picture.
+		twitter: { card: "summary_large_image", title, description }
 	};
 }

@@ -1,12 +1,7 @@
 import { buildGuestPage } from "../../../../test/factories/guest-page.factory";
 import { describe, expect, it } from "vitest";
 
-import { designIds } from "@/features/designs/schemas/design-id";
-import {
-	invitationLink,
-	invitationMetadata,
-	linkPreviewImages
-} from "@/features/sharing/utils/link-preview";
+import { invitationLink, invitationMetadata } from "@/features/sharing/utils/link-preview";
 
 const appUrl = "https://invito.test";
 const code = "AbCdEfGhIjKlMnOpQrStUv";
@@ -17,7 +12,7 @@ const privacy = {
 };
 
 describe("invitationMetadata", () => {
-	it("should give an English invitation the guest's title and its design's picture", () => {
+	it("should give an English invitation the guest's title in English", () => {
 		const page = buildGuestPage({
 			designId: "navy-jali",
 			guestName: "Rahim Uddin",
@@ -35,17 +30,20 @@ describe("invitationMetadata", () => {
 				description: "Saturday, 12 December 2026 · Sample Community Hall",
 				type: "website",
 				url: "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv",
-				locale: "en_US",
-				images: [
-					{
-						url: "https://invito.test/og/navy-jali.png",
-						width: 1200,
-						height: 630,
-						alt: "Walima Invitation"
-					}
-				]
+				locale: "en_US"
 			}
 		});
+	});
+
+	// The picture comes from src/app/i/[code]/opengraph-image.ts. Images set
+	// here would be overridden there, or would show the site's picture on X.
+	it("should leave the og:image and twitter:image tags to the generated picture", () => {
+		const page = buildGuestPage({ designId: "navy-jali" });
+
+		const metadata = invitationMetadata({ status: "available", page }, appUrl, code);
+
+		expect(metadata.openGraph).not.toHaveProperty("images");
+		expect(metadata.twitter).not.toHaveProperty("images");
 	});
 
 	// WhatsApp needs og:title, og:description and og:url. Without og:url it
@@ -58,7 +56,7 @@ describe("invitationMetadata", () => {
 		expect(metadata.openGraph?.url).toBe("https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv");
 	});
 
-	it("should give the twitter: tags the guest's title and picture, not the site's", () => {
+	it("should give the twitter: tags the guest's title, not the site's", () => {
 		const page = buildGuestPage({
 			designId: "navy-jali",
 			guestName: "Rahim Uddin",
@@ -70,8 +68,7 @@ describe("invitationMetadata", () => {
 		expect(metadata.twitter).toMatchObject({
 			card: "summary_large_image",
 			title: "Rahim Uddin, you're invited to Walima Invitation",
-			description: "Saturday, 12 December 2026 · Sample Community Hall",
-			images: [expect.objectContaining({ url: "https://invito.test/og/navy-jali.png" })]
+			description: "Saturday, 12 December 2026 · Sample Community Hall"
 		});
 	});
 
@@ -88,8 +85,7 @@ describe("invitationMetadata", () => {
 			title: { absolute: "রহিম উদ্দিন, আপনি আমন্ত্রিত: ওয়ালিমার দাওয়াত" },
 			openGraph: {
 				title: "রহিম উদ্দিন, আপনি আমন্ত্রিত: ওয়ালিমার দাওয়াত",
-				locale: "bn_BD",
-				images: [expect.objectContaining({ url: "https://invito.test/og/jamdani.png" })]
+				locale: "bn_BD"
 			}
 		});
 	});
@@ -101,20 +97,11 @@ describe("invitationMetadata", () => {
 	});
 });
 
-describe("linkPreviewImages", () => {
-	it("should have a picture under /og for every design", () => {
-		expect(Object.keys(linkPreviewImages).sort()).toEqual([...designIds].sort());
-		for (const id of designIds) expect(linkPreviewImages[id]).toBe(`/og/${id}.png`);
-	});
-});
-
 describe("invitationLink", () => {
 	it.each([
 		["an app URL", "https://invito.test"],
 		["an app URL with a trailing slash", "https://invito.test/"]
 	])("should give the guest page's full address for %s", (_, url) => {
-		expect(invitationLink(url, code)).toBe(
-			"https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv"
-		);
+		expect(invitationLink(url, code)).toBe("https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv");
 	});
 });

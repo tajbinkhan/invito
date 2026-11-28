@@ -9,9 +9,10 @@ import { loadInvitation } from "@/features/guest-page/utils/load-invitation";
 import { appUrl } from "@/features/sharing/utils/app-url";
 import { invitationMetadata } from "@/features/sharing/utils/link-preview";
 
-// Link preview tags for WhatsApp: the guest's personal title and the design's
-// fixed picture. They also keep the page out of search engines and stop the
-// URL (the guest's only credential, ADR 0002) going out as a referrer.
+// Link preview tags for WhatsApp: the guest's personal title. The picture
+// comes from opengraph-image.ts next to this file (ADR 0007). The tags also
+// keep the page out of search engines and stop the URL (the guest's only
+// credential, ADR 0002) going out as a referrer.
 export async function generateMetadata({ params }: PageProps<"/i/[code]">): Promise<Metadata> {
 	const { code } = await params;
 	return invitationMetadata(await loadInvitation(code), appUrl, code);
