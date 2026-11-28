@@ -53,7 +53,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 
 		await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
 		createdEvents.push(new URL(page.url()).pathname.split("/").at(-1) ?? "");
-		await expect(page.getByRole("heading", { name: title })).toBeVisible();
+		await expect(page.getByRole("heading", { name: title, level: 1 })).toBeVisible();
 	});
 
 	await test.step("the host publishes it", async () => {
@@ -68,7 +68,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await page.getByRole("tab", { name: "Guests" }).click();
 		await page.getByLabel("Guest's name").fill("Selina Haque");
 		await page.getByRole("button", { name: "Add guest" }).click();
-		await expect(page.getByRole("cell", { name: "Selina Haque" })).toBeVisible();
+		await expect(page.getByRole("cell", { name: "Selina Haque", exact: true })).toBeVisible();
 
 		await page.getByRole("button", { name: "Copy link for Selina Haque" }).click();
 		link = await page.evaluate(() => navigator.clipboard.readText());
