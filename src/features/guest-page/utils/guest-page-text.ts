@@ -14,7 +14,6 @@ export type GuestPageText = {
 	card: string;
 	details: string;
 	showDetails: string;
-	closeDetails: string;
 	/** After the countdown: "১২ দিন ... বাকি". */
 	remaining: string;
 	/** Instead of the countdown once the event has started. */
@@ -107,7 +106,6 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		card: "আমন্ত্রণপত্র",
 		details: "বিস্তারিত",
 		showDetails: "বিস্তারিত দেখুন",
-		closeDetails: "বন্ধ করুন",
 		remaining: "বাকি",
 		started: "অনুষ্ঠান শুরু হয়ে গেছে",
 		unit: unit => bengaliUnits[unit],
@@ -168,7 +166,6 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		card: "Invitation card",
 		details: "Details",
 		showDetails: "Show details",
-		closeDetails: "Close",
 		remaining: "to go",
 		started: "The celebration has begun",
 		unit: (unit, count) => englishUnits[unit][count === 1 ? 0 : 1],

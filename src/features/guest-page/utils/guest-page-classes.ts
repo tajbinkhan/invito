@@ -21,10 +21,6 @@ export const surfaceButtonClass = `${pill} bg-(--gp-surface) bg-clip-border text
 export const textButtonClass =
 	"h-11 text-(--gp-ink) underline underline-offset-3 hover:text-(--gp-ink) hover:opacity-80";
 
-/** The round button that closes the panel. */
-export const closeButtonClass =
-	"size-11 rounded-full bg-transparent text-(--gp-ink) hover:bg-(--gp-surface) hover:text-(--gp-ink) dark:hover:bg-(--gp-surface)";
-
 /** The ghost button that covers the envelope drawing, which shows through it. */
 export const envelopeButtonClass =
 	"absolute inset-0 z-20 size-full cursor-pointer rounded-sm bg-transparent p-0 hover:bg-transparent focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-(--gp-ink) disabled:opacity-100 dark:hover:bg-transparent";
