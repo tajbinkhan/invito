@@ -1,10 +1,10 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldSeparator } from "@/components/ui/field";
 
 import { GoogleSignInButton } from "./google-sign-in-button";
+import { Logo } from "@/features/brand/components/logo";
 
 type AuthPageProps = {
 	title: string;
@@ -19,9 +19,7 @@ type AuthPageProps = {
 export function AuthPage({ title, description, googleLabel, form, footer }: AuthPageProps) {
 	return (
 		<main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-12">
-			<Link href="/" className="font-heading text-lg font-semibold">
-				Invito
-			</Link>
+			<Logo />
 			<Card className="w-full max-w-sm">
 				<CardHeader>
 					<CardTitle>

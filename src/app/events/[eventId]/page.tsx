@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { EditEventScreen, EventScreenSkeleton } from "@/features/events/components/event-screens";
+import { privatePage } from "@/features/seo/utils/site-metadata";
 
-export const metadata: Metadata = { title: "Event | Invito" };
+export const metadata: Metadata = { ...privatePage, title: "Event" };
 
 export default function EventPage({ params }: PageProps<"/events/[eventId]">) {
 	return (

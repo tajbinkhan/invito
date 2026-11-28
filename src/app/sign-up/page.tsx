@@ -4,7 +4,10 @@ import Link from "next/link";
 import { AuthPage } from "@/features/auth/components/auth-page";
 import { SignUpForm } from "@/features/auth/components/sign-up-form";
 
-export const metadata: Metadata = { title: "Create an account | Invito" };
+export const metadata: Metadata = {
+	title: "Create an account",
+	alternates: { canonical: "/sign-up" }
+};
 
 export default function SignUpPage() {
 	return (
@@ -16,7 +19,10 @@ export default function SignUpPage() {
 			footer={
 				<>
 					Already have an account?{" "}
-					<Link href="/sign-in" className="font-medium text-foreground underline underline-offset-4">
+					<Link
+						href="/sign-in"
+						className="text-foreground font-medium underline underline-offset-4"
+					>
 						Sign in
 					</Link>
 				</>
