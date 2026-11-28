@@ -22,6 +22,11 @@ const privacy = {
 	referrer: "no-referrer"
 } satisfies Metadata;
 
+// The app manifest (src/app/manifest.ts) is for hosts. Next.js links it from
+// every page, and with it Chrome offers to install Invito. A guest only came
+// to answer one invitation, so their page drops the link.
+const notInstallable = { manifest: null } satisfies Metadata;
+
 /** A guest's full invitation link, from the app's own URL. */
 export function invitationLink(appUrl: string, code: string): string {
 	return new URL(`/i/${code}`, appUrl).toString();
@@ -38,13 +43,14 @@ export function invitationMetadata(
 	code: string
 ): Metadata {
 	if (result.status === "unavailable")
-		return { ...privacy, title: { absolute: "Invitation | Invito" } };
+		return { ...privacy, ...notInstallable, title: { absolute: "Invitation | Invito" } };
 
 	const { page } = result;
 	const title = invitedTitle[page.language](page.guestName, page.card.title);
 	const description = `${page.card.dateLabel} · ${page.card.venueName}`;
 	return {
 		...privacy,
+		...notInstallable,
 		// Absolute, so the root layout's "| Invito" template leaves the guest's
 		// title as it is.
 		title: { absolute: title },

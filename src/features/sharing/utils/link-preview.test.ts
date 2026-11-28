@@ -93,7 +93,22 @@ describe("invitationMetadata", () => {
 	it("should give an unavailable invitation generic tags with nobody's name", () => {
 		const metadata = invitationMetadata({ status: "unavailable" }, appUrl, code);
 
-		expect(metadata).toEqual({ ...privacy, title: { absolute: "Invitation | Invito" } });
+		expect(metadata).toEqual({
+			...privacy,
+			manifest: null,
+			title: { absolute: "Invitation | Invito" }
+		});
+	});
+
+	// The app manifest is for hosts. Without it Chrome does not offer guests to
+	// install Invito from their invitation.
+	it.each([
+		["available", { status: "available", page: buildGuestPage({ designId: "navy-jali" }) }],
+		["unavailable", { status: "unavailable" }]
+	] as const)("should leave out the app manifest when the invitation is %s", (_, result) => {
+		const metadata = invitationMetadata(result, appUrl, code);
+
+		expect(metadata).toHaveProperty("manifest", null);
 	});
 });
 
