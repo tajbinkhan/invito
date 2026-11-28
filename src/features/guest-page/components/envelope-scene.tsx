@@ -17,8 +17,6 @@ import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text"
 type EnvelopeSceneProps = {
 	text: GuestPageText;
 	guestName: string;
-	/** The honorees' initials on the wax seal; "" leaves the seal plain. */
-	initials: string;
 	designId: DesignId;
 	card: CardContent;
 	/** The flap is open and the card rises out. */
@@ -41,7 +39,6 @@ type EnvelopeSceneProps = {
 export function EnvelopeScene({
 	text,
 	guestName,
-	initials,
 	designId,
 	card,
 	opening,
@@ -77,7 +74,7 @@ export function EnvelopeScene({
 				</div>
 
 				<div className="gp-envelope-front" aria-hidden="true" />
-				<p className="gp-envelope-seal">{initials}</p>
+				<p className="gp-envelope-seal">{text.envelope.seal}</p>
 
 				{/* The whole envelope is the button; the drawing above is only paint. */}
 				<Button

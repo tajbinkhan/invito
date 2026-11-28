@@ -33,8 +33,8 @@ export type GuestPageText = {
 	callInviter: (name: string) => string;
 	/** Shown on the host's preview of the page. */
 	preview: string;
-	/** The sealed envelope the page opens with. */
-	envelope: { region: string; open: string; tapToOpen: string; skip: string };
+	/** The sealed envelope the page opens with. `seal` is the word on the wax seal. */
+	envelope: { region: string; seal: string; open: string; tapToOpen: string; skip: string };
 	rsvp: RsvpText;
 };
 
@@ -112,6 +112,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		preview: "প্রিভিউ",
 		envelope: {
 			region: "আপনার আমন্ত্রণ",
+			seal: "আমন্ত্রণ",
 			open: "খামটি খুলুন",
 			tapToOpen: "খুলতে ট্যাপ করুন",
 			skip: "এড়িয়ে যান"
@@ -166,6 +167,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 		preview: "Preview",
 		envelope: {
 			region: "Your invitation",
+			seal: "Invite",
 			open: "Open the envelope",
 			tapToOpen: "Tap to open",
 			skip: "Skip"
