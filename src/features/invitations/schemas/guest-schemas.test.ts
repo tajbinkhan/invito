@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	addGuestSchema,
 	guestDetailsSchema,
 	maxPastedGuests,
 	maxPastedLines,
 	newGuestSchema,
 	pastedGuestsSchema,
-	pastedLineMaxLength
+	pastedLineMaxLength,
+	toGuestDesignChoice,
+	toGuestDesignId
 } from "@/features/invitations/schemas/guest-schemas";
 
 const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -55,6 +58,40 @@ describe("guestDetailsSchema", () => {
 			firstMessage(guestDetailsSchema.safeParse({ name: "Rahim", phone: "", seatLimit }))
 		).toBe(message);
 	});
+
+	it.each([
+		[undefined, "event"],
+		["event", "event"],
+		["navy-jali", "navy-jali"]
+	] as const)("should accept a design of %j as %j", (design, expected) => {
+		const result = guestDetailsSchema.safeParse({ name: "Rahim", phone: "", design });
+
+		expect(result.data?.design).toBe(expected);
+	});
+
+	it.each(["", "no-such-design"])("should reject a design of %j", design => {
+		expect(firstMessage(guestDetailsSchema.safeParse({ name: "Rahim", phone: "", design }))).toBe(
+			"Pick a design"
+		);
+	});
+});
+
+describe("addGuestSchema", () => {
+	it("should keep the picked design with the name and phone", () => {
+		const result = addGuestSchema.safeParse({ name: " Rahim ", phone: "", design: "jamdani" });
+
+		expect(result.data).toEqual({ name: "Rahim", phone: "", design: "jamdani" });
+	});
+});
+
+describe("toGuestDesignId and toGuestDesignChoice", () => {
+	it.each([
+		["event", null],
+		["green-arch", "green-arch"]
+	] as const)("should turn the choice %j into the stored design %j and back", (choice, stored) => {
+		expect(toGuestDesignId(choice)).toBe(stored);
+		expect(toGuestDesignChoice(stored)).toBe(choice);
+	});
 });
 
 describe("pastedGuestsSchema", () => {
@@ -67,8 +104,25 @@ describe("pastedGuestsSchema", () => {
 			guests: [
 				{ name: "Rahim Uddin", phone: "01711223344" },
 				{ name: "Selina Begum", phone: "" }
-			]
+			],
+			designId: null
 		});
+	});
+
+	it.each([
+		["the event's design when no design is sent", undefined, null],
+		["the event's design when it is picked", "event", null],
+		["the picked design for every guest", "jamdani", "jamdani"]
+	] as const)("should give %s", (_label, design, expected) => {
+		const result = pastedGuestsSchema.safeParse({ text: "Rahim Uddin\nSelina Begum", design });
+
+		expect(result.data?.designId).toBe(expected);
+	});
+
+	it("should refuse a design that does not exist", () => {
+		expect(
+			firstMessage(pastedGuestsSchema.safeParse({ text: "Rahim Uddin", design: "no-such-design" }))
+		).toBe("Pick a design");
 	});
 
 	it.each(["", " \n \n"])("should ask for at least one name when the text is %j", text => {

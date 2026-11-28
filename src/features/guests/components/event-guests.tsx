@@ -63,6 +63,7 @@ export async function EventGuests({ eventId, canShare, rsvpDeadline }: EventGues
 			<GuestListEditor
 				eventId={list.eventId}
 				defaultSeatLimit={seats}
+				eventDesignId={list.eventDesignId}
 				guests={list.guests.map(entry => toGuestRow(entry, appUrl))}
 				share={{
 					eventTitle: shareSettings.eventTitle,

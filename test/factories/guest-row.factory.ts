@@ -10,6 +10,7 @@ export function buildGuestRow(overrides: Partial<GuestRow> = {}): GuestRow {
 		phone: "",
 		seatLimit: 2,
 		seatLimitOverride: null,
+		designId: null,
 		hasDuplicateName: false,
 		opened: false,
 		sent: false,

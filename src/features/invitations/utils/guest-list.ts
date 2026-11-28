@@ -4,6 +4,12 @@ import { randomBytes } from "node:crypto";
 import { event, guest, rsvp } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
+import { designs } from "@/features/designs/components/designs";
+import {
+	type DesignId,
+	defaultDesignId,
+	designIdSchema
+} from "@/features/designs/schemas/design-id";
 import type { NewGuest } from "@/features/invitations/schemas/guest-schemas";
 import { idSchema } from "@/features/invitations/schemas/id-schema";
 import { ownedEvent } from "@/features/invitations/utils/owned-event";
@@ -24,6 +30,8 @@ export type Guest = {
 	seatLimitOverride: number | null;
 	/** The seat limit that applies: the override if set, otherwise the event default. */
 	seatLimit: number;
+	/** The guest's own card design, or null when the event's design applies. */
+	designId: DesignId | null;
 	/** 22 characters of base64url; the guest's invitation link is /i/{code}. */
 	code: string;
 	sentAt: Date | null;
@@ -59,6 +67,8 @@ export type GuestExportRow = {
 	partySize: number | null;
 	/** The seat limit that applies to the guest. */
 	seatLimit: number;
+	/** The name of the card design the guest sees. */
+	design: string;
 };
 
 export type GuestExport = {
@@ -70,6 +80,8 @@ export type GuestExport = {
 export type GuestList = {
 	eventId: string;
 	defaultSeatLimit: number;
+	/** The event's design, which every guest without their own design sees. */
+	eventDesignId: DesignId;
 	/** In the order the host added them. */
 	guests: Guest[];
 	totals: GuestListTotals;
@@ -82,15 +94,40 @@ export type AddGuestsResult = {
 	duplicateNames: string[];
 };
 
-/** A guest's editable details. A null seat limit means the event's default applies. */
-export type GuestChanges = { name: string; phone: string; seatLimit: number | null };
+/** A guest's editable details. A null seat limit or design means the event's applies. */
+export type GuestChanges = {
+	name: string;
+	phone: string;
+	seatLimit: number | null;
+	/** Left out: the guest keeps the design they have. */
+	designId?: DesignId | null;
+};
 
 export type GuestOperations = {
-	/** Adds one guest. Null when the host does not own the event. */
-	addGuest(hostId: string, eventId: string, guest: NewGuest): Promise<AddGuestsResult | null>;
-	/** Adds many guests at once (a pasted list), in order. Repeated names are added and reported. */
-	addGuests(hostId: string, eventId: string, guests: NewGuest[]): Promise<AddGuestsResult | null>;
-	/** Changes a guest's name, phone and seat limit. Null when the host does not own the guest. */
+	/**
+	 * Adds one guest, with their own design or null for the event's. Null when
+	 * the host does not own the event.
+	 */
+	addGuest(
+		hostId: string,
+		eventId: string,
+		guest: NewGuest,
+		designId?: DesignId | null
+	): Promise<AddGuestsResult | null>;
+	/**
+	 * Adds many guests at once (a pasted list), in order, all with one design
+	 * (null: the event's). Repeated names are added and reported.
+	 */
+	addGuests(
+		hostId: string,
+		eventId: string,
+		guests: NewGuest[],
+		designId?: DesignId | null
+	): Promise<AddGuestsResult | null>;
+	/**
+	 * Changes a guest's name, phone, seat limit and design. Null when the host
+	 * does not own the guest.
+	 */
 	updateGuest(hostId: string, guestId: string, changes: GuestChanges): Promise<Guest | null>;
 	/** Removes the guest and their invitation. False when the host does not own the guest. */
 	removeGuest(hostId: string, guestId: string): Promise<boolean>;
@@ -102,6 +139,12 @@ export type GuestOperations = {
 
 type GuestRow = typeof guest.$inferSelect;
 type RsvpRow = typeof rsvp.$inferSelect;
+
+/** A stored guest design, or null when there is none or it is no longer a design. */
+function storedDesignId(value: string | null): DesignId | null {
+	const parsed = designIdSchema.safeParse(value);
+	return parsed.success ? parsed.data : null;
+}
 
 /** 16 random bytes in base64url: 22 characters that can't be guessed (ADR 0002). */
 export function createInvitationCode(): string {
@@ -136,6 +179,7 @@ function toGuest(
 		phone: row.phone ?? "",
 		seatLimitOverride: row.seatLimitOverride,
 		seatLimit,
+		designId: storedDesignId(row.designId),
 		code: row.code,
 		sentAt: row.sentAt,
 		openedAt: row.openedAt,
@@ -147,7 +191,7 @@ function toGuest(
 	};
 }
 
-function toExportRow(entry: Guest): GuestExportRow {
+function toExportRow(entry: Guest, eventDesignId: DesignId): GuestExportRow {
 	return {
 		name: entry.name,
 		phone: entry.phone,
@@ -155,7 +199,8 @@ function toExportRow(entry: Guest): GuestExportRow {
 		opened: entry.openedAt !== null,
 		rsvp: !entry.rsvp ? "No answer" : entry.rsvp.attending ? "Coming" : "Not coming",
 		partySize: entry.rsvp ? entry.rsvp.partySize : null,
-		seatLimit: entry.seatLimit
+		seatLimit: entry.seatLimit,
+		design: designs[entry.designId ?? eventDesignId].name
 	};
 }
 
@@ -182,7 +227,12 @@ export function createGuestOperations(db: Database): GuestOperations {
 	async function findOwnedEvent(hostId: string, eventId: string) {
 		if (!idSchema.safeParse(eventId).success) return null;
 		const [row] = await db
-			.select({ id: event.id, title: event.title, defaultSeatLimit: event.defaultSeatLimit })
+			.select({
+				id: event.id,
+				title: event.title,
+				defaultSeatLimit: event.defaultSeatLimit,
+				designId: event.designId
+			})
 			.from(event)
 			.where(ownedEvent(hostId, eventId));
 		return row ?? null;
@@ -200,7 +250,8 @@ export function createGuestOperations(db: Database): GuestOperations {
 	async function addGuests(
 		hostId: string,
 		eventId: string,
-		newGuests: NewGuest[]
+		newGuests: NewGuest[],
+		designId: DesignId | null = null
 	): Promise<AddGuestsResult | null> {
 		const owned = await findOwnedEvent(hostId, eventId);
 		if (!owned) return null;
@@ -213,6 +264,7 @@ export function createGuestOperations(db: Database): GuestOperations {
 					eventId,
 					name: entry.name,
 					phone: entry.phone === "" ? null : entry.phone,
+					designId,
 					code: createInvitationCode()
 				}))
 			)
@@ -240,6 +292,7 @@ export function createGuestOperations(db: Database): GuestOperations {
 		const list: GuestList = {
 			eventId,
 			defaultSeatLimit: owned.defaultSeatLimit,
+			eventDesignId: designIdSchema.catch(defaultDesignId).parse(owned.designId),
 			guests,
 			totals: totalsOf(guests)
 		};
@@ -260,11 +313,15 @@ export function createGuestOperations(db: Database): GuestOperations {
 		async exportGuests(hostId, eventId) {
 			const loaded = await loadGuestList(hostId, eventId);
 			if (!loaded) return null;
-			return { eventTitle: loaded.eventTitle, rows: loaded.list.guests.map(toExportRow) };
+			const { guests, eventDesignId } = loaded.list;
+			return {
+				eventTitle: loaded.eventTitle,
+				rows: guests.map(entry => toExportRow(entry, eventDesignId))
+			};
 		},
 
-		async addGuest(hostId, eventId, newGuest) {
-			return addGuests(hostId, eventId, [newGuest]);
+		async addGuest(hostId, eventId, newGuest, designId) {
+			return addGuests(hostId, eventId, [newGuest], designId);
 		},
 
 		async updateGuest(hostId, guestId, changes) {
@@ -274,7 +331,8 @@ export function createGuestOperations(db: Database): GuestOperations {
 				.set({
 					name: changes.name,
 					phone: changes.phone === "" ? null : changes.phone,
-					seatLimitOverride: changes.seatLimit
+					seatLimitOverride: changes.seatLimit,
+					designId: changes.designId
 				})
 				.where(and(eq(guest.id, guestId), inArray(guest.eventId, hostEventIds(hostId))))
 				.returning();

@@ -43,6 +43,13 @@
       "when": 1795764320601,
       "tag": "0005_rsvps",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795857681359,
+      "tag": "0006_guests_design",
+      "breakpoints": true
     }
   ]
 }

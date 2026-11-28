@@ -199,6 +199,83 @@ describe("invitations: guest list", () => {
 		});
 	});
 
+	describe("guest designs", () => {
+		it("should give a new guest no design of their own and report the event's design", async () => {
+			await addOne();
+
+			const list = await invitations.listGuests(host.id, eventId);
+
+			expect(list?.eventDesignId).toBe("red-and-gold");
+			expect(list?.guests[0].designId).toBeNull();
+		});
+
+		it("should give one added guest the design chosen for them", async () => {
+			await invitations.addGuest(host.id, eventId, buildNewGuest(), "green-arch");
+
+			const list = await invitations.listGuests(host.id, eventId);
+
+			expect(list?.guests[0].designId).toBe("green-arch");
+		});
+
+		it("should give every guest of a pasted list the design chosen for the list", async () => {
+			await invitations.addGuests(host.id, eventId, buildNewGuests(3), "jamdani");
+
+			const list = await invitations.listGuests(host.id, eventId);
+
+			expect(list?.guests.map(entry => entry.designId)).toEqual(["jamdani", "jamdani", "jamdani"]);
+		});
+
+		it.each([
+			["set", null, "navy-jali", "navy-jali"],
+			["changed", "green-arch", "navy-jali", "navy-jali"],
+			["cleared", "green-arch", null, null]
+		] as const)(
+			"should save the guest's design when it is %s",
+			async (_label, before, after, expected) => {
+				const result = await invitations.addGuest(host.id, eventId, buildNewGuest(), before);
+				if (!result) throw new Error("The host should own the event");
+				const added = result.guests[0];
+
+				const updated = await invitations.updateGuest(host.id, added.id, {
+					name: added.name,
+					phone: added.phone,
+					seatLimit: null,
+					designId: after
+				});
+
+				expect(updated?.designId).toBe(expected);
+			}
+		);
+
+		it("should keep the guest's design when an edit leaves the design out", async () => {
+			const result = await invitations.addGuest(host.id, eventId, buildNewGuest(), "green-arch");
+			if (!result) throw new Error("The host should own the event");
+			const added = result.guests[0];
+
+			const updated = await invitations.updateGuest(host.id, added.id, {
+				name: "New Name",
+				phone: added.phone,
+				seatLimit: null
+			});
+
+			expect(updated?.designId).toBe("green-arch");
+		});
+
+		it("should keep a guest's own design when the event's design changes", async () => {
+			await invitations.addGuest(host.id, eventId, buildNewGuest({ name: "Own" }), "green-arch");
+			await addOne("Default");
+
+			await invitations.changeDesign(host.id, eventId, "jamdani");
+			const list = await invitations.listGuests(host.id, eventId);
+
+			expect(list?.eventDesignId).toBe("jamdani");
+			expect(list?.guests.map(entry => [entry.name, entry.designId])).toEqual([
+				["Own", "green-arch"],
+				["Default", null]
+			]);
+		});
+	});
+
 	describe("updateGuest", () => {
 		it("should save the new name and phone number and keep the invitation code", async () => {
 			const result = await invitations.addGuest(
@@ -273,6 +350,7 @@ describe("invitations: guest list", () => {
 			expect(await invitations.listGuests(host.id, eventId)).toEqual({
 				eventId,
 				defaultSeatLimit: 2,
+				eventDesignId: "red-and-gold",
 				guests: [],
 				totals: { attending: { guests: 0, people: 0 }, notAttending: 0, noAnswer: 0 }
 			});
@@ -311,6 +389,12 @@ describe("invitations: guest list", () => {
 				phone: coming.phone,
 				seatLimit: 4
 			});
+			await invitations.updateGuest(host.id, declined.id, {
+				name: declined.name,
+				phone: declined.phone,
+				seatLimit: null,
+				designId: "navy-jali"
+			});
 			await invitations.publishEvent(host.id, eventId);
 			await invitations.markSent(host.id, coming.id);
 			await invitations.recordOpened(coming.code, null);
@@ -328,7 +412,8 @@ describe("invitations: guest list", () => {
 					opened: true,
 					rsvp: "Coming",
 					partySize: 3,
-					seatLimit: 4
+					seatLimit: 4,
+					design: "Red and gold"
 				},
 				{
 					name: "Declined Guest",
@@ -337,7 +422,8 @@ describe("invitations: guest list", () => {
 					opened: true,
 					rsvp: "Not coming",
 					partySize: 0,
-					seatLimit: 2
+					seatLimit: 2,
+					design: "Navy jali"
 				},
 				{
 					name: "Silent Guest",
@@ -346,7 +432,8 @@ describe("invitations: guest list", () => {
 					opened: false,
 					rsvp: "No answer",
 					partySize: null,
-					seatLimit: 2
+					seatLimit: 2,
+					design: "Red and gold"
 				}
 			]);
 		});

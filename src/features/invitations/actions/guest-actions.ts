@@ -5,9 +5,10 @@ import type { z } from "zod";
 
 import { requireHost } from "@/features/auth/utils/session";
 import {
+	addGuestSchema,
 	guestDetailsSchema,
-	newGuestSchema,
-	pastedGuestsSchema
+	pastedGuestsSchema,
+	toGuestDesignId
 } from "@/features/invitations/schemas/guest-schemas";
 import type {
 	AddGuestsActionResult,
@@ -46,11 +47,16 @@ export async function addGuestAction(
 	input: unknown
 ): Promise<AddGuestsActionResult> {
 	const host = await requireHost();
-	const parsed = newGuestSchema.safeParse(input);
+	const parsed = addGuestSchema.safeParse(input);
 	if (!parsed.success) return invalid(parsed.error);
 	if (typeof eventId !== "string") return eventNotFound;
 
-	const result = await invitations.addGuest(host.id, eventId, parsed.data);
+	const result = await invitations.addGuest(
+		host.id,
+		eventId,
+		{ name: parsed.data.name, phone: parsed.data.phone },
+		toGuestDesignId(parsed.data.design)
+	);
 	if (!result) return eventNotFound;
 	refresh();
 	return { ok: true, added: result.guests.length, duplicateNames: result.duplicateNames };
@@ -65,7 +71,12 @@ export async function addPastedGuestsAction(
 	if (!parsed.success) return invalid(parsed.error);
 	if (typeof eventId !== "string") return eventNotFound;
 
-	const result = await invitations.addGuests(host.id, eventId, parsed.data.guests);
+	const result = await invitations.addGuests(
+		host.id,
+		eventId,
+		parsed.data.guests,
+		parsed.data.designId
+	);
 	if (!result) return eventNotFound;
 	refresh();
 	return { ok: true, added: result.guests.length, duplicateNames: result.duplicateNames };
@@ -83,7 +94,8 @@ export async function updateGuestAction(
 	const updated = await invitations.updateGuest(host.id, guestId, {
 		name: parsed.data.name,
 		phone: parsed.data.phone,
-		seatLimit: parsed.data.seatLimit ?? null
+		seatLimit: parsed.data.seatLimit ?? null,
+		designId: toGuestDesignId(parsed.data.design)
 	});
 	if (!updated) return guestNotFound;
 	refresh();

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { event, guest } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
+import { type DesignId, designIdSchema } from "@/features/designs/schemas/design-id";
 import { idSchema } from "@/features/invitations/schemas/id-schema";
 import type {
 	GuestPageContent,
@@ -23,10 +24,15 @@ export type InvitationPageOperations = {
 	openInvitation(code: string): Promise<OpenInvitationResult>;
 	/**
 	 * The guest page as the host's own event would show it to a sample guest,
-	 * for a draft or a published event. It touches no guest, so nothing is
+	 * for a draft or a published event, in the given design (a design some
+	 * guests have) or the event's. It touches no guest, so nothing is
 	 * recorded. Null when the host does not own the event.
 	 */
-	previewInvitation(hostId: string, eventId: string): Promise<GuestPageContent | null>;
+	previewInvitation(
+		hostId: string,
+		eventId: string,
+		designId?: DesignId
+	): Promise<GuestPageContent | null>;
 	/**
 	 * Records that the guest opened their invitation, the first time only.
 	 * Nothing is recorded when the viewer is the event's host, or while the
@@ -58,11 +64,14 @@ export function createInvitationPageOperations(
 
 			const { inviters, ...eventRow } = row.event;
 			const hostEvent = toHostEvent(eventRow, inviters);
+			// The guest's own design, or the event's when they have none (or it
+			// is no longer a design).
+			const guestDesign = designIdSchema.safeParse(row.designId);
 			return {
 				status: "available",
 				page: buildGuestPageContent({
 					code,
-					designId: hostEvent.designId,
+					designId: guestDesign.success ? guestDesign.data : hostEvent.designId,
 					details: hostEvent.details,
 					guest: {
 						name: row.name,
@@ -74,7 +83,7 @@ export function createInvitationPageOperations(
 			};
 		},
 
-		async previewInvitation(hostId, eventId) {
+		async previewInvitation(hostId, eventId, designId) {
 			if (!idSchema.safeParse(eventId).success) return null;
 			const row = await db.query.event.findFirst({
 				where: ownedEvent(hostId, eventId),
@@ -85,7 +94,7 @@ export function createInvitationPageOperations(
 			const { inviters, ...eventRow } = row;
 			const hostEvent = toHostEvent(eventRow, inviters);
 			return buildGuestPageContent({
-				designId: hostEvent.designId,
+				designId: designId ?? hostEvent.designId,
 				details: hostEvent.details,
 				guest: {
 					name: sampleGuestNames[hostEvent.details.language],

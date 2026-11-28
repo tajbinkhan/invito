@@ -9,7 +9,8 @@ export const guestCsvHeader = [
 	"Opened",
 	"RSVP",
 	"Party size",
-	"Seat limit"
+	"Seat limit",
+	"Design"
 ] as const;
 
 const yesNo = (value: boolean) => (value ? "Yes" : "No");
@@ -25,7 +26,8 @@ export function guestListCsv(guestExport: GuestExport): string {
 			yesNo(row.opened),
 			row.rsvp,
 			row.partySize === null ? "" : String(row.partySize),
-			String(row.seatLimit)
+			String(row.seatLimit),
+			row.design
 		])
 	]);
 }
