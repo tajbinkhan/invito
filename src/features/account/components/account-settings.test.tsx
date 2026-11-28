@@ -27,6 +27,7 @@ describe("AccountSettings", () => {
 		expect(screen.getByRole("heading", { name: "Account settings", level: 1 })).toBeVisible();
 		expect(screen.getByLabelText("Name")).toHaveValue("Karim Ahmed");
 		expect(screen.getByText("host@example.test")).toBeVisible();
+		expect(screen.getByLabelText("New email")).toBeVisible();
 		expect(screen.getByLabelText("Current password")).toBeVisible();
 		expect(screen.queryByText(/Your account has no password/)).toBeNull();
 		expect(screen.getByRole("button", { name: "Delete account" })).toBeVisible();

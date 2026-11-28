@@ -24,6 +24,12 @@ export function toChangePasswordError(
 	return { field: "root", message };
 }
 
+/** A Better Auth error from changing the email, on the new email field or the whole form. */
+export function toChangeEmailError(error: AuthClientError): FormError<"newEmail"> {
+	const { field, message } = toAuthFormError(error);
+	return { field: field === "email" ? "newEmail" : "root", message };
+}
+
 /** A Better Auth error from deleting the account, on the password field or the whole form. */
 export function toDeleteAccountError(error: AuthClientError): FormError<"password"> {
 	const { field, message } = toAuthFormError(error);

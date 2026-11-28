@@ -11,5 +11,12 @@ export const forgotPasswordPath = "/forgot-password";
 export const signInLinkPath = "/sign-in-link";
 export const signInLinkExpiresInMinutes = 15;
 
+// Where both links of an email change land. The first goes to the current
+// address and leads to `confirmed`; the second goes to the new address and
+// leads to `changed`. Better Auth adds `&error=` to either for a bad link.
+export const emailChangePath = "/email-change";
+export const emailChangeConfirmedPath = `${emailChangePath}?step=confirmed`;
+export const emailChangedPath = `${emailChangePath}?step=changed`;
+
 // Where a host goes once they are signed in.
 export const afterSignInPath = "/events";

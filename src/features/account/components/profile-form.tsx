@@ -16,11 +16,10 @@ import { toAuthFormError } from "@/features/auth/utils/auth-error";
 
 type ProfileFormProps = {
 	name: string;
-	email: string;
 };
 
-/** The host's display name, saved in place, and their email, which cannot change. */
-export function ProfileForm({ name, email }: ProfileFormProps) {
+/** The host's display name, saved in place. */
+export function ProfileForm({ name }: ProfileFormProps) {
 	const router = useRouter();
 	const [saved, setSaved] = useState(false);
 	const form = useForm({
@@ -56,13 +55,6 @@ export function ProfileForm({ name, email }: ProfileFormProps) {
 					placeholder="Your name"
 					description="Shown in your account menu."
 				/>
-				<div className="flex flex-col gap-1">
-					<p className="text-sm font-medium">Email</p>
-					<p className="text-sm break-all">{email}</p>
-					<p className="text-muted-foreground text-sm">
-						You sign in with this email. It cannot be changed.
-					</p>
-				</div>
 				{rootError ? <FieldError errors={[rootError]} /> : null}
 				<p role="status" className="text-success text-sm font-semibold empty:hidden">
 					{saved && !dirty ? "Name saved." : ""}

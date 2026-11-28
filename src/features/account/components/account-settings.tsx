@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { ChangeEmailForm } from "./change-email-form";
 import { ChangePasswordForm } from "./change-password-form";
 import { DeleteAccountDialog } from "./delete-account-dialog";
 import { ProfileForm } from "./profile-form";
@@ -41,7 +42,7 @@ function PageHeading() {
 	return (
 		<header className="flex flex-col gap-2">
 			<h1 className="font-heading text-4xl leading-tight font-medium">Account settings</h1>
-			<p className="text-muted-foreground text-sm">Your name, your password and your account.</p>
+			<p className="text-muted-foreground text-sm">Your name, email, password and account.</p>
 		</header>
 	);
 }
@@ -58,7 +59,14 @@ export async function AccountSettings() {
 		<div className="flex flex-col gap-6">
 			<PageHeading />
 			<Section id="profile" title="Profile" description="How your name shows in Invito.">
-				<ProfileForm name={host.name} email={host.email} />
+				<ProfileForm name={host.name} />
+			</Section>
+			<Section
+				id="email"
+				title="Email"
+				description="The address you sign in with. Invito sends your sign-in and password emails here."
+			>
+				<ChangeEmailForm email={host.email} />
 			</Section>
 			<Section
 				id="password"
@@ -85,7 +93,7 @@ export function AccountSettingsSkeleton() {
 	return (
 		<div className="flex flex-col gap-6" aria-busy="true">
 			<PageHeading />
-			{[0, 1, 2].map(index => (
+			{[0, 1, 2, 3].map(index => (
 				<Skeleton key={index} className="h-56 w-full rounded-2xl" />
 			))}
 		</div>

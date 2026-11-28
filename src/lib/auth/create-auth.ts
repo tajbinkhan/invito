@@ -10,6 +10,8 @@ import type { SendAuthEmail } from "@/lib/email/auth-email";
 
 import {
 	afterSignInPath,
+	emailChangeConfirmedPath,
+	emailChangedPath,
 	emailVerifiedPath,
 	resetPasswordPath,
 	signInLinkExpiresInMinutes,
@@ -33,6 +35,14 @@ function withCallback(url: string, callbackPath: string, errorCallbackPath?: str
 		link.searchParams.set("errorCallbackURL", errorCallbackPath);
 	}
 	return link.toString();
+}
+
+// A non-empty string field of a request body, which the hooks read before the
+// endpoint has checked the body.
+function stringInBody(body: unknown, key: string): string | undefined {
+	if (typeof body !== "object" || body === null) return undefined;
+	const value: unknown = Reflect.get(body, key);
+	return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
 // Builds the Better Auth server. It takes every dependency as an argument, so
@@ -67,6 +77,18 @@ export function createAuth({ db, baseURL, secret, google, sendEmail }: AuthDeps)
 			sendOnSignIn: true,
 			autoSignInAfterVerification: true,
 			sendVerificationEmail: async ({ user, url }) => {
+				// Better Auth also sends this email for the second step of an email
+				// change, with the new address in `user.email`. That is the only time
+				// it sends it to a verified user: sign-up and sign-in send it to
+				// unverified ones only.
+				if (user.emailVerified) {
+					await sendEmail({
+						to: user.email,
+						kind: "verify-new-email",
+						url: withCallback(url, emailChangedPath)
+					});
+					return;
+				}
 				await sendEmail({
 					to: user.email,
 					kind: "verify-email",
@@ -83,22 +105,49 @@ export function createAuth({ db, baseURL, secret, google, sendEmail }: AuthDeps)
 			// A host with a password must send it. A host without one (Google only)
 			// can delete only from a session younger than `session.freshAge` (one
 			// day by default); an older session gets SESSION_EXPIRED.
-			deleteUser: { enabled: true }
+			deleteUser: { enabled: true },
+			// Changing the email takes two links. The first goes to the current
+			// address, so a stolen session cookie alone cannot move the account to
+			// another inbox. Opening it sends the second to the new address (through
+			// sendVerificationEmail above), and opening that changes the email.
+			changeEmail: {
+				enabled: true,
+				sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+					await sendEmail({
+						to: user.email,
+						kind: "confirm-email-change",
+						newEmail,
+						url: withCallback(url, emailChangeConfirmedPath)
+					});
+				}
+			}
 		},
 		hooks: {
 			before: createAuthMiddleware(async ctx => {
+				if (ctx.path === "/change-email") {
+					// Better Auth answers success for an address another account uses but
+					// sends no email, which leaves the host waiting for a link that never
+					// comes. Say so instead. Sign-up already tells anyone which addresses
+					// are taken, so this gives away nothing new. Only a signed-in host
+					// gets the answer; the endpoint refuses everyone else.
+					const newEmail = stringInBody(ctx.body, "newEmail")?.toLowerCase();
+					if (!newEmail) return;
+					const session = await getSessionFromCtx(ctx);
+					if (!session || session.user.email.toLowerCase() === newEmail) return;
+					const taken = await ctx.context.internalAdapter.findUserByEmail(newEmail);
+					if (taken) {
+						throw new APIError("BAD_REQUEST", {
+							code: "EMAIL_TAKEN",
+							message: "Another account uses this email."
+						});
+					}
+					return;
+				}
 				if (ctx.path !== "/delete-user") return;
 				// Better Auth deletes from a fresh session without the password, so a
 				// stolen cookie could delete a host who has one. Require it here; the
 				// endpoint itself then checks that it is right.
-				const body: unknown = ctx.body;
-				const sentPassword =
-					typeof body === "object" &&
-					body !== null &&
-					"password" in body &&
-					typeof body.password === "string" &&
-					body.password.length > 0;
-				if (sentPassword) return;
+				if (stringInBody(ctx.body, "password")) return;
 				const session = await getSessionFromCtx(ctx);
 				if (!session) return;
 				const account = await ctx.context.internalAdapter.findCredentialAccount(session.user.id);

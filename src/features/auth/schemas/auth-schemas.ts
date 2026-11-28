@@ -5,7 +5,8 @@ export const passwordMinLength = 8;
 export const passwordMaxLength = 128;
 export const nameMaxLength = 100;
 
-const emailField = z
+// Shared with the change email form on /account.
+export const emailField = z
 	.string()
 	.trim()
 	.min(1, "Enter your email")

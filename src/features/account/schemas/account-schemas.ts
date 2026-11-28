@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { nameField, newPasswordField } from "@/features/auth/schemas/auth-schemas";
+import { emailField, nameField, newPasswordField } from "@/features/auth/schemas/auth-schemas";
 
 // The forms on /account. The name and new password follow the same rules as
 // sign-up and password reset.
@@ -24,6 +24,16 @@ export const changePasswordSchema = z
 		path: ["newPassword"],
 		message: "Choose a password that is different from your current one"
 	});
+
+/** The change email form for a host whose email is `currentEmail`. */
+export function changeEmailSchema(currentEmail: string) {
+	return z.object({
+		newEmail: emailField.refine(
+			value => value.toLowerCase() !== currentEmail.trim().toLowerCase(),
+			"This is already your email"
+		)
+	});
+}
 
 type DeleteAccountOptions = {
 	/** The host's account email, which they must type to confirm. */
@@ -49,4 +59,5 @@ export function deleteAccountSchema({ email, needsPassword }: DeleteAccountOptio
 
 export type ProfileValues = z.infer<typeof profileSchema>;
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+export type ChangeEmailValues = z.infer<ReturnType<typeof changeEmailSchema>>;
 export type DeleteAccountValues = z.infer<ReturnType<typeof deleteAccountSchema>>;

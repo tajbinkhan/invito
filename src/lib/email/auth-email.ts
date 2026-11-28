@@ -2,15 +2,17 @@ import { Resend } from "resend";
 
 import { signInLinkExpiresInMinutes } from "@/lib/auth/auth-paths";
 
-// The three emails the app sends. Resend sends nothing else: guests never get
-// email from Invito.
-export type AuthEmailKind = "verify-email" | "reset-password" | "sign-in-link";
+// The emails the app sends. Resend sends nothing else: guests never get email
+// from Invito. Changing the account email takes two: "confirm-email-change"
+// to the current address, then "verify-new-email" to the new one.
+export type AuthEmailKind =
+	"verify-email" | "reset-password" | "sign-in-link" | "confirm-email-change" | "verify-new-email";
 
-export type AuthEmail = {
-	to: string;
-	kind: AuthEmailKind;
-	url: string;
-};
+export type AuthEmail =
+	| { to: string; kind: Exclude<AuthEmailKind, "confirm-email-change">; url: string }
+	// Names the new address, so an owner who did not ask for the change sees
+	// where someone tried to move their account.
+	| { to: string; kind: "confirm-email-change"; url: string; newEmail: string };
 
 export type SendAuthEmail = (email: AuthEmail) => Promise<void>;
 
@@ -26,7 +28,7 @@ type EmailContent = {
 	outro: string;
 };
 
-const contentByKind: Record<AuthEmailKind, EmailContent> = {
+const contentByKind: Record<Exclude<AuthEmailKind, "confirm-email-change">, EmailContent> = {
 	"verify-email": {
 		subject: "Verify your email for Invito",
 		intro: "Open this link to verify your email address and finish creating your Invito account.",
@@ -44,8 +46,26 @@ const contentByKind: Record<AuthEmailKind, EmailContent> = {
 		intro: "Open this link to sign in to your Invito account.",
 		action: "Sign in",
 		outro: `The link works once, for ${signInLinkExpiresInMinutes} minutes. If you did not ask to sign in, ignore this email.`
+	},
+	"verify-new-email": {
+		subject: "Confirm your new email for Invito",
+		intro:
+			"Open this link to make this address the email of your Invito account. Until you do, the account keeps its old email.",
+		action: "Use this email",
+		outro: "The link works for one hour. If you did not ask for this, ignore this email."
 	}
 };
+
+function contentFor(email: AuthEmail): EmailContent {
+	if (email.kind !== "confirm-email-change") return contentByKind[email.kind];
+	return {
+		subject: "Confirm the email change for your Invito account",
+		intro: `Someone asked to change the email of your Invito account to ${email.newEmail}. Open this link to confirm, and we will send a last link to the new address.`,
+		action: "Confirm the change",
+		outro:
+			"The link works for one hour. If you did not ask for this, ignore this email and your account keeps this address. Someone may be signed in as you, so change your password."
+	};
+}
 
 function escapeHtml(value: string): string {
 	return value
@@ -74,8 +94,9 @@ function toHtml({ intro, action, outro }: EmailContent, url: string): string {
 export function createAuthEmailSender({ apiKey, from }: AuthEmailSenderOptions): SendAuthEmail {
 	const resend = new Resend(apiKey);
 
-	return async ({ to, kind, url }) => {
-		const content = contentByKind[kind];
+	return async email => {
+		const { to, kind, url } = email;
+		const content = contentFor(email);
 		const { error } = await resend.emails.send({
 			from,
 			to,

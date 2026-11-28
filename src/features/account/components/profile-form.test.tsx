@@ -9,14 +9,13 @@ import { ProfileForm } from "@/features/account/components/profile-form";
 const updateUserUrl = "*/api/auth/update-user";
 
 function renderForm() {
-	return renderWithProviders(<ProfileForm name="Amina Rahman" email="amina@example.com" />);
+	return renderWithProviders(<ProfileForm name="Amina Rahman" />);
 }
 
 describe("ProfileForm", () => {
-	it("should show the email as text and keep Save off when the name has not changed", () => {
+	it("should keep Save off when the name has not changed", () => {
 		renderForm();
 
-		expect(screen.getByText("amina@example.com")).toBeVisible();
 		expect(screen.getByLabelText("Name")).toHaveValue("Amina Rahman");
 		expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
 	});

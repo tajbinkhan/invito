@@ -17,6 +17,23 @@ export function verifyLinkResult(searchParams: SearchParams): VerifyLinkResult {
 	return error === "TOKEN_EXPIRED" ? "expired" : "invalid";
 }
 
+export type EmailChangeLinkResult = "confirmed" | "changed" | "expired" | "invalid";
+
+// `/email-change` has `?step=confirmed` after the link to the current address
+// and `?step=changed` after the link to the new one. Better Auth adds `error`
+// for a bad link, whichever step it was.
+export function emailChangeLinkResult(searchParams: SearchParams): EmailChangeLinkResult {
+	const error = first(searchParams.error);
+	if (error) {
+		return error === "TOKEN_EXPIRED" ? "expired" : "invalid";
+	}
+	const step = first(searchParams.step);
+	if (step === "confirmed" || step === "changed") {
+		return step;
+	}
+	return "invalid";
+}
+
 export type ResetLinkResult = { ok: true; token: string } | { ok: false };
 
 // `/reset-password` has `?token=` for a good link and `?error=` for a bad one.

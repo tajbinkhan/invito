@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	emailChangeLinkResult,
 	resetLinkResult,
 	signInLinkResult,
 	verifyLinkResult
@@ -15,6 +16,21 @@ describe("verifyLinkResult", () => {
 		[{ error: ["TOKEN_EXPIRED", "INVALID_TOKEN"] }, "expired"]
 	])("should read %j as %s", (searchParams, result) => {
 		expect(verifyLinkResult(searchParams)).toBe(result);
+	});
+});
+
+describe("emailChangeLinkResult", () => {
+	it.each([
+		[{ step: "confirmed" }, "confirmed"],
+		[{ step: "changed" }, "changed"],
+		[{ step: ["changed", "confirmed"] }, "changed"],
+		[{ step: "confirmed", error: "TOKEN_EXPIRED" }, "expired"],
+		[{ step: "changed", error: "INVALID_TOKEN" }, "invalid"],
+		[{ step: "confirmed", error: "INVALID_USER" }, "invalid"],
+		[{ step: "something-else" }, "invalid"],
+		[{}, "invalid"]
+	])("should read %j as %s", (searchParams, result) => {
+		expect(emailChangeLinkResult(searchParams)).toBe(result);
 	});
 });
 

@@ -17,6 +17,7 @@ export default function robots(): MetadataRoute.Robots {
 				"/account",
 				"/check-email",
 				"/email-verified",
+				"/email-change",
 				"/reset-password"
 			]
 		},

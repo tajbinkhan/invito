@@ -18,10 +18,14 @@ test.afterAll(async () => {
 });
 
 test.describe("account settings", () => {
-	test("should rename the host and then delete the account", async ({ page }) => {
-		const email = `e2e-account-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
+	test("should rename the host, change their email and then delete the account", async ({
+		page
+	}) => {
+		const id = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+		const email = `e2e-account-${id}@example.test`;
+		const newEmail = `e2e-account-new-${id}@example.test`;
 		const password = `pw-${crypto.randomUUID()}`;
-		createdEmails.push(email);
+		createdEmails.push(email, newEmail);
 
 		await openPage(page, "/sign-up");
 		await page.getByLabel("Name", { exact: true }).fill("Amina Rahman");
@@ -45,9 +49,21 @@ test.describe("account settings", () => {
 		await expect(page.getByText("Name saved.")).toBeVisible();
 		await expect(page.getByRole("button", { name: "Account menu for Amina Begum" })).toBeVisible();
 
+		// The current address confirms first, then the new address finishes the change.
+		await page.getByLabel("New email").fill(newEmail);
+		await page.getByRole("button", { name: "Change email" }).click();
+		await expect(page.getByText(`We sent a link to ${email}.`, { exact: false })).toBeVisible();
+		await openPage(page, await waitForEmailLink(email, "confirm-email-change"));
+		await expect(page.getByRole("heading", { name: "Check your new inbox" })).toBeVisible();
+		await openPage(page, await waitForEmailLink(newEmail, "verify-new-email"));
+		await expect(page.getByRole("heading", { name: "Your email is changed" })).toBeVisible();
+		await page.getByRole("link", { name: "Go to account settings" }).click();
+		await expect(page).toHaveURL(/\/account$/);
+		await expect(page.getByText(newEmail, { exact: true })).toBeVisible();
+
 		await page.getByRole("button", { name: "Delete account" }).click();
 		const dialog = page.getByRole("alertdialog", { name: "Delete your account?" });
-		await dialog.getByLabel("Your email").fill(email);
+		await dialog.getByLabel("Your email").fill(newEmail);
 		await dialog.getByLabel("Password").fill(password);
 		await dialog.getByRole("button", { name: "Delete account" }).click();
 
@@ -55,7 +71,7 @@ test.describe("account settings", () => {
 		await openPage(page, "/events");
 		await expect(page).toHaveURL(/\/sign-in$/);
 		await waitForHydratedForms(page);
-		await page.getByRole("textbox", { name: "Email" }).fill(email);
+		await page.getByRole("textbox", { name: "Email" }).fill(newEmail);
 		await page.getByLabel("Password").fill(password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
 		await expect(page.getByText("That email and password don't match an account.")).toBeVisible();

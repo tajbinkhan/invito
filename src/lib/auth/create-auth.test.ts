@@ -643,6 +643,147 @@ describe("createAuth delete user", () => {
 	);
 });
 
+describe("createAuth change email", () => {
+	let testDb: TestDb;
+	let auth: Auth;
+
+	beforeEach(async () => {
+		testDb = await createTestDb();
+		auth = buildAuth(testDb);
+	});
+
+	afterEach(async () => {
+		await testDb.close();
+	});
+
+	/** Opens an email link, as the browser does, and returns where it redirects. */
+	async function follow(link: string, cookie?: string): Promise<string | null> {
+		const headers = cookie ? new Headers({ cookie }) : undefined;
+		const response = await auth.handler(new Request(link, { headers }));
+		expect(response.status).toBe(302);
+		return response.headers.get("location");
+	}
+
+	async function storedUser(email: string) {
+		const [row] = await testDb.db.select().from(user).where(eq(user.email, email));
+		return row;
+	}
+
+	it("should email a link to the current address that names the new one when the host asks to change their email", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+		const sent = captureResendEmails();
+
+		await auth.api.changeEmail({
+			body: { newEmail: "amina.new@example.com" },
+			headers: new Headers({ cookie })
+		});
+
+		expect(sent).toHaveLength(1);
+		expect(sent[0]).toMatchObject({
+			to: "amina@example.com",
+			subject: "Confirm the email change for your Invito account"
+		});
+		expect(sent[0].text).toContain("amina.new@example.com");
+		expect(new URL(linkIn(sent[0])).searchParams.get("callbackURL")).toBe(
+			"/email-change?step=confirmed"
+		);
+		expect(await storedUser("amina@example.com")).toBeDefined();
+	});
+
+	it("should send the last link to the new address and keep the old email when the host opens the first link", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+		const sent = captureResendEmails();
+		await auth.api.changeEmail({
+			body: { newEmail: "amina.new@example.com" },
+			headers: new Headers({ cookie })
+		});
+
+		const location = await follow(linkIn(sent[0]), cookie);
+
+		expect(location).toBe("/email-change?step=confirmed");
+		expect(sent).toHaveLength(2);
+		expect(sent[1]).toMatchObject({
+			to: "amina.new@example.com",
+			subject: "Confirm your new email for Invito"
+		});
+		expect(new URL(linkIn(sent[1])).searchParams.get("callbackURL")).toBe(
+			"/email-change?step=changed"
+		);
+		expect(await storedUser("amina@example.com")).toBeDefined();
+		expect(await storedUser("amina.new@example.com")).toBeUndefined();
+	});
+
+	it("should change the email, keep it verified and sign in with it when the host opens the link at the new address", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+		const sent = captureResendEmails();
+		await auth.api.changeEmail({
+			body: { newEmail: "amina.new@example.com" },
+			headers: new Headers({ cookie })
+		});
+		await follow(linkIn(sent[0]), cookie);
+
+		const location = await follow(linkIn(sent[1]), cookie);
+
+		expect(location).toBe("/email-change?step=changed");
+		expect(await storedUser("amina@example.com")).toBeUndefined();
+		expect(await storedUser("amina.new@example.com")).toMatchObject({ emailVerified: true });
+		const host = await getHostFromHeaders(auth, new Headers({ cookie }));
+		expect(host?.email).toBe("amina.new@example.com");
+		const newCookie = await signInAndGetCookie(auth, "amina.new@example.com");
+		expect(newCookie).toMatch(/session_token=/);
+	});
+
+	it.each([
+		["the same case", "other@example.com"],
+		["another case", "Other@Example.com"]
+	])(
+		"should refuse with a taken error and send no email when another account uses the new address in %s",
+		async (_label, newEmail) => {
+			const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+			await signUpAndVerify(auth, "other@example.com");
+			const sent = captureResendEmails();
+
+			const change = auth.api.changeEmail({ body: { newEmail }, headers: new Headers({ cookie }) });
+
+			await expect(change).rejects.toMatchObject({ body: { code: "EMAIL_TAKEN" } });
+			expect(sent).toHaveLength(0);
+		}
+	);
+
+	it.each([
+		["a free address", "free@example.com"],
+		["a taken address", "other@example.com"]
+	])(
+		"should refuse the same way without saying whether it is taken when no host is signed in and asks for %s",
+		async (_label, newEmail) => {
+			await signUpAndVerify(auth, "other@example.com");
+			const sent = captureResendEmails();
+
+			const change = auth.api.changeEmail({ body: { newEmail }, headers: new Headers() });
+
+			await expect(change).rejects.toMatchObject({ body: { code: "UNAUTHORIZED" } });
+			expect(sent).toHaveLength(0);
+		}
+	);
+
+	it("should send the host back with an error and keep both emails when another account opens the first link", async () => {
+		const cookie = await signUpAndGetCookie(auth, "amina@example.com");
+		const otherCookie = await signUpAndGetCookie(auth, "other@example.com");
+		const sent = captureResendEmails();
+		await auth.api.changeEmail({
+			body: { newEmail: "amina.new@example.com" },
+			headers: new Headers({ cookie })
+		});
+
+		const location = await follow(linkIn(sent[0]), otherCookie);
+
+		expect(location).toBe("/email-change?step=confirmed&error=INVALID_USER");
+		expect(sent).toHaveLength(1);
+		expect(await storedUser("amina@example.com")).toBeDefined();
+		expect(await storedUser("other@example.com")).toBeDefined();
+	});
+});
+
 describe("createAuth cookies", () => {
 	let testDb: TestDb;
 

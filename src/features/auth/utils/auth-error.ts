@@ -34,6 +34,12 @@ const errorsByCode: Record<string, AuthFormError> = {
 	USER_ALREADY_EXISTS: { field: "email", message: accountExists },
 	USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: { field: "email", message: accountExists },
 	INVALID_EMAIL: { field: "email", message: "Enter a valid email" },
+	// Our own code, from changing the account email to one another account
+	// uses (create-auth.ts).
+	EMAIL_TAKEN: {
+		field: "email",
+		message: "Another account uses this email. Choose a different one."
+	},
 	// Our own code, from the sign-in link request (create-auth.ts).
 	NO_ACCOUNT_FOR_EMAIL: {
 		field: "email",

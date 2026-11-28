@@ -14,6 +14,7 @@ import { ResendVerificationForm } from "./resend-verification-form";
 import { ResetPasswordForm } from "./reset-password-form";
 import { SignInLinkForm } from "./sign-in-link-form";
 import {
+	emailChangeLinkResult,
 	resetLinkResult,
 	signInLinkResult,
 	verifyLinkResult
@@ -93,6 +94,59 @@ export async function EmailVerifiedPage({ searchParams }: { searchParams: Search
 			description={verifyCopy[result].description}
 			form={<ResendVerificationForm />}
 			footer={signInLink}
+		/>
+	);
+}
+
+const accountLink = (
+	<Link href="/account" className={buttonVariants({ size: "lg" })}>
+		Go to account settings
+	</Link>
+);
+
+const emailChangeCopy = {
+	expired: {
+		title: "This link has expired",
+		description: "Email change links work for one hour. Start again from your account settings."
+	},
+	invalid: {
+		title: "This link is not valid",
+		description:
+			"It may have been used already, or it belongs to another account. Start again from your account settings."
+	}
+};
+
+// Where both links of an email change land.
+export async function EmailChangePage({ searchParams }: { searchParams: SearchParamsPromise }) {
+	const result = emailChangeLinkResult(await searchParams);
+
+	if (result === "confirmed") {
+		return (
+			<AuthPage
+				title="Check your new inbox"
+				badge={{ label: "Email sent", variant: "info" }}
+				description="We sent a link to your new address. Open it to finish the change. Until you do, you keep signing in with your current email. The link works for one hour."
+				form={accountLink}
+			/>
+		);
+	}
+
+	if (result === "changed") {
+		return (
+			<AuthPage
+				title="Your email is changed"
+				badge={{ label: "Changed", variant: "success" }}
+				description="Sign in with your new address from now on. Invito sends your account emails there."
+				form={accountLink}
+			/>
+		);
+	}
+
+	return (
+		<AuthPage
+			title={emailChangeCopy[result].title}
+			description={emailChangeCopy[result].description}
+			form={accountLink}
 		/>
 	);
 }

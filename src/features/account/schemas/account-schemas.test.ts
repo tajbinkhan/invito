@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	changeEmailSchema,
 	changePasswordSchema,
 	deleteAccountSchema,
 	profileSchema
@@ -30,6 +31,25 @@ describe("profileSchema", () => {
 		["reject", 101, false]
 	])("should %s a name of %i characters", (_verb, length, ok) => {
 		expect(profileSchema.safeParse({ name: "a".repeat(length) }).success).toBe(ok);
+	});
+});
+
+describe("changeEmailSchema", () => {
+	const schema = changeEmailSchema("amina@example.com");
+
+	it("should accept and trim a new email when it is valid and different", () => {
+		const result = schema.safeParse({ newEmail: "  amina.new@example.com " });
+
+		expect(result.data).toEqual({ newEmail: "amina.new@example.com" });
+	});
+
+	it.each([
+		["empty", "", "Enter your email"],
+		["not an email", "amina", "Enter a valid email"],
+		["the current email", "amina@example.com", "This is already your email"],
+		["the current email in another case", " Amina@Example.COM ", "This is already your email"]
+	])("should reject a new email that is %s", (_label, newEmail, message) => {
+		expect(messages(schema.safeParse({ newEmail }))).toEqual([message]);
 	});
 });
 

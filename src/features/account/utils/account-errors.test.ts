@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	toChangeEmailError,
 	toChangePasswordError,
 	toDeleteAccountError
 } from "@/features/account/utils/account-errors";
@@ -18,6 +19,16 @@ describe("toChangePasswordError", () => {
 		["SOMETHING_NEW", "root", "Something went wrong. Try again."]
 	])("should put %s on the %s field", (code, field, message) => {
 		expect(toChangePasswordError({ code })).toEqual({ field, message });
+	});
+});
+
+describe("toChangeEmailError", () => {
+	it.each([
+		["EMAIL_TAKEN", "newEmail", "Another account uses this email. Choose a different one."],
+		["INVALID_EMAIL", "newEmail", "Enter a valid email"],
+		["SOMETHING_NEW", "root", "Something went wrong. Try again."]
+	])("should put %s on the %s field", (code, field, message) => {
+		expect(toChangeEmailError({ code })).toEqual({ field, message });
 	});
 });
 
