@@ -104,4 +104,31 @@ describe("GuestTable", () => {
 
 		expect(onSent).toHaveBeenCalledWith("guest-2");
 	});
+
+	it("should tell guests with the same name apart in their share buttons' labels", () => {
+		renderWithProviders(
+			<GuestTable
+				guests={[
+					row({ name: "Kamal Hossain", phone: "", hasDuplicateName: true }),
+					row({ name: "Kamal Hossain", phone: "01822119900", hasDuplicateName: true })
+				]}
+				defaultSeatLimit={2}
+				onSave={vi.fn()}
+				onRemove={vi.fn()}
+				share={{
+					eventTitle: "Walima",
+					template: "Hi {guest}: {link}",
+					canShare: true,
+					onSent: vi.fn()
+				}}
+			/>
+		);
+
+		expect(
+			screen.getByRole("button", { name: "Copy link for Kamal Hossain (no phone)" })
+		).toBeVisible();
+		expect(
+			screen.getByRole("button", { name: "Copy link for Kamal Hossain (01822119900)" })
+		).toBeVisible();
+	});
 });

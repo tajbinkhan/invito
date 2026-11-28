@@ -102,6 +102,6 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await page.getByRole("tab", { name: "Guests" }).click();
 		const row = page.getByRole("row").filter({ hasText: "Selina Haque" });
 		await expect(row.getByText("Coming, 2")).toBeVisible();
-		await expect(page.getByText("1 guest, 2 people")).toBeVisible();
+		await expect(page.getByText("2 people from 1 guest")).toBeVisible();
 	});
 });

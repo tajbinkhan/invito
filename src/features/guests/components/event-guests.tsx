@@ -31,7 +31,7 @@ export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 		<section aria-labelledby="guests-heading" className="flex flex-col gap-6">
 			<header className="flex flex-col gap-1">
 				<div className="flex flex-wrap items-center justify-between gap-3">
-					<h2 id="guests-heading" className="font-heading text-xl font-semibold">
+					<h2 id="guests-heading" className="font-heading text-2xl font-medium">
 						Guests
 					</h2>
 					{count > 0 ? (
@@ -57,7 +57,12 @@ export async function EventGuests({ eventId, canShare }: EventGuestsProps) {
 					</p>
 				)}
 			</header>
-			{count > 0 ? <GuestTotals totals={list.totals} /> : null}
+			{count > 0 ? (
+				<GuestTotals
+					totals={list.totals}
+					notSent={list.guests.filter(entry => entry.sentAt === null).length}
+				/>
+			) : null}
 			<GuestListEditor
 				eventId={list.eventId}
 				defaultSeatLimit={list.defaultSeatLimit}

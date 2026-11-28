@@ -37,16 +37,46 @@ type GuestTableProps = {
 	share?: GuestTableShare;
 };
 
+// Status badges share one shape; the colour says the state and the words repeat it.
+const sentBadge = "bg-info-soft text-info";
+const openedBadge = "bg-success-soft text-success";
+const waitingBadge = "border-control text-muted-foreground border-dashed bg-transparent";
+
+// Below md the table reads as one card per guest: rows become bordered
+// blocks and the header row is kept for screen readers only.
+const tableClass = "max-md:block";
+const headerClass = "max-md:sr-only";
+const bodyClass = "max-md:grid max-md:gap-3";
+const rowClass =
+	"max-md:bg-card max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-2 max-md:rounded-2xl max-md:border max-md:p-4 max-md:last:border";
+const cellClass = "max-md:p-0 max-md:whitespace-normal";
+// Phone and seats need their own label once the column header is gone.
+const labelledCellClass = `${cellClass} max-md:before:text-muted-foreground max-md:before:me-1 max-md:before:content-[attr(data-label)]`;
+
 /** A guest's RSVP and party size, flagged when the party is over their current seat limit. */
 function GuestRsvpCell({ guest }: { guest: GuestRow }) {
-	if (!guest.rsvp) return <span className="text-muted-foreground">No answer</span>;
-	if (!guest.rsvp.attending) return <Badge variant="outline">Not coming</Badge>;
+	if (!guest.rsvp) {
+		return (
+			<Badge variant="outline" className={waitingBadge}>
+				No answer
+			</Badge>
+		);
+	}
+	if (!guest.rsvp.attending) return <Badge variant="secondary">Not coming</Badge>;
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<Badge variant="secondary">Coming, {guest.rsvp.partySize}</Badge>
+			<Badge variant="secondary" className={openedBadge}>
+				Coming, {guest.rsvp.partySize}
+			</Badge>
 			{guest.overLimit ? <Badge variant="destructive">Over seat limit</Badge> : null}
 		</div>
 	);
+}
+
+/** The guest's name for button labels, with their phone when another guest has the same name. */
+function labelName(guest: GuestRow): string {
+	if (!guest.hasDuplicateName) return guest.name;
+	return `${guest.name} (${guest.phone || "no phone"})`;
 }
 
 /**
@@ -56,8 +86,8 @@ function GuestRsvpCell({ guest }: { guest: GuestRow }) {
  */
 export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove, share }: GuestTableProps) {
 	return (
-		<Table>
-			<TableHeader>
+		<Table className={tableClass}>
+			<TableHeader className={headerClass}>
 				<TableRow>
 					<TableHead>Name</TableHead>
 					<TableHead>Phone</TableHead>
@@ -70,44 +100,55 @@ export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove, share }
 					</TableHead>
 				</TableRow>
 			</TableHeader>
-			<TableBody>
+			<TableBody className={bodyClass}>
 				{guests.map(guest => (
-					<TableRow key={guest.id}>
-						<TableCell className="whitespace-normal">
+					<TableRow key={guest.id} className={rowClass}>
+						<TableCell className={`${cellClass} whitespace-normal max-md:col-span-2`}>
 							<div className="flex flex-wrap items-center gap-2">
-								<span className="font-medium">{guest.name}</span>
+								<span className="font-semibold">{guest.name}</span>
 								{guest.hasDuplicateName ? <Badge variant="outline">Same name</Badge> : null}
 							</div>
 						</TableCell>
-						<TableCell className="text-muted-foreground">{guest.phone || "None"}</TableCell>
-						<TableCell>
+						<TableCell
+							data-label="Phone"
+							className={`${labelledCellClass} text-muted-foreground tabular-nums`}
+						>
+							{guest.phone || "None"}
+						</TableCell>
+						<TableCell data-label="Seats" className={`${labelledCellClass} tabular-nums`}>
 							{guest.seatLimit}
 							{guest.seatLimitOverride === null ? (
 								<span className="text-muted-foreground"> (default)</span>
 							) : null}
 						</TableCell>
-						<TableCell>
+						<TableCell className={cellClass}>
 							{guest.sent ? (
-								<Badge variant="secondary">Sent</Badge>
+								<Badge variant="secondary" className={sentBadge}>
+									Sent
+								</Badge>
 							) : (
-								<span className="text-muted-foreground">Not sent</span>
+								<Badge variant="outline" className="border-warning/40 bg-warning-soft text-warning">
+									Not sent
+								</Badge>
 							)}
 						</TableCell>
-						<TableCell>
+						<TableCell className={cellClass}>
 							{guest.opened ? (
-								<Badge variant="secondary">Opened</Badge>
+								<Badge variant="secondary" className={openedBadge}>
+									Opened
+								</Badge>
 							) : (
 								<span className="text-muted-foreground">Not yet</span>
 							)}
 						</TableCell>
-						<TableCell className="whitespace-normal">
+						<TableCell className={`${cellClass} whitespace-normal max-md:col-span-2`}>
 							<GuestRsvpCell guest={guest} />
 						</TableCell>
-						<TableCell>
-							<div className="flex flex-col items-end gap-2">
+						<TableCell className={`${cellClass} max-md:col-span-2`}>
+							<div className="flex flex-wrap items-center justify-end gap-2 max-md:justify-start">
 								{share ? (
 									<ShareButtons
-										guestName={guest.name}
+										guestName={labelName(guest)}
 										phone={guest.phone}
 										message={buildShareMessage({
 											template: share.template,
@@ -120,14 +161,12 @@ export function GuestTable({ guests, defaultSeatLimit, onSave, onRemove, share }
 										onSent={() => share.onSent(guest.id)}
 									/>
 								) : null}
-								<div className="flex justify-end gap-2">
-									<EditGuestDialog
-										guest={guest}
-										defaultSeatLimit={defaultSeatLimit}
-										onSave={onSave}
-									/>
-									<RemoveGuestDialog guest={guest} onRemove={onRemove} />
-								</div>
+								<EditGuestDialog
+									guest={guest}
+									defaultSeatLimit={defaultSeatLimit}
+									onSave={onSave}
+								/>
+								<RemoveGuestDialog guest={guest} onRemove={onRemove} />
 							</div>
 						</TableCell>
 					</TableRow>

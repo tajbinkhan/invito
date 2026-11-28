@@ -10,8 +10,8 @@ import { RsvpForm } from "./rsvp-form";
 import type { UseRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import { describeDeadline, describeRsvp } from "@/features/guest-page/utils/describe-rsvp";
 import {
-	outlineButtonClass,
-	surfaceButtonClass
+	accentButtonClass,
+	outlineButtonClass
 } from "@/features/guest-page/utils/guest-page-classes";
 import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -35,6 +35,7 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 	const [notice, setNotice] = useState<Notice>(null);
 	const [cancelling, setCancelling] = useState(false);
 	const [cancelError, setCancelError] = useState("");
+	const [confirmingCancel, setConfirmingCancel] = useState(false);
 
 	if (rsvp.closed) {
 		return (
@@ -46,7 +47,7 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 						{describeRsvp(rsvp.rsvp, t, page.language)}
 					</p>
 				) : null}
-				<p className="gp-muted text-sm">{t.closedHelp}</p>
+				<p className="gp-muted text-sm">{rsvp.rsvp ? t.closedHelp : t.closedNoAnswer}</p>
 			</div>
 		);
 	}
@@ -59,6 +60,7 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 			if (result.status === "saved") {
 				setNotice("cancelled");
 				setChanging(false);
+				setConfirmingCancel(false);
 			} else if (result.status === "unavailable") {
 				setCancelError(t.unavailable);
 			} else if (result.status !== "closed") {
@@ -83,30 +85,62 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 					<p className="gp-muted text-sm">{t.yourAnswer}</p>
 					<p className="text-lg font-semibold">{describeRsvp(rsvp.rsvp, t, page.language)}</p>
 				</div>
-				<div className="flex flex-wrap gap-3">
-					<Button
-						size="lg"
-						variant="outline"
-						className={outlineButtonClass}
-						disabled={!rsvp.canSend}
-						onClick={() => {
-							setNotice(null);
-							setChanging(true);
-						}}
-					>
-						{t.change}
-					</Button>
-					<LoadingButton
-						size="lg"
-						variant="ghost"
-						className={surfaceButtonClass}
-						disabled={!rsvp.canSend}
-						loading={cancelling}
-						onClick={cancel}
-					>
-						{t.cancel}
-					</LoadingButton>
-				</div>
+				{confirmingCancel ? (
+					<div role="group" aria-labelledby="rsvp-confirm-cancel" className="flex flex-col gap-3">
+						<p id="rsvp-confirm-cancel" className="font-semibold">
+							{t.confirmCancel}
+						</p>
+						<div className="flex flex-wrap gap-3">
+							<Button
+								size="lg"
+								variant="outline"
+								className={outlineButtonClass}
+								disabled={cancelling}
+								onClick={() => setConfirmingCancel(false)}
+							>
+								{t.confirmCancelNo}
+							</Button>
+							<LoadingButton
+								size="lg"
+								className={accentButtonClass}
+								disabled={!rsvp.canSend}
+								loading={cancelling}
+								onClick={cancel}
+							>
+								{t.confirmCancelYes}
+							</LoadingButton>
+						</div>
+					</div>
+				) : (
+					<div className="flex flex-wrap gap-3">
+						<Button
+							size="lg"
+							variant="outline"
+							className={outlineButtonClass}
+							disabled={!rsvp.canSend}
+							onClick={() => {
+								setNotice(null);
+								setChanging(true);
+							}}
+						>
+							{t.change}
+						</Button>
+						{/* Quieter than Change: cancelling is the rarer, more final choice. */}
+						<Button
+							size="lg"
+							variant="link"
+							className="text-(--gp-ink) underline underline-offset-4"
+							disabled={!rsvp.canSend}
+							onClick={() => {
+								setNotice(null);
+								setCancelError("");
+								setConfirmingCancel(true);
+							}}
+						>
+							{t.cancel}
+						</Button>
+					</div>
+				)}
 				{cancelError ? <FieldError>{cancelError}</FieldError> : null}
 			</div>
 		);

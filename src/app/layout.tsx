@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Sans, Montserrat } from "next/font/google";
+import { Bodoni_Moda, Geist_Mono, Hanken_Grotesk, Hind_Siliguri } from "next/font/google";
 
 import { cn } from "@/lib/utils";
 
@@ -13,13 +13,16 @@ import {
 } from "@/features/seo/utils/site-metadata";
 import { appUrl } from "@/features/sharing/utils/app-url";
 
-const instrumentSansHeading = Instrument_Sans({ subsets: ["latin"], variable: "--font-heading" });
+// Display serif for headings, a plain sans for text, and a Bengali face for
+// Bengali names and titles on the host's screens. Cards load their own fonts.
+const bodoniHeading = Bodoni_Moda({ subsets: ["latin"], variable: "--font-heading" });
 
-const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-sans" });
+const hankenSans = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-sans" });
 
-const geistSans = Geist({
-	variable: "--font-geist-sans",
-	subsets: ["latin"]
+const hindSiliguri = Hind_Siliguri({
+	subsets: ["bengali", "latin"],
+	weight: ["400", "500", "600"],
+	variable: "--font-bengali"
 });
 
 const geistMono = Geist_Mono({
@@ -54,7 +57,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-	themeColor: "#ffffff"
+	themeColor: "#fbf8f6"
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -64,11 +67,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 			className={cn(
 				"h-full",
 				"antialiased",
-				geistSans.variable,
 				geistMono.variable,
 				"font-sans",
-				montserrat.variable,
-				instrumentSansHeading.variable
+				hankenSans.variable,
+				bodoniHeading.variable,
+				hindSiliguri.variable
 			)}
 		>
 			<body className="flex min-h-full flex-col">{children}</body>

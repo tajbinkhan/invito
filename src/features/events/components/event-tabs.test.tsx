@@ -34,6 +34,35 @@ describe("EventTabs", () => {
 		expect(screen.queryByText("Guest list")).not.toBeVisible();
 	});
 
+	it("should show the guest list first when the event is published", () => {
+		renderWithProviders(
+			<EventTabs
+				eventId="e1"
+				defaultTab="guests"
+				details={<p>Details form</p>}
+				guests={<p>Guest list</p>}
+				share={<p>Share message</p>}
+			/>
+		);
+
+		expect(screen.getByRole("tab", { name: "Guests" })).toHaveAttribute("aria-selected", "true");
+		expect(screen.getByText("Guest list")).toBeVisible();
+	});
+
+	it("should stay on the open tab when the default changes after publishing", () => {
+		const props = {
+			eventId: "e1",
+			details: <p>Details form</p>,
+			guests: <p>Guest list</p>,
+			share: <p>Share message</p>
+		};
+		const { rerender } = renderWithProviders(<EventTabs {...props} defaultTab="details" />);
+
+		rerender(<EventTabs {...props} defaultTab="guests" />);
+
+		expect(screen.getByRole("tab", { name: "Details" })).toHaveAttribute("aria-selected", "true");
+	});
+
 	it.each([
 		["Guests", "Guest list"],
 		["Share", "Share message"]

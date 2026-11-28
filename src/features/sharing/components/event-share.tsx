@@ -33,7 +33,7 @@ export async function EventShare({ eventId }: { eventId: string }) {
 	return (
 		<section aria-labelledby="share-heading" className="flex flex-col gap-6">
 			<header className="flex flex-col gap-1">
-				<h2 id="share-heading" className="font-heading text-xl font-semibold">
+				<h2 id="share-heading" className="font-heading text-2xl font-medium">
 					Share message
 				</h2>
 				<p className="text-muted-foreground text-sm">

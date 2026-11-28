@@ -1,11 +1,26 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { useUnsavedChanges } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
+
+/** A dot after a tab's name while that tab has unsaved edits, named for screen readers. */
+function UnsavedDot({ show }: { show: boolean }) {
+	if (!show) return null;
+	return (
+		<>
+			<span aria-hidden="true" className="bg-warning size-2 rounded-full" />
+			<span className="sr-only">, unsaved changes</span>
+		</>
+	);
+}
+
 export type EventTabsProps = {
 	eventId: string;
+	/** The tab shown first: Guests once the event is published, Details while it is a draft. */
+	defaultTab?: "details" | "guests";
 	/** The event's details form and design. */
 	details: ReactNode;
 	/** The guest list. */
@@ -20,13 +35,32 @@ export type EventTabsProps = {
  * sample guest would see it, in a phone-sized frame of the host-only preview
  * route, and loads it again each time the tab opens.
  */
-export function EventTabs({ eventId, details, guests, share }: EventTabsProps) {
+export function EventTabs({
+	eventId,
+	defaultTab = "details",
+	details,
+	guests,
+	share
+}: EventTabsProps) {
+	const { isUnsaved } = useUnsavedChanges();
+	// Only the first value counts: publishing refreshes the page with a new
+	// default, and the host should stay on the tab they are on.
+	const [initialTab] = useState(defaultTab);
 	return (
-		<Tabs defaultValue="details">
-			<TabsList>
-				<TabsTrigger value="details">Details</TabsTrigger>
-				<TabsTrigger value="guests">Guests</TabsTrigger>
-				<TabsTrigger value="share">Share</TabsTrigger>
+		<Tabs defaultValue={initialTab}>
+			<TabsList variant="line" className="w-full justify-start overflow-x-auto border-b pb-0">
+				<TabsTrigger value="details">
+					Details
+					<UnsavedDot show={isUnsaved("details")} />
+				</TabsTrigger>
+				<TabsTrigger value="guests">
+					Guests
+					<UnsavedDot show={isUnsaved("paste")} />
+				</TabsTrigger>
+				<TabsTrigger value="share">
+					Share
+					<UnsavedDot show={isUnsaved("share")} />
+				</TabsTrigger>
 				<TabsTrigger value="preview">Preview</TabsTrigger>
 			</TabsList>
 			<TabsContent value="details" keepMounted className="flex flex-col gap-6 pt-4">

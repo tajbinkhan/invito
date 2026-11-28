@@ -15,6 +15,7 @@ import {
 	shareMessageSchema
 } from "@/features/sharing/schemas/share-message-schema";
 import { buildShareMessage } from "@/features/sharing/utils/share-message";
+import { useReportUnsaved } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
 type ShareMessageFormProps = {
 	/** The event's current message: the host's own, or the default. */
@@ -41,6 +42,7 @@ export function ShareMessageForm({
 	});
 	const current = useWatch({ control: form.control, name: "template" });
 	const [saved, setSaved] = useState(false);
+	useReportUnsaved("share", form.formState.isDirty);
 
 	async function onSubmit(values: ShareMessageValues) {
 		setSaved(false);
@@ -69,7 +71,7 @@ export function ShareMessageForm({
 				<h3 id="share-preview-heading" className="text-sm font-medium">
 					Preview for {preview.guestName}
 				</h3>
-				<p className="bg-muted text-muted-foreground rounded-lg p-3 text-sm wrap-anywhere whitespace-pre-line">
+				<p className="bg-success-soft text-foreground max-w-md self-end rounded-2xl rounded-br-sm p-3 text-sm wrap-anywhere whitespace-pre-line shadow-sm">
 					{buildShareMessage({
 						template: current,
 						guestName: preview.guestName,

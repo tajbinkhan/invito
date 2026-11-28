@@ -73,4 +73,36 @@ describe("PasteGuestsForm", () => {
 		finish({ ok: true, added: 1, duplicateNames: [] });
 		expect(await screen.findByText("Added 1 guest.")).toBeVisible();
 	});
+
+	it("should preview each pasted line with its phone before anything is added", async () => {
+		const { user, onAdd } = renderForm();
+
+		await user.type(screen.getByLabelText("Guest list"), "Rahim Uddin 01711223344{enter}Selina");
+
+		const preview = screen.getByRole("list", { name: "Guests read from your list" });
+		expect(preview).toHaveTextContent("Rahim Uddin01711223344");
+		expect(preview).toHaveTextContent("SelinaNo phone");
+		expect(screen.getByText("2 guests ready to add.")).toBeVisible();
+		expect(onAdd).not.toHaveBeenCalled();
+	});
+
+	it("should flag a line with no name and leave it out of the ready count", async () => {
+		const { user } = renderForm();
+
+		await user.type(screen.getByLabelText("Guest list"), "Rahim Uddin{enter}01711223344");
+
+		expect(screen.getByText("Line 2 needs a name")).toBeVisible();
+		expect(screen.getByText("1 guest ready to add, 1 line needs a name.")).toBeVisible();
+	});
+
+	it("should flag a pasted name that is already on the list", async () => {
+		const onAdd = vi.fn<(pasted: { text: string }) => Promise<AddGuestsActionResult>>();
+		const { user } = renderWithProviders(
+			<PasteGuestsForm existingNames={["Rahim Uddin"]} onAdd={onAdd} />
+		);
+
+		await user.type(screen.getByLabelText("Guest list"), "rahim uddin{enter}Selina");
+
+		expect(screen.getAllByText("Already on your list")).toHaveLength(1);
+	});
 });

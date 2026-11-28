@@ -4,15 +4,17 @@ import { describe, expect, it } from "vitest";
 import { HomePage } from "@/features/home/components/home-page";
 
 describe("HomePage", () => {
-	it("should draw the sample designs with invented sample content", () => {
+	it("should draw all seven designs with invented sample content", () => {
 		renderWithProviders(<HomePage />);
 
-		const designs = within(screen.getByRole("region", { name: "A few of the designs" }));
-		expect(designs.getAllByRole("figure")).toHaveLength(3);
+		const designs = within(
+			screen.getByRole("region", { name: "Seven designs, drawn with your details" })
+		);
+		expect(designs.getAllByRole("figure")).toHaveLength(7);
 		expect(designs.getByText("Green arch")).toBeVisible();
 		expect(designs.getByText("Navy jali")).toBeVisible();
 		expect(designs.getByText("Jamdani")).toBeVisible();
-		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(3);
+		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(7);
 	});
 
 	it("should list each occasion with its Bengali name", () => {

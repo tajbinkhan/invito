@@ -62,6 +62,13 @@ export function DetailsTab({ page, text }: DetailsTabProps) {
 				</dd>
 			</div>
 
+			{card.note ? (
+				<div className="flex flex-col gap-1 py-4">
+					<dt className="gp-muted text-sm">{text.note}</dt>
+					<dd className="leading-relaxed">{card.note}</dd>
+				</div>
+			) : null}
+
 			{page.inviters.length > 0 ? (
 				<div className="flex flex-col gap-3 py-4">
 					<dt className="gp-muted text-sm">{text.invitedBy}</dt>

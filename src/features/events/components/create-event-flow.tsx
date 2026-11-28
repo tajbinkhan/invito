@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { DefaultValues } from "react-hook-form";
 
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 
 import { DesignPickerForm } from "./design-picker-form";
@@ -20,10 +22,7 @@ import { eventFormStepIds, eventFormStepTitle } from "@/features/events/utils/ev
 import { newEventDetails } from "@/features/events/utils/new-event-details";
 import { sampleEventDetails } from "@/features/events/utils/sample-event-details";
 import { createDraftEventAction } from "@/features/invitations/actions/event-actions";
-import type {
-	EventDetails,
-	EventDetailsInput
-} from "@/features/invitations/schemas/event-schemas";
+import type { EventDetails, EventDetailsInput } from "@/features/invitations/schemas/event-schemas";
 import { buildCardContent } from "@/features/invitations/utils/build-card-content";
 
 // The details the host typed, kept while they step back to the design.
@@ -99,13 +98,29 @@ export function CreateEventFlow() {
 	return (
 		<div className="flex flex-col gap-8">
 			<header ref={headerRef} tabIndex={-1} className="flex flex-col gap-1 outline-none">
-				<p className="text-muted-foreground text-sm">
+				<p className="text-gold-foreground text-xs font-bold tracking-widest uppercase">
 					Step {label.number} of {totalSteps}: {label.title}
 				</p>
-				<h1 className="font-heading text-2xl font-semibold">
+				<h1 className="font-heading text-4xl font-medium">
 					{flowHeading(step.name === "start" ? undefined : step.start.eventType)}
 				</h1>
 			</header>
+			{/* The step line above says the same in words; these bars (one per step, six) are a picture of it. */}
+			<ol aria-hidden="true" className="grid grid-cols-6 gap-1.5">
+				{Array.from({ length: totalSteps }, (_, index) => (
+					<li
+						key={index}
+						className={cn(
+							"h-1 rounded-full",
+							index + 1 < label.number
+								? "bg-gold"
+								: index + 1 === label.number
+									? "bg-primary"
+									: "bg-border"
+						)}
+					/>
+				))}
+			</ol>
 			{step.name === "start" ? (
 				<EventStartForm onStart={start => setStep({ name: "design", start })} />
 			) : null}

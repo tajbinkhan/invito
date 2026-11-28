@@ -16,11 +16,12 @@ import { EventPreview } from "./event-preview";
 import { HonoreeFields } from "./honoree-fields";
 import { InviterFields } from "./inviter-fields";
 import type { DesignId } from "@/features/designs/schemas/design-id";
-import { type SaveResult, useEventDetailsForm } from "@/features/events/hooks/use-event-details-form";
-import type {
-	EventDetails,
-	EventDetailsInput
-} from "@/features/invitations/schemas/event-schemas";
+import {
+	type SaveResult,
+	useEventDetailsForm
+} from "@/features/events/hooks/use-event-details-form";
+import type { EventDetails, EventDetailsInput } from "@/features/invitations/schemas/event-schemas";
+import { useReportUnsaved } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
 export type { SaveResult } from "@/features/events/hooks/use-event-details-form";
 
@@ -49,12 +50,15 @@ export function EventDetailsForm({
 	const { control } = form;
 	const eventType = defaultValues.eventType ?? "other";
 	const rootError = form.formState.errors.root;
+	useReportUnsaved("details", form.formState.isDirty);
 
 	return (
 		<form
 			noValidate
 			onSubmit={form.handleSubmit(async values => {
-				await save(values);
+				const result = await save(values);
+				// What was saved is the new starting point, so the form is no longer unsaved.
+				if (result.ok) form.reset(form.getValues());
 			})}
 			className="grid gap-10 lg:grid-cols-5"
 		>

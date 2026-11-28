@@ -59,7 +59,8 @@ test.describe("host sign-in", () => {
 		await expect(page).toHaveURL(/\/events$/);
 		await expect(page.getByRole("heading", { name: "No events yet" })).toBeVisible();
 
-		await page.getByRole("button", { name: "Sign out" }).click();
+		await page.getByRole("button", { name: /^Account menu for / }).click();
+		await page.getByRole("menuitem", { name: "Sign out" }).click();
 		await expect(page).toHaveURL(/\/$/);
 		await page.goto("/events");
 		await expect(page).toHaveURL(/\/sign-in$/);
@@ -72,6 +73,7 @@ test.describe("host sign-in", () => {
 		await page.getByLabel("Password").fill(password);
 		await page.getByRole("button", { name: "Sign in", exact: true }).click();
 		await expect(page).toHaveURL(/\/events$/);
+		await page.getByRole("button", { name: /^Account menu for / }).click();
 		await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
 	});
 
