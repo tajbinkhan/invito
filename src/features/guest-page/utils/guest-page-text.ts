@@ -88,6 +88,15 @@ export type RsvpText = {
 	previewOff: string;
 	unavailable: string;
 	failed: string;
+	/** The event link's join form: the visitor's name and optional phone number. */
+	nameLabel: string;
+	namePlaceholder: string;
+	nameRequired: string;
+	/** "Use at most {n} characters." */
+	nameTooLong: (max: string) => string;
+	phoneLabel: string;
+	phonePlaceholder: string;
+	phoneInvalid: string;
 };
 
 const bengaliUnits: Record<CountdownUnit, string> = {
@@ -169,7 +178,14 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 			confirmCancelNo: "উত্তর রাখুন",
 			previewOff: "প্রিভিউতে উত্তর পাঠানো যায় না।",
 			unavailable: "এই আমন্ত্রণটি আর পাওয়া যাচ্ছে না।",
-			failed: "উত্তর পাঠানো যায়নি। আবার চেষ্টা করুন।"
+			failed: "উত্তর পাঠানো যায়নি। আবার চেষ্টা করুন।",
+			nameLabel: "আপনার নাম",
+			namePlaceholder: "আপনার পুরো নাম",
+			nameRequired: "আপনার নাম লিখুন।",
+			nameTooLong: max => `সর্বোচ্চ ${max} অক্ষরে লিখুন।`,
+			phoneLabel: "ফোন নম্বর (ঐচ্ছিক)",
+			phonePlaceholder: "যেমন 01711-000000",
+			phoneInvalid: "সঠিক ফোন নম্বর লিখুন।"
 		}
 	},
 	en: {
@@ -237,7 +253,14 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 			confirmCancelNo: "Keep my answer",
 			previewOff: "RSVPs are off in a preview.",
 			unavailable: "This invitation is no longer available.",
-			failed: "Your answer could not be sent. Please try again."
+			failed: "Your answer could not be sent. Please try again.",
+			nameLabel: "Your name",
+			namePlaceholder: "Your full name",
+			nameRequired: "Enter your name.",
+			nameTooLong: max => `Use at most ${max} characters.`,
+			phoneLabel: "Phone (optional)",
+			phonePlaceholder: "For example 01711-000000",
+			phoneInvalid: "Enter a valid phone number."
 		}
 	}
 };

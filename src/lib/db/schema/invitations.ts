@@ -1,3 +1,6 @@
+// Relative imports: drizzle-kit loads this file without the "@/" alias.
+import { eventLanguages } from "../../../features/card-content/types/event-language";
+import { eventTypes } from "../../../features/card-content/types/event-type";
 import { relations, sql } from "drizzle-orm";
 import {
 	boolean,
@@ -12,9 +15,6 @@ import {
 	uuid
 } from "drizzle-orm/pg-core";
 
-// Relative imports: drizzle-kit loads this file without the "@/" alias.
-import { eventLanguages } from "../../../features/card-content/types/event-language";
-import { eventTypes } from "../../../features/card-content/types/event-type";
 import { user } from "./auth";
 
 // Events, their inviters, their guests and the guests' RSVPs. Read and write them only through
@@ -26,6 +26,10 @@ export const eventTypeEnum = pgEnum("event_type", eventTypes);
 export const eventLanguageEnum = pgEnum("event_language", eventLanguages);
 
 export const eventStatusEnum = pgEnum("event_status", ["draft", "published"]);
+
+// How a guest came to be on the guest list: the host added them, or they
+// joined through the event link (ADR 0008).
+export const guestJoinedViaEnum = pgEnum("guest_joined_via", ["host", "event-link"]);
 
 export const event = pgTable(
 	"event",
@@ -111,6 +115,8 @@ export const guest = pgTable(
 		listOrder: integer("list_order").generatedAlwaysAsIdentity().notNull(),
 		sentAt: timestamp("sent_at", { withTimezone: true }),
 		openedAt: timestamp("opened_at", { withTimezone: true }),
+		// Defaults to "host", so guests added before the event link existed stay "host".
+		joinedVia: guestJoinedViaEnum("joined_via").notNull().default("host"),
 		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()

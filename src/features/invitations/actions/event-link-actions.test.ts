@@ -6,6 +6,7 @@ import { refreshMock } from "../../../../test/mocks/next-cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	joinEventLinkAction,
 	resetEventLinkAction,
 	setEventLinkAction
 } from "@/features/invitations/actions/event-link-actions";
@@ -103,6 +104,54 @@ describe("event link actions", () => {
 				ok: false,
 				message: "This event could not be found."
 			});
+		});
+	});
+
+	describe("joinEventLinkAction", () => {
+		async function eventLinkCode() {
+			const eventId = await draftEventId();
+			await invitations.publishEvent(host.id, eventId);
+			const link = await invitations.turnOnEventLink(host.id, eventId);
+			return { eventId, code: link?.code ?? "" };
+		}
+
+		const values = { name: "  Karim  ", phone: "", attending: "yes", partySize: 1 };
+
+		it("should add the visitor with their trimmed name and return their invitation code", async () => {
+			const { eventId, code } = await eventLinkCode();
+
+			const result = await joinEventLinkAction(code, values);
+
+			expect(result).toEqual({ status: "joined", code: expect.stringMatching(/^[\w-]{22}$/) });
+			const list = await invitations.listGuests(host.id, eventId);
+			expect(list?.guests[0]).toMatchObject({ name: "Karim", phone: "", joinedVia: "event-link" });
+		});
+
+		it.each([
+			{ case: "an empty name", input: { ...values, name: " " } },
+			{ case: "a malformed phone", input: { ...values, phone: "abc" } },
+			{ case: "no answer", input: { ...values, attending: "" } },
+			{ case: "a party size over the largest seat limit", input: { ...values, partySize: 51 } },
+			{ case: "no values", input: null }
+		])("should refuse $case and add no one", async ({ input }) => {
+			const { eventId, code } = await eventLinkCode();
+
+			const result = await joinEventLinkAction(code, input);
+
+			expect(result).toEqual({ status: "invalid" });
+			expect((await invitations.listGuests(host.id, eventId))?.guests).toHaveLength(0);
+		});
+
+		it("should refuse a code that is not a string", async () => {
+			expect(await joinEventLinkAction(42, values)).toEqual({ status: "invalid" });
+		});
+
+		it("should pass on the module's refusal of a party size over the event's seat limit", async () => {
+			const { code } = await eventLinkCode();
+
+			const result = await joinEventLinkAction(code, { ...values, partySize: 3 });
+
+			expect(result).toEqual({ status: "party-size", seatLimit: 2 });
 		});
 	});
 });
