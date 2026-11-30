@@ -17,6 +17,8 @@ import { type Invitations, createInvitations } from "@/features/invitations/util
 // signed-in host and the module instance are replaced (see share-actions.test.ts).
 const app = vi.hoisted(() => ({
 	host: null as TestHost | null,
+	/** Who opens the event link: signed out (null) unless a test signs someone in. */
+	viewer: null as TestHost | null,
 	invitations: null as Invitations | null
 }));
 
@@ -24,7 +26,8 @@ vi.mock("@/features/auth/utils/session", () => ({
 	requireHost: async () => {
 		if (!app.host) throw new Error("No signed-in host in this test");
 		return app.host;
-	}
+	},
+	getCurrentHost: async () => app.viewer
 }));
 
 vi.mock("@/features/invitations/utils/app-invitations", () => ({
@@ -49,6 +52,7 @@ describe("event link actions", () => {
 	afterEach(async () => {
 		app.invitations = null;
 		app.host = null;
+		app.viewer = null;
 		await testDb.close();
 	});
 
@@ -178,6 +182,16 @@ describe("event link actions", () => {
 			const result = await joinEventLinkAction(code, { ...values, partySize: 3 });
 
 			expect(result).toEqual({ status: "party-size", seatLimit: 2 });
+		});
+
+		it("should refuse the event's own signed-in host and add no one", async () => {
+			const { eventId, code } = await eventLinkCode();
+			app.viewer = host;
+
+			const result = await joinEventLinkAction(code, values);
+
+			expect(result).toEqual({ status: "preview" });
+			expect((await invitations.listGuests(host.id, eventId))?.guests).toHaveLength(0);
 		});
 	});
 });

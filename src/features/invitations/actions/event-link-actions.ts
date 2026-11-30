@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 
-import { requireHost } from "@/features/auth/utils/session";
+import { getCurrentHost, requireHost } from "@/features/auth/utils/session";
 import {
 	eventLinkJoinSchema,
 	toEventLinkJoin
@@ -69,7 +69,14 @@ export async function joinEventLinkAction(
 ): Promise<JoinEventLinkActionResult> {
 	const parsed = eventLinkJoinSchema.safeParse(values);
 	if (typeof code !== "string" || !parsed.success) return { status: "invalid" };
-	const result = await invitations.joinEventLink(code, toEventLinkJoin(parsed.data));
+	// The viewer comes from the session, never from the client, so the
+	// event's own host is refused however the request was sent.
+	const viewer = await getCurrentHost();
+	const result = await invitations.joinEventLink(
+		code,
+		toEventLinkJoin(parsed.data),
+		viewer?.id ?? null
+	);
 	if (result.status === "joined") {
 		(await cookies()).set(eventLinkCookieName, result.code, eventLinkCookieOptions(code));
 	}

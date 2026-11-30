@@ -202,6 +202,37 @@ describe("invitations: event link", () => {
 				expect(await invitations.openEventLink(code)).toEqual({ status: "unavailable" });
 			}
 		);
+
+		it("should show the event's own host a preview", async () => {
+			const { code } = await publishedEventLink({ language: "en" });
+
+			const result = await invitations.openEventLink(code, host.id);
+
+			expect(result).toMatchObject({
+				status: "available",
+				preview: true,
+				page: { guestName: null, rsvpClosed: false }
+			});
+		});
+
+		it.each([
+			{ viewer: "a signed-out visitor", signedIn: false },
+			{ viewer: "another host", signedIn: true }
+		])("should show $viewer the page, not a preview", async ({ signedIn }) => {
+			const { code } = await publishedEventLink();
+			const viewerId = signedIn ? (await createHost(testDb.db)).id : null;
+
+			const result = await invitations.openEventLink(code, viewerId);
+
+			expect(result).toMatchObject({ status: "available", preview: false });
+		});
+
+		it("should be unavailable to the event's own host while the link is off", async () => {
+			const { eventId, code } = await publishedEventLink();
+			await invitations.turnOffEventLink(host.id, eventId);
+
+			expect(await invitations.openEventLink(code, host.id)).toEqual({ status: "unavailable" });
+		});
 	});
 
 	describe("joinEventLink", () => {
@@ -388,6 +419,24 @@ describe("invitations: event link", () => {
 				expect(await invitations.joinEventLink(code, visitor)).toEqual({ status: "unavailable" });
 			}
 		);
+
+		it("should refuse to add the event's own host and add no one", async () => {
+			const { eventId, code } = await publishedEventLink();
+
+			const result = await invitations.joinEventLink(code, visitor, host.id);
+
+			expect(result).toEqual({ status: "preview" });
+			expect((await invitations.listGuests(host.id, eventId))?.guests).toHaveLength(0);
+		});
+
+		it("should let a host who does not own the event join as a visitor", async () => {
+			const { code } = await publishedEventLink();
+			const other = await createHost(testDb.db);
+
+			const result = await invitations.joinEventLink(code, visitor, other.id);
+
+			expect(result.status).toBe("joined");
+		});
 
 		it.each([
 			{ change: "turned off", act: "turnOffEventLink" },

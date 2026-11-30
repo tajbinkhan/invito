@@ -108,6 +108,22 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await expect(row.getByText("Coming, 2")).toBeVisible();
 		await expect(page.getByText("2 people from 1 guest")).toBeVisible();
 	});
+
+	await test.step("the signed-in host opens the event link and sees a preview with RSVP off", async () => {
+		await page.getByRole("switch", { name: "Event link" }).click();
+		await expect(page.getByRole("button", { name: "Copy event link" })).toBeVisible();
+		await page.getByRole("button", { name: "Copy event link" }).click();
+		const eventLink = await page.evaluate(() => navigator.clipboard.readText());
+		expect(eventLink).toMatch(/\/e\/[A-Za-z0-9_-]{22}$/);
+
+		await openPage(page, new URL(eventLink).pathname);
+		await page.getByRole("button", { name: "Open the invite" }).click();
+		await expect(page.getByText("Preview", { exact: true })).toBeVisible();
+		await page.getByRole("button", { name: "RSVP" }).click();
+		const rsvp = page.getByRole("tabpanel", { name: "RSVP" });
+		await expect(rsvp.getByText("RSVPs are off in a preview.")).toBeVisible();
+		await expect(rsvp.getByRole("button", { name: "Send answer" })).toBeDisabled();
+	});
 });
 
 /** Creates and publishes an English walima in Green arch, and stays on its page. */

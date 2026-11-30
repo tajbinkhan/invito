@@ -100,6 +100,9 @@ export function EventLinkJoinForm({
 			});
 		}
 		if (result.status === "unavailable") form.setError("root", { message: text.unavailable });
+		// The event's own host signed in after the page loaded: the server
+		// refuses them, as the preview would have.
+		if (result.status === "preview") form.setError("root", { message: text.previewOff });
 		if (result.status === "invalid" || result.status === "busy") {
 			form.setError("root", { message: text.failed });
 		}

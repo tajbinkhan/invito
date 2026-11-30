@@ -1,5 +1,6 @@
 import type { RsvpAnswer } from "@/features/invitations/schemas/rsvp-schemas";
 import type { ActionFailure } from "@/features/invitations/types/action-failure";
+import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 
 /** What the host's event link panel shows (ADR 0008). */
 export type EventLinkState = {
@@ -12,6 +13,19 @@ export type EventLinkState = {
 };
 
 export type EventLinkActionResult = { ok: true; link: EventLinkState } | ActionFailure;
+
+/**
+ * What opening the event link returns. It fits wherever an OpenInvitationResult
+ * goes, so the link preview and its picture read it the same way.
+ */
+export type OpenEventLinkResult =
+	/**
+	 * `preview` is true when the viewer is the event's own host: the page shows
+	 * the preview banner and the RSVP can't be sent.
+	 */
+	| { status: "available"; page: GuestPageContent; preview: boolean }
+	/** The link is off or was reset, or the event is a draft or gone. */
+	| { status: "unavailable" };
 
 /** A visitor joining the guest list through the event link, with their RSVP. */
 export type EventLinkJoin = {
@@ -31,6 +45,8 @@ export type JoinEventLinkResult =
 	| { status: "party-size"; seatLimit: number }
 	/** The link is off or was reset, or the event is a draft or gone. */
 	| { status: "unavailable" }
+	/** The viewer is the event's own host, who sees a preview and is never added as a guest. */
+	| { status: "preview" }
 	/** The event's row was locked by another change for too long. Safe to try again. */
 	| { status: "busy" };
 
