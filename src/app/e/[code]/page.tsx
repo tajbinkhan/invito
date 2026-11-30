@@ -4,13 +4,15 @@ import { Suspense } from "react";
 import { EventLinkScreen } from "@/features/guest-page/components/event-link-screen";
 import { GuestInvitationSkeleton } from "@/features/guest-page/components/guest-invitation-screen";
 import { loadEventLink } from "@/features/guest-page/utils/load-event-link";
+import { appUrl } from "@/features/sharing/utils/app-url";
 import { eventLinkMetadata } from "@/features/sharing/utils/link-preview";
 
-// The event link page (ADR 0008). Its metadata keeps it out of search engines
-// and stops the URL going out as a referrer, like the guest page.
+// The event link page (ADR 0008). Its metadata gives WhatsApp the event's
+// title, keeps the page out of search engines and stops the URL going out as a
+// referrer, like the guest page.
 export async function generateMetadata({ params }: PageProps<"/e/[code]">): Promise<Metadata> {
 	const { code } = await params;
-	return eventLinkMetadata(await loadEventLink(code));
+	return eventLinkMetadata(await loadEventLink(code), appUrl, code);
 }
 
 // Like the guest page: link preview bots wait for generateMetadata's database

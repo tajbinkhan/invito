@@ -24,11 +24,13 @@ const nextConfig: NextConfig = {
 		}
 	},
 	allowedDevOrigins: ["*.trycloudflare.com"],
-	// The invitation link preview picture (ADR 0007) draws with a native
-	// module and reads its fonts and backgrounds from disk at request time.
+	// The link preview pictures for invitations and event links (ADR 0007)
+	// draw with a native module and read their fonts and backgrounds from disk
+	// at request time.
 	serverExternalPackages: ["@napi-rs/canvas"],
 	outputFileTracingIncludes: {
-		"/i/**": ["./src/features/sharing/assets/**/*"]
+		"/i/**": ["./src/features/sharing/assets/**/*"],
+		"/e/**": ["./src/features/sharing/assets/**/*"]
 	}
 };
 
