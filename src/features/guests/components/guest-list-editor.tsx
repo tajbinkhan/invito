@@ -8,7 +8,7 @@ import {
 	UserAdd01Icon
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import { AddGuestForm } from "./add-guest-form";
 import { GuestTable, type GuestTableShare } from "./guest-table";
 import { PasteGuestsForm } from "./paste-guests-form";
 import type { DesignId } from "@/features/designs/schemas/design-id";
+import { type GuestChange, applyGuestChange } from "@/features/guests/utils/apply-guest-change";
 import {
 	type GuestFilter,
 	countGuestsByFilter,
@@ -49,6 +50,8 @@ import {
 	removeGuestAction,
 	updateGuestAction
 } from "@/features/invitations/actions/guest-actions";
+import type { GuestDetailsValues } from "@/features/invitations/schemas/guest-schemas";
+import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
 import { markSentAction } from "@/features/invitations/actions/share-actions";
 import { useUnsavedChanges } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
@@ -63,7 +66,8 @@ type GuestListEditorProps = {
 };
 
 /**
- * Add one guest or paste a list, in a dialog. Closing it with a pasted list
+ * Add one guest or paste a list, in a dialog. Adding one guest closes it;
+ * pasting keeps it open with what was added. Closing it with a pasted list
  * that was not added asks first, as the list would be lost.
  */
 function AddGuestsDialog({
@@ -107,6 +111,7 @@ function AddGuestsDialog({
 						<AddGuestForm
 							eventDesignId={eventDesignId}
 							onAdd={guest => addGuestAction(eventId, guest)}
+							onAdded={() => requestOpenChange(false)}
 						/>
 					</TabsContent>
 					<TabsContent value="paste" className="pt-4">
@@ -243,24 +248,66 @@ export function GuestListEditor({
 	const [filter, setFilter] = useState<GuestFilter>("all");
 	const [query, setQuery] = useState("");
 	const [adding, setAdding] = useState(false);
-	const shown = filterGuests(guests, filter, query);
+	// Edits and removals show at once. The list the server sends after the
+	// action replaces them, and a failed action puts the guest back as it was.
+	const [listed, showChange] = useOptimistic(guests, applyGuestChange);
+	const [, startTransition] = useTransition();
+	const [failure, setFailure] = useState<string | null>(null);
+	const shown = filterGuests(listed, filter, query);
+
+	/**
+	 * Shows the change, then saves it in the background. Resolves straight away
+	 * so the edit or remove dialog closes; a failure shows above the list.
+	 */
+	function changeGuest(
+		change: GuestChange,
+		save: () => Promise<GuestActionResult>
+	): Promise<GuestActionResult> {
+		setFailure(null);
+		startTransition(async () => {
+			showChange(change);
+			const result = await save();
+			if (!result.ok) setFailure(result.message);
+		});
+		return Promise.resolve({ ok: true });
+	}
+
+	function saveGuest(guestId: string, details: GuestDetailsValues) {
+		return changeGuest({ type: "update", guestId, details, defaultSeatLimit }, () =>
+			updateGuestAction(guestId, details)
+		);
+	}
+
+	function removeGuest(guestId: string) {
+		return changeGuest({ type: "remove", guestId }, () => removeGuestAction(guestId));
+	}
+
+	const failureAlert = failure ? (
+		<Alert variant="destructive">
+			<HugeiconsIcon icon={Alert02Icon} strokeWidth={2} />
+			<AlertTitle>That change wasn&apos;t saved</AlertTitle>
+			<AlertDescription>{failure}</AlertDescription>
+		</Alert>
+	) : null;
 
 	const dialog = (
 		<AddGuestsDialog
 			eventId={eventId}
 			eventDesignId={eventDesignId}
-			existingNames={guests.map(guest => guest.name)}
+			existingNames={listed.map(guest => guest.name)}
 			open={adding}
 			onOpenChange={setAdding}
 		/>
 	);
 
-	// The dialog stays in one place in the tree, so adding the first guest
-	// (which swaps the empty state for the list) does not remount it and lose
-	// the "Added 1 guest." message.
-	if (guests.length === 0) {
+	// The failure alert and the dialog stay in the same places in the tree, so
+	// swapping the empty state for the list (pasting the first guests, or a
+	// failed removal of the last one) does not remount them. A remounted dialog
+	// would lose the "Added 2 guests." message.
+	if (listed.length === 0) {
 		return (
 			<>
+				{failureAlert}
 				<Empty>
 					<EmptyHeader>
 						<EmptyMedia>
@@ -288,10 +335,11 @@ export function GuestListEditor({
 
 	return (
 		<>
+			{failureAlert}
 			<div className="flex min-w-0 flex-col gap-4">
 				<GuestListToolbar
 					eventId={eventId}
-					guests={guests}
+					guests={listed}
 					filter={filter}
 					query={query}
 					onFilterChange={setFilter}
@@ -334,8 +382,8 @@ export function GuestListEditor({
 						guests={shown}
 						defaultSeatLimit={defaultSeatLimit}
 						eventDesignId={eventDesignId}
-						onSave={updateGuestAction}
-						onRemove={removeGuestAction}
+						onSave={saveGuest}
+						onRemove={removeGuest}
 						share={{ ...share, onSent: markSentAction }}
 					/>
 				)}

@@ -70,8 +70,7 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await page.getByRole("button", { name: "Add guests" }).click();
 		await page.getByLabel("Guest's name").fill("Selina Haque");
 		await page.getByRole("button", { name: "Add guest", exact: true }).click();
-		await expect(page.getByText("Added 1 guest.")).toBeVisible();
-		await page.getByRole("button", { name: "Done" }).click();
+		await expect(page.getByRole("dialog", { name: "Add guests" })).toBeHidden();
 		await expect(page.getByRole("cell", { name: /^Selina Haque/ })).toBeVisible();
 
 		await page.getByRole("button", { name: "Copy link for Selina Haque" }).click();
