@@ -12,6 +12,7 @@ export type GuestRow = Pick<
 	| "designId"
 	| "hasDuplicateName"
 	| "overLimit"
+	| "joinedVia"
 > & {
 	/** Whether the guest has opened their invitation (not the host or a preview). */
 	opened: boolean;
@@ -37,6 +38,7 @@ export function toGuestRow(guest: Guest, appUrl: string): GuestRow {
 		sent: guest.sentAt !== null,
 		link: invitationLink(appUrl, guest.code),
 		rsvp: guest.rsvp ? { attending: guest.rsvp.attending, partySize: guest.rsvp.partySize } : null,
-		overLimit: guest.overLimit
+		overLimit: guest.overLimit,
+		joinedVia: guest.joinedVia
 	};
 }
