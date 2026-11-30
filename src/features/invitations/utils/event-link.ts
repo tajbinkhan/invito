@@ -51,6 +51,13 @@ export type EventLinkOperations = {
 	 * when the party size does not fit the event's default seat limit.
 	 */
 	joinEventLink(code: string, join: EventLinkJoin): Promise<JoinEventLinkResult>;
+	/**
+	 * Whether `invitationCode` is a guest of the event this link opens. False
+	 * whenever the link would be unavailable, so an old address after a reset
+	 * never matches. The event link page uses it to send a returning visitor
+	 * to their own invitation without trusting the code their browser kept.
+	 */
+	isEventLinkGuest(code: string, invitationCode: string): Promise<boolean>;
 };
 
 const stateColumns = {
@@ -191,6 +198,24 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 				if (isLockConflict(error)) return { status: "busy" };
 				throw error;
 			}
+		},
+
+		async isEventLinkGuest(code, invitationCode) {
+			if (!invitationCodeSchema.safeParse(code).success) return false;
+			if (!invitationCodeSchema.safeParse(invitationCode).success) return false;
+			const [found] = await db
+				.select({ id: guest.id })
+				.from(guest)
+				.innerJoin(event, eq(guest.eventId, event.id))
+				.where(
+					and(
+						eq(guest.code, invitationCode),
+						eq(event.eventLinkCode, code),
+						eq(event.eventLinkOn, true),
+						eq(event.status, "published")
+					)
+				);
+			return found !== undefined;
 		}
 	};
 }
