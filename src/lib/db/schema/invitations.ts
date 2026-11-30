@@ -60,6 +60,12 @@ export const event = pgTable(
 		// The host's share message template ({guest}, {event}, {link}). Null:
 		// the default message in the event language.
 		shareMessage: text("share_message"),
+		// The event link's code, 16 random bytes in base64url like a guest's
+		// code (ADR 0008). Null until the host first turns the event link on.
+		eventLinkCode: text("event_link_code").unique(),
+		// Turning the event link off keeps its code, so turning it on again
+		// brings the same address back.
+		eventLinkOn: boolean("event_link_on").notNull().default(false),
 		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()
