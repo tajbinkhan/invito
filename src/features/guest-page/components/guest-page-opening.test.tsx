@@ -37,6 +37,14 @@ describe("GuestPageOpening", () => {
 		expect(within(envelope).getByRole("button", { name: "এড়িয়ে যান" })).toBeVisible();
 	});
 
+	it("should greet no one by name on the envelope when the page has no guest name", () => {
+		renderWithProviders(<GuestPageOpening page={{ ...englishWalima, guestName: null }} />);
+
+		const envelope = screen.getByRole("region", { name: "Your invitation" });
+		expect(within(envelope).getByText("You're invited")).toBeVisible();
+		expect(within(envelope).queryByText("Dear")).toBeNull();
+	});
+
 	it("should seal an English event's envelope with the English word", () => {
 		renderWithProviders(<GuestPageOpening page={englishWalima} />);
 

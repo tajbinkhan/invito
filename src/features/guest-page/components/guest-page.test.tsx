@@ -30,6 +30,21 @@ describe("GuestPage", () => {
 		expect(screen.getByText("Rahim Uddin")).toBeVisible();
 	});
 
+	it.each([
+		{ language: "bn", greeting: "আপনাকে সাদর আমন্ত্রণ", dear: "প্রিয়" },
+		{ language: "en", greeting: "You're invited", dear: "Dear" }
+	] as const)(
+		"should greet no one by name in $language when the page has no guest name",
+		({ language, greeting, dear }) => {
+			renderWithProviders(
+				<GuestPage page={buildGuestPage({ guestName: null, details: { language } })} mode="guest" />
+			);
+
+			expect(screen.getByText(greeting)).toBeVisible();
+			expect(screen.queryByText(dear)).toBeNull();
+		}
+	);
+
 	it("should show the card in the event's design", () => {
 		renderWithProviders(
 			<GuestPage page={buildGuestPage({ details: { title: "ওয়ালিমার দাওয়াত" } })} mode="guest" />
