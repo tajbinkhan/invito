@@ -98,5 +98,6 @@ export const ivoryAlpona: DesignDefinition = {
 	id: "ivory-alpona",
 	name: "Ivory alpona",
 	className: "ic-design-ivory-alpona",
+	suits: ["wedding", "walima"],
 	Ornaments: IvoryAlponaOrnaments
 };

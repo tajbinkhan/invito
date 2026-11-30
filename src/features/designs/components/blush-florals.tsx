@@ -124,5 +124,6 @@ export const blushFlorals: DesignDefinition = {
 	id: "blush-florals",
 	name: "Blush florals",
 	className: "ic-design-blush-florals",
+	suits: ["wedding", "engagement"],
 	Ornaments: BlushFloralsOrnaments
 };

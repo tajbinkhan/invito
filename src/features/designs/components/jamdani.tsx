@@ -126,5 +126,6 @@ export const jamdani: DesignDefinition = {
 	id: "jamdani",
 	name: "Jamdani",
 	className: "ic-design-jamdani",
+	suits: ["wedding", "walima"],
 	Ornaments: JamdaniOrnaments
 };

@@ -14,17 +14,20 @@ import {
 
 import { type ChooseDesignResult, DesignPickerForm } from "./design-picker-form";
 import type { CardContent } from "@/features/card-content/types/card-content";
+import type { EventType } from "@/features/card-content/types/event-type";
 import type { DesignId } from "@/features/designs/schemas/design-id";
 
 type DesignSwitcherProps = {
 	designId: DesignId;
 	/** What the designs in the picker are filled with. */
 	content: CardContent;
+	/** Designs made for this event type are shown first. */
+	eventType: EventType;
 	onChange: (designId: DesignId) => Promise<ChooseDesignResult> | void;
 };
 
 /** A Change design button whose dialog shows every design filled with the event's content. */
-export function DesignSwitcher({ designId, content, onChange }: DesignSwitcherProps) {
+export function DesignSwitcher({ designId, content, eventType, onChange }: DesignSwitcherProps) {
 	const [open, setOpen] = useState(false);
 
 	async function choose(next: DesignId): Promise<ChooseDesignResult> {
@@ -47,6 +50,7 @@ export function DesignSwitcher({ designId, content, onChange }: DesignSwitcherPr
 				</DialogHeader>
 				<DesignPickerForm
 					content={content}
+					eventType={eventType}
 					currentDesignId={designId}
 					submitLabel="Use this design"
 					onChoose={choose}

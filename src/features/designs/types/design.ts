@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import type { EventType } from "@/features/card-content/types/event-type";
 import type { DesignId } from "@/features/designs/schemas/design-id";
 
 export type OrnamentsProps = {
@@ -21,5 +22,10 @@ export type DesignDefinition = {
 	name: string;
 	/** Class on the card element; define it in a design stylesheet. */
 	className: string;
+	/**
+	 * The event types this design was made for. The design picker shows these
+	 * designs first for those types; every design stays available to every type.
+	 */
+	suits: readonly EventType[];
 	Ornaments: ComponentType<OrnamentsProps>;
 };

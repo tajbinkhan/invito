@@ -21,7 +21,7 @@ account or an app. The host sees every answer in one guest list.
   <a href="https://invito.webphics.com/"><img src="./assets/readme/showcase.webp" width="100%" alt="Invito on desktop and phone: the home page headline 'An invitation card that greets every guest by name' in a browser, the same page on a phone, and a guest's invitation greeting 'প্রিয় রহিম উদ্দিন' above a green arch card with an RSVP button"></a>
 </p>
 
-## Seven designs, filled in from a form
+## Eleven designs, filled in from a form
 
 Hosts pick a design and fill in the names, date and venue. The card lays itself out; nobody drags
 text boxes around. Every design works for Bengali and English cards.

@@ -50,6 +50,7 @@ export function EditEventForm({ eventId, status, designId, details }: EditEventF
 				<DesignSwitcher
 					designId={currentDesignId}
 					content={buildCardContent(details)}
+					eventType={details.eventType}
 					onChange={changeDesign}
 				/>
 			}

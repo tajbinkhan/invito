@@ -36,7 +36,11 @@ const designColours: Record<DesignId, Record<PreviewRole, string>> = {
 	"navy-jali": { name: "#e8cd8e", and: "#d8b46a", note: "#e9e4d6" },
 	jamdani: { name: "#1d5c63", and: "#a8822f", note: "#2b2a27" },
 	"nakshi-kantha": { name: "#2c3e7a", and: "#b3262e", note: "#2a2f4a" },
-	"blush-florals": { name: "#7a3346", and: "#a9823f", note: "#4a2a31" }
+	"blush-florals": { name: "#7a3346", and: "#a9823f", note: "#4a2a31" },
+	marigold: { name: "#8c2e0c", and: "#b5561a", note: "#4a2410" },
+	confetti: { name: "#c43d4f", and: "#d1573f", note: "#2b2540" },
+	"champagne-laurel": { name: "#f0dcae", and: "#d9c08f", note: "#ece4d4" },
+	"lilac-ring": { name: "#6a3d7c", and: "#a98345", note: "#3b2a45" }
 };
 
 // The card's display faces: Galada on Bengali cards, Cormorant Garamond on

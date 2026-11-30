@@ -19,9 +19,11 @@ import { LoadingButton } from "@/components/ui/loading-button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 import type { CardContent } from "@/features/card-content/types/card-content";
+import { type EventType, eventTypeNames } from "@/features/card-content/types/event-type";
 import { designs } from "@/features/designs/components/designs";
 import { InvitationCard } from "@/features/designs/components/invitation-card";
-import { type DesignId, designIds } from "@/features/designs/schemas/design-id";
+import type { DesignId } from "@/features/designs/schemas/design-id";
+import { designsForEventType } from "@/features/designs/utils/designs-for-event-type";
 import {
 	type DesignChoice,
 	type DesignChoiceInput,
@@ -34,6 +36,8 @@ export type ChooseDesignResult = { ok: true } | ActionFailure;
 type DesignPickerFormProps = {
 	/** What every design is filled with: sample content, or the event's own. */
 	content: CardContent;
+	/** Designs made for this event type are shown first. */
+	eventType: EventType;
 	/** Picked at the start; none when the host has not chosen yet. */
 	currentDesignId?: DesignId;
 	submitLabel: string;
@@ -42,9 +46,13 @@ type DesignPickerFormProps = {
 	onBack?: () => void;
 };
 
-/** All seven designs, each drawn with the same content, to pick one from. */
+/**
+ * Every design, each drawn with the same content, to pick one from. Designs
+ * made for the event type come first, under their own heading.
+ */
 export function DesignPickerForm({
 	content,
+	eventType,
 	currentDesignId,
 	submitLabel,
 	onChoose,
@@ -61,6 +69,11 @@ export function DesignPickerForm({
 	}
 
 	const rootError = form.formState.errors.root;
+	const { suggested, others } = designsForEventType(eventType);
+	const groups = [
+		{ heading: `${eventTypeNames[eventType]} designs`, designIds: suggested },
+		{ heading: suggested.length > 0 ? "More designs" : null, designIds: others }
+	].filter(group => group.designIds.length > 0);
 
 	return (
 		<form noValidate onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-8">
@@ -79,25 +92,40 @@ export function DesignPickerForm({
 							onValueChange={value => field.onChange(value)}
 							inputRef={field.ref}
 							aria-invalid={fieldState.invalid}
-							className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4"
+							className="flex flex-col gap-6"
 						>
-							{designIds.map(designId => (
-								<FieldLabel
-									key={designId}
-									htmlFor={`design-${designId}`}
-									className="*:data-[slot=field]:p-2.5"
+							{groups.map(group => (
+								<section
+									key={group.heading ?? "all"}
+									aria-label={group.heading ?? undefined}
+									className="flex flex-col gap-3"
 								>
-									<Field className="h-full justify-between gap-2.5">
-										{/* The card is a picture of the design here; the radio's name is the design's name. */}
-										<div aria-hidden="true">
-											<InvitationCard designId={designId} content={content} />
-										</div>
-										<div className="flex items-center gap-3">
-											<RadioGroupItem value={designId} id={`design-${designId}`} />
-											<FieldTitle className="font-semibold">{designs[designId].name}</FieldTitle>
-										</div>
-									</Field>
-								</FieldLabel>
+									{group.heading ? (
+										<h3 className="text-muted-foreground text-sm font-medium">{group.heading}</h3>
+									) : null}
+									<div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+										{group.designIds.map(designId => (
+											<FieldLabel
+												key={designId}
+												htmlFor={`design-${designId}`}
+												className="*:data-[slot=field]:p-2.5"
+											>
+												<Field className="h-full justify-between gap-2.5">
+													{/* The card is a picture of the design here; the radio's name is the design's name. */}
+													<div aria-hidden="true">
+														<InvitationCard designId={designId} content={content} />
+													</div>
+													<div className="flex items-center gap-3">
+														<RadioGroupItem value={designId} id={`design-${designId}`} />
+														<FieldTitle className="font-semibold">
+															{designs[designId].name}
+														</FieldTitle>
+													</div>
+												</Field>
+											</FieldLabel>
+										))}
+									</div>
+								</section>
 							))}
 						</RadioGroup>
 						{fieldState.invalid ? <FieldError errors={[fieldState.error]} /> : null}
