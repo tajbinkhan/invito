@@ -418,6 +418,78 @@ describe("invitations: event link", () => {
 		});
 	});
 
+	describe("isEventLinkGuest", () => {
+		const answer = { attending: true, partySize: 1 } as const;
+
+		async function joinedGuest() {
+			const link = await publishedEventLink();
+			const result = await invitations.joinEventLink(link.code, {
+				name: "Karim",
+				phone: null,
+				answer
+			});
+			if (result.status !== "joined") throw new Error(`Expected joined, got ${result.status}`);
+			return { ...link, guestCode: result.code };
+		}
+
+		it("should accept the invitation code of a guest who joined through the link", async () => {
+			const { code, guestCode } = await joinedGuest();
+
+			expect(await invitations.isEventLinkGuest(code, guestCode)).toBe(true);
+		});
+
+		it("should accept the invitation code of a guest the host added", async () => {
+			const { eventId, code } = await publishedEventLink();
+			const added = await invitations.addGuest(host.id, eventId, { name: "Rahim", phone: "" });
+
+			expect(await invitations.isEventLinkGuest(code, added?.guests[0]?.code ?? "")).toBe(true);
+		});
+
+		it("should refuse a guest of another event", async () => {
+			const { guestCode } = await joinedGuest();
+			const other = await publishedEventLink();
+
+			expect(await invitations.isEventLinkGuest(other.code, guestCode)).toBe(false);
+		});
+
+		it("should refuse the old address after a reset", async () => {
+			const { eventId, code, guestCode } = await joinedGuest();
+			await invitations.resetEventLink(host.id, eventId);
+
+			expect(await invitations.isEventLinkGuest(code, guestCode)).toBe(false);
+		});
+
+		it("should refuse once the link is off", async () => {
+			const { eventId, code, guestCode } = await joinedGuest();
+			await invitations.turnOffEventLink(host.id, eventId);
+
+			expect(await invitations.isEventLinkGuest(code, guestCode)).toBe(false);
+		});
+
+		it("should refuse a guest the host removed", async () => {
+			const { eventId, code, guestCode } = await joinedGuest();
+			const list = await invitations.listGuests(host.id, eventId);
+			await invitations.removeGuest(host.id, list?.guests[0]?.id ?? "");
+
+			expect(await invitations.isEventLinkGuest(code, guestCode)).toBe(false);
+		});
+
+		it.each(["", "short", "AAAAAAAAAAAAAAAAAAAAAA", "not a code at all, far too long"])(
+			"should refuse the invitation code %j",
+			async guestCode => {
+				const { code } = await joinedGuest();
+
+				expect(await invitations.isEventLinkGuest(code, guestCode)).toBe(false);
+			}
+		);
+
+		it("should refuse a malformed event link code", async () => {
+			const { guestCode } = await joinedGuest();
+
+			expect(await invitations.isEventLinkGuest("short", guestCode)).toBe(false);
+		});
+	});
+
 	describe("another host's event", () => {
 		it.each([
 			{ operation: "getEventLink" },

@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
 
 import { deleteEvents } from "./fixtures/db";
-import { openPage } from "./fixtures/navigation";
+import { openPage, waitForHydratedForms } from "./fixtures/navigation";
 
 // Runs signed in as the E2E host (storageState from the setup project). The
 // host makes the event through the app's own screens; the guest opens the
@@ -108,4 +108,78 @@ test("the host creates, publishes and shares an invitation, and the guest RSVPs"
 		await expect(row.getByText("Coming, 2")).toBeVisible();
 		await expect(page.getByText("2 people from 1 guest")).toBeVisible();
 	});
+});
+
+/** Creates and publishes an English walima in Green arch, and stays on its page. */
+async function createPublishedEvent(page: Page, title: string): Promise<void> {
+	await openPage(page, "/events/new");
+	await page.getByRole("radio", { name: /^Walima/ }).check();
+	await page.getByRole("radio", { name: /^English/ }).check();
+	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByRole("radio", { name: "Green arch" }).check();
+	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByLabel("Title", { exact: true }).fill(title);
+	await page.getByLabel("Groom's name").fill("Rafi Ahmed");
+	await page.getByLabel("Bride's name").fill("Nadia Islam");
+	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByLabel("Date", { exact: true }).fill(dateInAMonth());
+	await page.getByLabel("Start time").fill("13:30");
+	await page.getByLabel("Venue name").fill("Shapla Convention Hall");
+	await page.getByLabel("Address").fill("House 12, Road 4, Dhaka");
+	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByLabel("Inviter's name").fill("Karim Ahmed");
+	await page.getByRole("button", { name: "Continue" }).click();
+	await page.getByRole("button", { name: "Save draft" }).click();
+
+	await expect(page).toHaveURL(/\/events\/[0-9a-f-]{36}$/);
+	createdEvents.push(new URL(page.url()).pathname.split("/").at(-1) ?? "");
+	await page.getByRole("button", { name: "Publish", exact: true }).click();
+	await page.getByRole("button", { name: "Publish event" }).click();
+	await expect(page.getByText("Published", { exact: true })).toBeVisible();
+}
+
+test("a visitor joins through the event link and comes back to their own invitation", async ({
+	page,
+	context,
+	browser
+}) => {
+	let eventLink = "";
+	let invitationPath = "";
+
+	await test.step("the host turns the event link on and copies it", async () => {
+		await createPublishedEvent(page, `E2E Event link ${Date.now()}`);
+		await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+		await page.getByRole("tab", { name: "Guests" }).click();
+		await page.getByRole("switch", { name: "Event link" }).click();
+		await page.getByRole("button", { name: "Copy event link" }).click();
+		// The link starts with BETTER_AUTH_URL; keep its path for the server under test.
+		eventLink = new URL(await page.evaluate(() => navigator.clipboard.readText())).pathname;
+		expect(eventLink).toMatch(/^\/e\/[A-Za-z0-9_-]{22}$/);
+	});
+
+	const visitorContext = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+	const visitor = await visitorContext.newPage();
+
+	await test.step("a signed-out visitor RSVPs and lands on their invitation", async () => {
+		await openPage(visitor, eventLink);
+		await visitor.getByRole("button", { name: "Open the invite" }).click();
+		await visitor.getByRole("button", { name: "RSVP" }).click();
+		const rsvp = visitor.getByRole("tabpanel", { name: "RSVP" });
+		await rsvp.getByLabel("Your name").fill("Shahana Begum");
+		await rsvp.getByRole("radio", { name: "Yes, I'll come" }).click();
+		await rsvp.getByRole("button", { name: "Send answer" }).click();
+
+		await expect(visitor).toHaveURL(/\/i\/[A-Za-z0-9_-]{22}$/);
+		invitationPath = new URL(visitor.url()).pathname;
+	});
+
+	await test.step("opening the event link again goes to the same invitation", async () => {
+		await visitor.goto(eventLink);
+
+		await expect(visitor).toHaveURL(new RegExp(`${invitationPath}$`));
+		await waitForHydratedForms(visitor);
+		await expect(visitor.getByText("Shahana Begum").first()).toBeVisible();
+	});
+
+	await visitorContext.close();
 });

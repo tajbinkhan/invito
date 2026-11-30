@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { cookies } from "next/headers";
 
 import { requireHost } from "@/features/auth/utils/session";
 import {
@@ -13,6 +14,10 @@ import type {
 	JoinEventLinkActionResult
 } from "@/features/invitations/types/event-link";
 import { invitations } from "@/features/invitations/utils/app-invitations";
+import {
+	eventLinkCookieName,
+	eventLinkCookieOptions
+} from "@/features/invitations/utils/event-link-cookie";
 
 // The event link's Server Actions (ADR 0008). The host's actions get the host
 // from the session, check their input, and call the invitation module, which
@@ -55,7 +60,8 @@ export async function resetEventLinkAction(eventId: unknown): Promise<EventLinkA
  * Adds a visitor to the guest list with their RSVP. The values are checked
  * with the join form's own schema; the invitation module checks the event's
  * seat limit and refuses once RSVPs are closed. The browser moves to the
- * returned code's invitation.
+ * returned code's invitation. A cookie remembers that code, so opening the
+ * event link again goes straight to it.
  */
 export async function joinEventLinkAction(
 	code: unknown,
@@ -63,5 +69,9 @@ export async function joinEventLinkAction(
 ): Promise<JoinEventLinkActionResult> {
 	const parsed = eventLinkJoinSchema.safeParse(values);
 	if (typeof code !== "string" || !parsed.success) return { status: "invalid" };
-	return invitations.joinEventLink(code, toEventLinkJoin(parsed.data));
+	const result = await invitations.joinEventLink(code, toEventLinkJoin(parsed.data));
+	if (result.status === "joined") {
+		(await cookies()).set(eventLinkCookieName, result.code, eventLinkCookieOptions(code));
+	}
+	return result;
 }

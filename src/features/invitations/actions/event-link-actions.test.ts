@@ -3,6 +3,7 @@ import { type TestDb, createTestDb } from "../../../../test/db";
 import { buildEventDetails } from "../../../../test/factories/event-details.factory";
 import { type TestHost, createHost } from "../../../../test/factories/host.factory";
 import { refreshMock } from "../../../../test/mocks/next-cache";
+import { cookieStoreMock } from "../../../../test/mocks/next-headers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -144,6 +145,31 @@ describe("event link actions", () => {
 
 		it("should refuse a code that is not a string", async () => {
 			expect(await joinEventLinkAction(42, values)).toEqual({ status: "invalid" });
+		});
+
+		it("should remember the new guest's invitation code in a cookie scoped to the event link", async () => {
+			const { code } = await eventLinkCode();
+
+			const result = await joinEventLinkAction(code, values);
+
+			if (result.status !== "joined") throw new Error(`Expected joined, got ${result.status}`);
+			expect(cookieStoreMock.set).toHaveBeenCalledOnce();
+			expect(cookieStoreMock.set).toHaveBeenCalledWith(
+				"invito-event-link-guest",
+				result.code,
+				expect.objectContaining({ httpOnly: true, sameSite: "lax", path: `/e/${code}` })
+			);
+		});
+
+		it.each([
+			{ case: "invalid values", input: { ...values, name: "" } },
+			{ case: "a party size over the event's seat limit", input: { ...values, partySize: 3 } }
+		])("should set no cookie when the join is refused for $case", async ({ input }) => {
+			const { code } = await eventLinkCode();
+
+			await joinEventLinkAction(code, input);
+
+			expect(cookieStoreMock.set).not.toHaveBeenCalled();
 		});
 
 		it("should pass on the module's refusal of a party size over the event's seat limit", async () => {
