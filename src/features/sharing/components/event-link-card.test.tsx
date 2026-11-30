@@ -5,6 +5,7 @@ import type { EventLinkActionResult } from "@/features/invitations/types/event-l
 import { EventLinkCard } from "@/features/sharing/components/event-link-card";
 
 const url = "https://invito.test/e/AbCdEfGhIjKlMnOpQrStUv";
+const message = `You're invited!\n\nHolud\n\n${url}`;
 
 function renderCard(overrides: Partial<Parameters<typeof EventLinkCard>[0]> = {}) {
 	const onToggle = vi
@@ -14,7 +15,15 @@ function renderCard(overrides: Partial<Parameters<typeof EventLinkCard>[0]> = {}
 		.fn<() => Promise<EventLinkActionResult>>()
 		.mockResolvedValue({ ok: true, link: { on: true, code: "y", published: true } });
 	const view = renderWithProviders(
-		<EventLinkCard on url={url} published onToggle={onToggle} onReset={onReset} {...overrides} />
+		<EventLinkCard
+			on
+			url={url}
+			published
+			message={message}
+			onToggle={onToggle}
+			onReset={onReset}
+			{...overrides}
+		/>
 	);
 	return { ...view, onToggle, onReset };
 }
@@ -87,6 +96,28 @@ describe("EventLinkCard", () => {
 
 		expect(await navigator.clipboard.readText()).toBe(url);
 		expect(screen.getByRole("status")).toHaveTextContent("Link copied");
+	});
+
+	it("should open WhatsApp's share picker with the event link message when the link is on", () => {
+		renderCard();
+
+		const share = screen.getByRole("link", { name: "Share event link on WhatsApp" });
+		expect(share).toHaveAttribute("href", `https://wa.me/?text=${encodeURIComponent(message)}`);
+		expect(share).toHaveAttribute("target", "_blank");
+	});
+
+	it("should disable Share on WhatsApp while the event is a draft", () => {
+		renderCard({ published: false });
+
+		expect(screen.queryByRole("link", { name: "Share event link on WhatsApp" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Share event link on WhatsApp" })).toBeDisabled();
+	});
+
+	it("should hide Share on WhatsApp when the link is off", () => {
+		renderCard({ on: false, url: null });
+
+		expect(screen.queryByRole("link", { name: "Share event link on WhatsApp" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Share event link on WhatsApp" })).toBeNull();
 	});
 
 	it("should ask before resetting, then reset", async () => {
