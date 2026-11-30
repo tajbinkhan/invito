@@ -5,6 +5,7 @@ import { event } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
 import { idSchema } from "@/features/invitations/schemas/id-schema";
+import type { EventLinkState } from "@/features/invitations/types/event-link";
 import type { OpenInvitationResult } from "@/features/invitations/types/guest-page-content";
 import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-page-content";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
@@ -15,16 +16,6 @@ import { ownedEvent } from "@/features/invitations/utils/owned-event";
 // The event link (ADR 0008): one link per event that anyone can open. The
 // host turns it on, off or resets it here; visitors open it by its code.
 // Merged into createInvitations.
-
-/** What the host's event link panel shows. */
-export type EventLinkState = {
-	/** Whether the link works (while the event is published). */
-	on: boolean;
-	/** The link's code, or null until the host first turns it on. Kept while it is off. */
-	code: string | null;
-	/** The link works only for a published event; a draft's link waits for publishing. */
-	published: boolean;
-};
 
 export type EventLinkOperations = {
 	/** The event link's state, or null when the host does not own the event. */
