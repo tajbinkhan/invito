@@ -44,11 +44,15 @@ describe("returningGuestCode", () => {
 	}
 
 	async function join(code: string) {
-		const result = await invitations.joinEventLink(code, {
-			name: "Karim",
-			phone: null,
-			answer: { attending: true, partySize: 1 }
-		});
+		const result = await invitations.joinEventLink(
+			code,
+			{
+				name: "Karim",
+				phone: null,
+				answer: { attending: true, partySize: 1 }
+			},
+			null
+		);
 		if (result.status !== "joined") throw new Error(`Expected joined, got ${result.status}`);
 		return result.code;
 	}

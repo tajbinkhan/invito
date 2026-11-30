@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/e/[code]">): Prom
 	return eventLinkMetadata(await loadEventLink(code), appUrl, code);
 }
 
-// Like the guest page: link preview bots wait for generateMetadata's database
+// As on the guest page, link preview bots wait for generateMetadata's database
 // read, and the event link is never navigated to from inside the app.
 export const instant = false;
 

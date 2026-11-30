@@ -21,7 +21,7 @@ const joinedViaLabels: Record<GuestJoinedVia, string> = {
 	"event-link": "Event link"
 };
 
-/** The guest list as CSV text: Sent and Opened as Yes or No, Party size empty until the guest answers, Joined via as Host or Event link. */
+/** The guest list as CSV text, with Sent and Opened as Yes or No, Party size empty until the guest answers, Joined via as Host or Event link. */
 export function guestListCsv(guestExport: GuestExport): string {
 	return toCsv([
 		[...guestCsvHeader],

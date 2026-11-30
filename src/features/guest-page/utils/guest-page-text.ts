@@ -88,7 +88,7 @@ export type RsvpText = {
 	previewOff: string;
 	unavailable: string;
 	failed: string;
-	/** The event link's join form: the visitor's name and optional phone number. */
+	/** The event link's join form, with the visitor's name and optional phone number. */
 	nameLabel: string;
 	namePlaceholder: string;
 	nameRequired: string;

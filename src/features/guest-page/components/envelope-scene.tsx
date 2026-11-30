@@ -5,6 +5,7 @@ import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 
 import "./envelope.css";
+import { GuestGreeting } from "./guest-greeting";
 import type { CardContent } from "@/features/card-content/types/card-content";
 import { InvitationCard } from "@/features/designs/components/invitation-card";
 import type { DesignId } from "@/features/designs/schemas/design-id";
@@ -16,7 +17,7 @@ import type { GuestPageText } from "@/features/guest-page/utils/guest-page-text"
 
 type EnvelopeSceneProps = {
 	text: GuestPageText;
-	/** Null on the event link: the greeting names no one. */
+	/** Null on the event link, where the greeting names no one. */
 	guestName: string | null;
 	designId: DesignId;
 	card: CardContent;
@@ -57,13 +58,11 @@ export function EnvelopeScene({
 			className="gp-envelope flex flex-col items-center justify-center gap-5.5 px-4"
 		>
 			<p className="gp-envelope-greeting gp-muted text-body text-center">
-				{guestName === null ? (
-					<b className="font-semibold text-(--gp-ink)">{text.unnamedGreeting}</b>
-				) : (
-					<>
-						{text.dear} <b className="font-semibold text-(--gp-ink)">{guestName}</b>
-					</>
-				)}
+				<GuestGreeting
+					text={text}
+					guestName={guestName}
+					nameClassName="font-semibold text-(--gp-ink)"
+				/>
 			</p>
 
 			<div className="gp-envelope-art">

@@ -19,6 +19,7 @@ import {
 	choiceRadioClass
 } from "@/features/guest-page/utils/guest-page-classes";
 import type { RsvpText } from "@/features/guest-page/utils/guest-page-text";
+import { joinOutcome } from "@/features/guest-page/utils/join-outcome";
 import {
 	type EventLinkJoinFormValues,
 	eventLinkJoinFormSchema
@@ -31,7 +32,7 @@ type EventLinkJoinFormProps = {
 	language: EventLanguage;
 	/** The event's default seat limit, which every visitor gets. */
 	seatLimit: number;
-	/** False in a preview: the form can be filled in but not sent. */
+	/** False in a preview, where the form can be filled in but not sent. */
 	canSend: boolean;
 	onSubmit: (values: EventLinkJoinFormValues) => Promise<JoinEventLinkActionResult>;
 };
@@ -44,8 +45,8 @@ const emptyValues: EventLinkJoinFormValues = {
 };
 
 /**
- * The event link's RSVP form: the visitor's name, an optional phone number,
- * and coming or not. Once the server adds them to the guest list, the page
+ * The event link's RSVP form, with the visitor's name, an optional phone
+ * number, and coming or not. Once the server adds them to the guest list, the page
  * moves to their own invitation, where they can change or cancel the answer.
  */
 export function EventLinkJoinForm({
@@ -85,27 +86,19 @@ export function EventLinkJoinForm({
 			form.setError("root", { message: text.failed });
 			return;
 		}
-		// Navigating here, not with redirect() in the Server Action: the visitor
-		// stays on the page with an error when the join fails, and the button
+		const outcome = joinOutcome(result, text, language);
+		// Navigating here, not with redirect() in the Server Action, keeps the
+		// visitor on the page with an error when the join fails, and the button
 		// keeps spinning until their invitation opens.
-		if (result.status === "joined") {
-			const code = result.code;
-			startMoving(() => router.replace(`/i/${code}`));
+		if (outcome.kind === "open") {
+			startMoving(() => router.replace(`/i/${outcome.code}`));
 		}
-		if (result.status === "party-size") {
-			const limit = result.seatLimit;
+		if (outcome.kind === "party-size") {
+			const limit = outcome.seatLimit;
 			form.setValue("partySize", Math.max(1, Math.min(values.partySize, limit)));
-			form.setError("partySize", {
-				message: text.partySizeError(formatNumber(limit, language))
-			});
+			form.setError("partySize", { message: outcome.message });
 		}
-		if (result.status === "unavailable") form.setError("root", { message: text.unavailable });
-		// The event's own host signed in after the page loaded: the server
-		// refuses them, as the preview would have.
-		if (result.status === "preview") form.setError("root", { message: text.previewOff });
-		if (result.status === "invalid" || result.status === "busy") {
-			form.setError("root", { message: text.failed });
-		}
+		if (outcome.kind === "error") form.setError("root", { message: outcome.message });
 	}
 
 	const rootError = form.formState.errors.root;

@@ -21,7 +21,7 @@ import {
 
 // The event link's Server Actions (ADR 0008). The host's actions get the host
 // from the session, check their input, and call the invitation module, which
-// refuses another host's event. Joining needs no session: the event link's
+// refuses another host's event. Joining needs no session. The event link's
 // code is the only credential, as an invitation code is for a guest.
 
 const eventNotFound: EventLinkActionResult = {

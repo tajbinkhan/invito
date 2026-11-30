@@ -21,7 +21,7 @@ export type UseRsvp = RsvpState & {
 	canSend: boolean;
 	submit: (answer: RsvpAnswer) => Promise<RsvpActionResult>;
 	cancel: () => Promise<RsvpActionResult>;
-	/** False in a preview, or with no join action: no visitor can join. */
+	/** False in a preview, or with no join action, so no visitor can join. */
 	canJoin: boolean;
 	/** Adds an event link visitor to the guest list with their RSVP. */
 	join: (values: EventLinkJoinFormValues) => Promise<JoinEventLinkActionResult>;

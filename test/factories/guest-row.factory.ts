@@ -2,7 +2,7 @@ import type { GuestRow } from "@/features/guests/utils/guest-row";
 
 // Sample data is invented. Never copy real names or phone numbers into tests.
 
-/** A guest as the host's guest list screen shows one: no phone, default seat limit 2, not sent, no RSVP, added by the host. */
+/** A guest as the host's guest list screen shows one, with no phone, default seat limit 2, not sent, no RSVP, added by the host. */
 export function buildGuestRow(overrides: Partial<GuestRow> = {}): GuestRow {
 	return {
 		id: crypto.randomUUID(),

@@ -6,7 +6,7 @@
 
 export const eventLinkCookieName = "invito-event-link-guest";
 
-/** A year: long enough to outlast the event, under browsers' 400-day cap. */
+/** A year, long enough to outlast the event, under browsers' 400-day cap. */
 const maxAgeSeconds = 60 * 60 * 24 * 365;
 
 export type EventLinkCookieOptions = {

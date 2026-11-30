@@ -38,7 +38,7 @@ describe("renderInvitationImage", () => {
 		expect({ width: image.width, height: image.height }).toEqual(invitationImageSize);
 	});
 
-	// The event link has no guest and a guest's link has one: the pictures
+	// The event link has no guest and a guest's link has one. The pictures
 	// match, so neither shows a guest's name.
 	it("should draw the same picture for the event link as for a guest's invitation", async () => {
 		const invitation = buildGuestPage({ guestName: "Rahim Uddin", details: { language: "en" } });
