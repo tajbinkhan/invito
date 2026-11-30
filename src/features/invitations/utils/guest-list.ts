@@ -20,6 +20,8 @@ import { ownedEvent } from "@/features/invitations/utils/owned-event";
 // as missing.
 
 /** One guest on an event's guest list. */
+export type GuestJoinedVia = (typeof guest.$inferSelect)["joinedVia"];
+
 export type Guest = {
 	id: string;
 	eventId: string;
@@ -36,6 +38,8 @@ export type Guest = {
 	code: string;
 	sentAt: Date | null;
 	openedAt: Date | null;
+	/** "host" when the host added the guest, "event-link" when they joined through the event link. */
+	joinedVia: GuestJoinedVia;
 	/** True when another guest of the event has the same name. */
 	hasDuplicateName: boolean;
 	/** The guest's RSVP, or null when they have not answered. */
@@ -183,6 +187,7 @@ function toGuest(
 		code: row.code,
 		sentAt: row.sentAt,
 		openedAt: row.openedAt,
+		joinedVia: row.joinedVia,
 		hasDuplicateName: (nameCounts.get(nameKey(row.name)) ?? 0) > 1,
 		rsvp: rsvpRow
 			? { attending: rsvpRow.attending, partySize: rsvpRow.partySize, updatedAt: rsvpRow.updatedAt }

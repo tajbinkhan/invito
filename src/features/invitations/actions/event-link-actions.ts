@@ -3,15 +3,21 @@
 import { refresh } from "next/cache";
 
 import { requireHost } from "@/features/auth/utils/session";
+import {
+	eventLinkJoinSchema,
+	toEventLinkJoin
+} from "@/features/invitations/schemas/event-link-schemas";
 import type {
 	EventLinkActionResult,
-	EventLinkState
+	EventLinkState,
+	JoinEventLinkActionResult
 } from "@/features/invitations/types/event-link";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 
-// The host's event link Server Actions (ADR 0008). Each one gets the host
-// from the session, checks its input, and calls the invitation module, which
-// refuses another host's event.
+// The event link's Server Actions (ADR 0008). The host's actions get the host
+// from the session, check their input, and call the invitation module, which
+// refuses another host's event. Joining needs no session: the event link's
+// code is the only credential, as an invitation code is for a guest.
 
 const eventNotFound: EventLinkActionResult = {
 	ok: false,
@@ -43,4 +49,19 @@ export async function resetEventLinkAction(eventId: unknown): Promise<EventLinkA
 	const host = await requireHost();
 	if (typeof eventId !== "string") return eventNotFound;
 	return toResult(await invitations.resetEventLink(host.id, eventId));
+}
+
+/**
+ * Adds a visitor to the guest list with their RSVP. The values are checked
+ * with the join form's own schema; the invitation module checks the event's
+ * seat limit and refuses once RSVPs are closed. The browser moves to the
+ * returned code's invitation.
+ */
+export async function joinEventLinkAction(
+	code: unknown,
+	values: unknown
+): Promise<JoinEventLinkActionResult> {
+	const parsed = eventLinkJoinSchema.safeParse(values);
+	if (typeof code !== "string" || !parsed.success) return { status: "invalid" };
+	return invitations.joinEventLink(code, toEventLinkJoin(parsed.data));
 }

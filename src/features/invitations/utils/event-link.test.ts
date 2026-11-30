@@ -28,6 +28,19 @@ describe("invitations: event link", () => {
 		return invitations.createDraftEvent(host.id, buildEventDetails(), "green-arch");
 	}
 
+	/** A published event in the Green arch design with its event link on. */
+	async function publishedEventLink(details: Partial<EventDetails> = {}) {
+		const created = await invitations.createDraftEvent(
+			host.id,
+			buildEventDetails(details),
+			"green-arch"
+		);
+		await invitations.publishEvent(host.id, created.id);
+		const link = await invitations.turnOnEventLink(host.id, created.id);
+		if (!link?.code) throw new Error("The host should own the event");
+		return { eventId: created.id, code: link.code };
+	}
+
 	describe("getEventLink", () => {
 		it("should be off with no code when the host has never turned it on", async () => {
 			const created = await draftEvent();
@@ -106,19 +119,6 @@ describe("invitations: event link", () => {
 	});
 
 	describe("openEventLink", () => {
-		/** A published event in the Green arch design with its event link on. */
-		async function publishedEventLink(details: Partial<EventDetails> = {}) {
-			const created = await invitations.createDraftEvent(
-				host.id,
-				buildEventDetails(details),
-				"green-arch"
-			);
-			await invitations.publishEvent(host.id, created.id);
-			const link = await invitations.turnOnEventLink(host.id, created.id);
-			if (!link?.code) throw new Error("The host should own the event");
-			return { eventId: created.id, code: link.code };
-		}
-
 		it("should show the card and details with a greeting that names no one", async () => {
 			const { code } = await publishedEventLink({ language: "en", title: "Walima dinner" });
 
@@ -202,6 +202,220 @@ describe("invitations: event link", () => {
 				expect(await invitations.openEventLink(code)).toEqual({ status: "unavailable" });
 			}
 		);
+	});
+
+	describe("joinEventLink", () => {
+		it("should add an attending visitor to the guest list with their own invitation", async () => {
+			const { eventId, code } = await publishedEventLink({ language: "en" });
+
+			const result = await invitations.joinEventLink(code, {
+				name: "Karim Ahmed",
+				phone: "01711-000000",
+				answer: { attending: true, partySize: 2 }
+			});
+
+			if (result.status !== "joined") throw new Error(`Expected joined, got ${result.status}`);
+			expect(result.code).toMatch(/^[A-Za-z0-9_-]{22}$/);
+			expect(await invitations.openInvitation(result.code)).toMatchObject({
+				status: "available",
+				page: { guestName: "Karim Ahmed", rsvp: { attending: true, partySize: 2 } }
+			});
+			const list = await invitations.listGuests(host.id, eventId);
+			expect(list?.guests).toHaveLength(1);
+			expect(list?.guests[0]).toMatchObject({ name: "Karim Ahmed", phone: "01711-000000" });
+		});
+
+		it("should give the new guest the event's seat limit and design, opened now, not sent, joined via the event link", async () => {
+			const { eventId, code } = await publishedEventLink({ defaultSeatLimit: 4 });
+
+			await invitations.joinEventLink(code, {
+				name: "Karim Ahmed",
+				phone: null,
+				answer: { attending: true, partySize: 1 }
+			});
+
+			const list = await invitations.listGuests(host.id, eventId);
+			expect(list?.guests[0]).toMatchObject({
+				phone: "",
+				seatLimitOverride: null,
+				seatLimit: 4,
+				designId: null,
+				openedAt: clock,
+				sentAt: null,
+				joinedVia: "event-link"
+			});
+		});
+
+		it("should add a visitor who is not attending with their answer", async () => {
+			const { code } = await publishedEventLink();
+
+			const result = await invitations.joinEventLink(code, {
+				name: "Salma",
+				phone: null,
+				answer: { attending: false, partySize: 0 }
+			});
+
+			if (result.status !== "joined") throw new Error(`Expected joined, got ${result.status}`);
+			expect(await invitations.openInvitation(result.code)).toMatchObject({
+				page: { guestName: "Salma", rsvp: { attending: false, partySize: 0 } }
+			});
+		});
+
+		it("should add a new guest even when the name matches a guest already on the list", async () => {
+			const { eventId, code } = await publishedEventLink();
+			const added = await invitations.addGuest(host.id, eventId, { name: "Rahim", phone: "" });
+
+			const result = await invitations.joinEventLink(code, {
+				name: "Rahim",
+				phone: null,
+				answer: { attending: true, partySize: 1 }
+			});
+
+			expect(result).toEqual({ status: "joined", code: expect.any(String) });
+			expect(result.status === "joined" && result.code).not.toBe(added?.guests[0]?.code);
+			expect((await invitations.listGuests(host.id, eventId))?.guests).toHaveLength(2);
+		});
+
+		it.each([
+			{ partySize: 0, joined: false, case: "below 1" },
+			{ partySize: 1, joined: true, case: "at 1" },
+			{ partySize: 2, joined: true, case: "below the seat limit of 3" },
+			{ partySize: 3, joined: true, case: "at the seat limit of 3" },
+			{ partySize: 4, joined: false, case: "above the seat limit of 3" }
+		])(
+			"should join=$joined with an attending party size of $partySize ($case)",
+			async ({ partySize, joined }) => {
+				const { eventId, code } = await publishedEventLink({ defaultSeatLimit: 3 });
+
+				const result = await invitations.joinEventLink(code, {
+					name: "Karim",
+					phone: null,
+					answer: { attending: true, partySize }
+				});
+
+				expect(result).toEqual(
+					joined
+						? { status: "joined", code: expect.any(String) }
+						: { status: "party-size", seatLimit: 3 }
+				);
+				const list = await invitations.listGuests(host.id, eventId);
+				expect(list?.guests).toHaveLength(joined ? 1 : 0);
+			}
+		);
+
+		it("should refuse a not-attending answer with people in the party", async () => {
+			const { code } = await publishedEventLink();
+
+			const result = await invitations.joinEventLink(code, {
+				name: "Karim",
+				phone: null,
+				// Cast: the schema rejects this shape, but the module checks it too.
+				answer: { attending: false, partySize: 2 } as never
+			});
+
+			expect(result).toEqual({ status: "party-size", seatLimit: 2 });
+		});
+
+		it.each([
+			{ case: "after the RSVP deadline", deadline: "2026-12-05T23:59", at: "2026-12-05T18:00:00Z" },
+			{ case: "after the event starts with no deadline", deadline: "", at: "2026-12-12T07:30:00Z" }
+		])("should refuse to join $case and add no one", async ({ deadline, at }) => {
+			const { eventId, code } = await publishedEventLink({ rsvpDeadline: deadline });
+			clock = new Date(at);
+
+			const result = await invitations.joinEventLink(code, {
+				name: "Karim",
+				phone: null,
+				answer: { attending: true, partySize: 1 }
+			});
+
+			expect(result).toEqual({ status: "closed" });
+			expect((await invitations.listGuests(host.id, eventId))?.guests).toHaveLength(0);
+		});
+
+		it("should let a visitor join just before the RSVP deadline", async () => {
+			const { code } = await publishedEventLink({ rsvpDeadline: "2026-12-05T23:59" });
+			clock = new Date("2026-12-05T17:58:00Z");
+
+			const result = await invitations.joinEventLink(code, {
+				name: "Karim",
+				phone: null,
+				answer: { attending: true, partySize: 1 }
+			});
+
+			expect(result.status).toBe("joined");
+		});
+
+		const visitor = {
+			name: "Karim",
+			phone: null,
+			answer: { attending: true, partySize: 1 }
+		} as const;
+
+		it("should refuse to join when the link is off", async () => {
+			const { eventId, code } = await publishedEventLink();
+			await invitations.turnOffEventLink(host.id, eventId);
+
+			expect(await invitations.joinEventLink(code, visitor)).toEqual({ status: "unavailable" });
+		});
+
+		it("should refuse to join at the old address after a reset", async () => {
+			const { eventId, code } = await publishedEventLink();
+			await invitations.resetEventLink(host.id, eventId);
+
+			expect(await invitations.joinEventLink(code, visitor)).toEqual({ status: "unavailable" });
+		});
+
+		it("should refuse to join while the event is a draft", async () => {
+			const created = await draftEvent();
+			const link = await invitations.turnOnEventLink(host.id, created.id);
+
+			expect(await invitations.joinEventLink(link?.code ?? "", visitor)).toEqual({
+				status: "unavailable"
+			});
+		});
+
+		it("should refuse to join once the event is deleted", async () => {
+			const { eventId, code } = await publishedEventLink();
+			await invitations.deleteEvent(host.id, eventId);
+
+			expect(await invitations.joinEventLink(code, visitor)).toEqual({ status: "unavailable" });
+		});
+
+		it.each(["", "short", "AAAAAAAAAAAAAAAAAAAAAA"])(
+			"should refuse to join with the code %j",
+			async code => {
+				expect(await invitations.joinEventLink(code, visitor)).toEqual({ status: "unavailable" });
+			}
+		);
+
+		it.each([
+			{ change: "turned off", act: "turnOffEventLink" },
+			{ change: "reset", act: "resetEventLink" }
+		] as const)(
+			"should keep the joined guest's invitation working after the link is $change",
+			async ({ act }) => {
+				const { eventId, code } = await publishedEventLink();
+				const result = await invitations.joinEventLink(code, visitor);
+				if (result.status !== "joined") throw new Error(`Expected joined, got ${result.status}`);
+
+				await invitations[act](host.id, eventId);
+
+				expect((await invitations.openInvitation(result.code)).status).toBe("available");
+				expect(
+					await invitations.submitRsvp(result.code, { attending: false, partySize: 0 })
+				).toMatchObject({ status: "saved" });
+			}
+		);
+
+		it("should mark a guest the host adds as joined via the host", async () => {
+			const { eventId } = await publishedEventLink();
+
+			await invitations.addGuest(host.id, eventId, { name: "Rahim", phone: "" });
+
+			const list = await invitations.listGuests(host.id, eventId);
+			expect(list?.guests[0]?.joinedVia).toBe("host");
+		});
 	});
 
 	describe("another host's event", () => {

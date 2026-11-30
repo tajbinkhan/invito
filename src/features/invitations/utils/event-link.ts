@@ -1,17 +1,23 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 
-import { event } from "@/lib/db/schema";
+import { event, guest, rsvp } from "@/lib/db/schema";
 import type { Database } from "@/lib/db/types";
 
 import { idSchema } from "@/features/invitations/schemas/id-schema";
-import type { EventLinkState } from "@/features/invitations/types/event-link";
+import type {
+	EventLinkJoin,
+	EventLinkState,
+	JoinEventLinkResult
+} from "@/features/invitations/types/event-link";
 import type { OpenInvitationResult } from "@/features/invitations/types/guest-page-content";
 import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-page-content";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
 import { createInvitationCode } from "@/features/invitations/utils/guest-list";
 import { invitationCodeSchema } from "@/features/invitations/utils/invitation-page";
+import { isLockConflict } from "@/features/invitations/utils/lock-conflict";
 import { ownedEvent } from "@/features/invitations/utils/owned-event";
+import { fitsSeatLimit, isRsvpClosed } from "@/features/invitations/utils/rsvp-window";
 
 // The event link (ADR 0008): one link per event that anyone can open. The
 // host turns it on, off or resets it here; visitors open it by its code.
@@ -37,6 +43,14 @@ export type EventLinkOperations = {
 	 * when the link is off, the code was reset, or the event is a draft or gone.
 	 */
 	openEventLink(code: string): Promise<OpenInvitationResult>;
+	/**
+	 * Adds a visitor to the guest list with their RSVP, in one transaction. The
+	 * new guest has the event's seat limit and design, counts as opened from
+	 * now and is not sent. The name is never matched against other guests.
+	 * Refused when the link would be unavailable, once RSVPs are closed, and
+	 * when the party size does not fit the event's default seat limit.
+	 */
+	joinEventLink(code: string, join: EventLinkJoin): Promise<JoinEventLinkResult>;
 };
 
 const stateColumns = {
@@ -52,6 +66,7 @@ function toState(row: StateRow): EventLinkState {
 }
 
 const unavailable: OpenInvitationResult = { status: "unavailable" };
+const joinUnavailable: JoinEventLinkResult = { status: "unavailable" };
 
 export function createEventLinkOperations(db: Database, now: () => Date): EventLinkOperations {
 	async function update(
@@ -116,6 +131,66 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 					now: now()
 				})
 			};
+		},
+
+		async joinEventLink(code, join) {
+			if (!invitationCodeSchema.safeParse(code).success) return joinUnavailable;
+			try {
+				return await db.transaction(async tx => {
+					// A share lock on the event: joiners never wait for each other,
+					// and the host can't delete the event or turn the link off
+					// halfway through a join.
+					await tx.execute(sql`set local lock_timeout = '3s'`);
+					const [found] = await tx
+						.select({
+							id: event.id,
+							startsAt: event.startsAt,
+							rsvpDeadline: event.rsvpDeadline,
+							defaultSeatLimit: event.defaultSeatLimit
+						})
+						.from(event)
+						.where(
+							and(
+								eq(event.eventLinkCode, code),
+								eq(event.eventLinkOn, true),
+								eq(event.status, "published")
+							)
+						)
+						.for("share");
+					if (!found) return joinUnavailable;
+					const at = now();
+					if (isRsvpClosed(found, at)) return { status: "closed" };
+					if (!fitsSeatLimit(join.answer, found.defaultSeatLimit)) {
+						return { status: "party-size", seatLimit: found.defaultSeatLimit };
+					}
+
+					// No seat limit or design override: the event's apply.
+					const [joined] = await tx
+						.insert(guest)
+						.values({
+							eventId: found.id,
+							name: join.name,
+							phone: join.phone,
+							code: createInvitationCode(),
+							openedAt: at,
+							joinedVia: "event-link",
+							createdAt: at,
+							updatedAt: at
+						})
+						.returning({ id: guest.id, code: guest.code });
+					await tx.insert(rsvp).values({
+						guestId: joined.id,
+						attending: join.answer.attending,
+						partySize: join.answer.partySize,
+						createdAt: at,
+						updatedAt: at
+					});
+					return { status: "joined", code: joined.code };
+				});
+			} catch (error) {
+				if (isLockConflict(error)) return { status: "busy" };
+				throw error;
+			}
 		}
 	};
 }
