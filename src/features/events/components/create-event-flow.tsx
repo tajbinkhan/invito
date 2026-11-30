@@ -156,6 +156,7 @@ export function CreateEventFlow() {
 			{step.name === "design" ? (
 				<DesignPickerForm
 					content={sampleContent(step.start)}
+					eventType={step.start.eventType}
 					currentDesignId={step.designId}
 					submitLabel="Continue"
 					onBack={() => window.history.back()}
@@ -191,6 +192,7 @@ export function CreateEventFlow() {
 						<DesignSwitcher
 							designId={step.designId}
 							content={sampleContent(step.start)}
+							eventType={step.start.eventType}
 							onChange={designId => replace({ ...step, designId })}
 						/>
 					}

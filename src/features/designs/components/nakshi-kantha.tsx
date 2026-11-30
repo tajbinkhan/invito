@@ -126,5 +126,6 @@ export const nakshiKantha: DesignDefinition = {
 	id: "nakshi-kantha",
 	name: "Nakshi kantha",
 	className: "ic-design-nakshi-kantha",
+	suits: ["wedding", "walima", "holud"],
 	Ornaments: NakshiKanthaOrnaments
 };

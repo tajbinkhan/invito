@@ -66,5 +66,6 @@ export const navyJali: DesignDefinition = {
 	id: "navy-jali",
 	name: "Navy jali",
 	className: "ic-design-navy-jali",
+	suits: ["wedding", "walima"],
 	Ornaments: NavyJaliOrnaments
 };

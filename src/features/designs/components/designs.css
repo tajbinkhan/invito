@@ -86,3 +86,51 @@
 	--ic-inset-side: 58px;
 	--ic-inset-bottom: 56px;
 }
+
+.ic-design-marigold {
+	color: #4a2410;
+	--ic-gold: #b5561a;
+	--ic-title: #b8420f;
+	--ic-name: #8c2e0c;
+	--ic-line: rgba(181, 86, 26, 0.4);
+	--ic-note-bg: rgba(255, 250, 230, 0.6);
+	--ic-inset-top: 74px;
+	--ic-inset-side: 62px;
+	--ic-inset-bottom: 60px;
+}
+
+.ic-design-confetti {
+	color: #2b2540;
+	--ic-gold: #d1573f;
+	--ic-title: #2b3a67;
+	--ic-name: #c43d4f;
+	--ic-line: rgba(43, 58, 103, 0.28);
+	--ic-note-bg: #fdeee0;
+	--ic-inset-top: 94px;
+	--ic-inset-side: 60px;
+	--ic-inset-bottom: 66px;
+}
+
+.ic-design-champagne-laurel {
+	color: #ece4d4;
+	--ic-gold: #d9c08f;
+	--ic-title: #d9c08f;
+	--ic-name: #f0dcae;
+	--ic-line: rgba(217, 192, 143, 0.4);
+	--ic-note-bg: rgba(255, 255, 255, 0.05);
+	--ic-inset-top: 106px;
+	--ic-inset-side: 54px;
+	--ic-inset-bottom: 56px;
+}
+
+.ic-design-lilac-ring {
+	color: #3b2a45;
+	--ic-gold: #a98345;
+	--ic-title: #6a3d7c;
+	--ic-name: #6a3d7c;
+	--ic-line: rgba(106, 61, 124, 0.3);
+	--ic-note-bg: #f1e4f1;
+	--ic-inset-top: 96px;
+	--ic-inset-side: 56px;
+	--ic-inset-bottom: 54px;
+}

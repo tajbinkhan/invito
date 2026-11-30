@@ -1,7 +1,11 @@
 import { blushFlorals } from "./blush-florals";
+import { champagneLaurel } from "./champagne-laurel";
+import { confetti } from "./confetti";
 import { greenArch } from "./green-arch";
 import { ivoryAlpona } from "./ivory-alpona";
 import { jamdani } from "./jamdani";
+import { lilacRing } from "./lilac-ring";
+import { marigold } from "./marigold";
 import { nakshiKantha } from "./nakshi-kantha";
 import { navyJali } from "./navy-jali";
 import { redAndGold } from "./red-and-gold";
@@ -18,5 +22,9 @@ export const designs: Record<DesignId, DesignDefinition> = {
 	"navy-jali": navyJali,
 	jamdani,
 	"nakshi-kantha": nakshiKantha,
-	"blush-florals": blushFlorals
+	"blush-florals": blushFlorals,
+	marigold,
+	confetti,
+	"champagne-laurel": champagneLaurel,
+	"lilac-ring": lilacRing
 };

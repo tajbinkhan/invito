@@ -11,7 +11,11 @@ export const designIds = [
 	"navy-jali",
 	"jamdani",
 	"nakshi-kantha",
-	"blush-florals"
+	"blush-florals",
+	"marigold",
+	"confetti",
+	"champagne-laurel",
+	"lilac-ring"
 ] as const;
 
 export type DesignId = (typeof designIds)[number];

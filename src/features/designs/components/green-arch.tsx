@@ -64,5 +64,6 @@ export const greenArch: DesignDefinition = {
 	id: "green-arch",
 	name: "Green arch",
 	className: "ic-design-green-arch",
+	suits: ["wedding", "walima"],
 	Ornaments: GreenArchOrnaments
 };

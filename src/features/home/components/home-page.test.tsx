@@ -1,20 +1,22 @@
 import { renderWithProviders, screen, within } from "../../../../test/utils/render";
 import { describe, expect, it } from "vitest";
 
+import { designIds } from "@/features/designs/schemas/design-id";
 import { HomePage } from "@/features/home/components/home-page";
 
 describe("HomePage", () => {
-	it("should draw all seven designs with invented sample content", () => {
+	it("should draw every design with invented sample content", () => {
 		renderWithProviders(<HomePage />);
 
 		const designs = within(
-			screen.getByRole("region", { name: "Seven designs, drawn with your details" })
+			screen.getByRole("region", { name: "Eleven designs, drawn with your details" })
 		);
-		expect(designs.getAllByRole("figure")).toHaveLength(7);
+		expect(designs.getAllByRole("figure")).toHaveLength(designIds.length);
 		expect(designs.getByText("Green arch")).toBeVisible();
 		expect(designs.getByText("Navy jali")).toBeVisible();
 		expect(designs.getByText("Jamdani")).toBeVisible();
-		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(7);
+		expect(designs.getByText("Confetti")).toBeVisible();
+		expect(designs.getAllByText("Rafi Ahmed")).toHaveLength(designIds.length);
 	});
 
 	it("should list each occasion with its Bengali name", () => {

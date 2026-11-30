@@ -1,6 +1,5 @@
-import type { DesignDefinition, OrnamentsProps } from "@/features/designs/types/design";
-
 import { Rosette } from "./ornaments";
+import type { DesignDefinition, OrnamentsProps } from "@/features/designs/types/design";
 
 // Design 1, "Red and gold" (লাল-সোনালি): deep red ground with a dot pattern,
 // a double gold frame, scrolled corners and a medallion at the top and bottom.
@@ -88,5 +87,6 @@ export const redAndGold: DesignDefinition = {
 	id: "red-and-gold",
 	name: "Red and gold",
 	className: "ic-design-red-and-gold",
+	suits: ["wedding", "walima"],
 	Ornaments: RedAndGoldOrnaments
 };

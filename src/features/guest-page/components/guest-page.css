@@ -95,6 +95,57 @@
 	--gp-tone: light;
 }
 
+.gp-design-marigold {
+	--gp-bg: #f6d469;
+	--gp-ink: #4a2410;
+	--gp-muted: #6f4524;
+	--gp-sheet: #fffaf0;
+	--gp-sheet-ink: #4a2410;
+	--gp-sheet-muted: #6f4a32;
+	--gp-sheet-line: #efdfbf;
+	--gp-accent: #a8400f;
+	--gp-on-accent: #ffffff;
+	--gp-tone: light;
+}
+
+.gp-design-confetti {
+	--gp-bg: #fde9d9;
+	--gp-ink: #2b2540;
+	--gp-muted: #5a5068;
+	--gp-sheet: #fffdf8;
+	--gp-sheet-ink: #2b2540;
+	--gp-sheet-muted: #5a5068;
+	--gp-sheet-line: #f0e1d2;
+	--gp-accent: #2b3a67;
+	--gp-on-accent: #ffffff;
+	--gp-tone: light;
+}
+
+.gp-design-champagne-laurel {
+	--gp-bg: #26222b;
+	--gp-ink: #f1e8d6;
+	--gp-muted: #cfc3ab;
+	--gp-sheet: #fbf8f2;
+	--gp-sheet-ink: #26222b;
+	--gp-sheet-muted: #5a5360;
+	--gp-sheet-line: #e6dfd2;
+	--gp-accent: #3a3441;
+	--gp-on-accent: #f6ead0;
+}
+
+.gp-design-lilac-ring {
+	--gp-bg: #e9dcef;
+	--gp-ink: #3b2045;
+	--gp-muted: #5f4a6a;
+	--gp-sheet: #fdfaff;
+	--gp-sheet-ink: #3b2045;
+	--gp-sheet-muted: #5f4a6a;
+	--gp-sheet-line: #e6dbea;
+	--gp-accent: #6a3d7c;
+	--gp-on-accent: #ffffff;
+	--gp-tone: light;
+}
+
 /* Lines and soft fills on the page itself: light on dark designs, dark on light ones. */
 .gp-root {
 	--gp-surface: rgba(255, 255, 255, 0.08);
@@ -108,7 +159,10 @@
 .gp-design-ivory-alpona,
 .gp-design-jamdani,
 .gp-design-nakshi-kantha,
-.gp-design-blush-florals {
+.gp-design-blush-florals,
+.gp-design-marigold,
+.gp-design-confetti,
+.gp-design-lilac-ring {
 	--gp-surface: rgba(0, 0, 0, 0.04);
 	--gp-line: rgba(0, 0, 0, 0.3);
 }

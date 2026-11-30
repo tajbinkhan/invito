@@ -165,14 +165,14 @@ export function HomePage({
 					<div className={sectionInner}>
 						<div className="flex flex-col gap-2">
 							<h2 id="designs-heading" className={sectionHeading}>
-								Seven designs, drawn with your details
+								Eleven designs, drawn with your details
 							</h2>
 							<p className="text-muted-foreground max-w-xl">
 								Pick a design and fill in a form. The card lays out the names, date and venue for
 								you.
 							</p>
 						</div>
-						<ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
+						<ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
 							{designIds.map(designId => (
 								<li key={designId}>
 									<figure className="flex flex-col gap-2">
