@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Tick02Icon, WhatsappIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useState, useTransition } from "react";
 
@@ -16,7 +16,7 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
 	Card,
 	CardAction,
@@ -30,6 +30,7 @@ import { LoadingButton } from "@/components/ui/loading-button";
 import { Switch } from "@/components/ui/switch";
 
 import type { EventLinkActionResult } from "@/features/invitations/types/event-link";
+import { whatsAppShareUrl } from "@/features/sharing/utils/whatsapp";
 
 type EventLinkCardProps = {
 	on: boolean;
@@ -37,6 +38,8 @@ type EventLinkCardProps = {
 	url: string | null;
 	/** False while the event is a draft: the link waits for publishing. */
 	published: boolean;
+	/** The event link message for WhatsApp, with the link in it. */
+	message: string;
 	onToggle: (on: boolean) => Promise<EventLinkActionResult>;
 	onReset: () => Promise<EventLinkActionResult>;
 };
@@ -51,10 +54,18 @@ const copyStatus: Record<CopyState, string> = {
 
 /**
  * The event link panel on the guest list tab (ADR 0008): turn the link on or
- * off, copy it, or reset it to a new address. The server action refreshes the
- * page, so the props carry the saved state.
+ * off, copy it, share it on WhatsApp, or reset it to a new address. The
+ * server action refreshes the page, so the props carry the saved state.
+ * Sharing the event link marks no guest as sent.
  */
-export function EventLinkCard({ on, url, published, onToggle, onReset }: EventLinkCardProps) {
+export function EventLinkCard({
+	on,
+	url,
+	published,
+	message,
+	onToggle,
+	onReset
+}: EventLinkCardProps) {
 	const switchId = useId();
 	const [error, setError] = useState<string | null>(null);
 	const [toggling, startToggle] = useTransition();
@@ -94,6 +105,13 @@ export function EventLinkCard({ on, url, published, onToggle, onReset }: EventLi
 		setTimeout(() => setCopyState("idle"), 2000);
 	}
 
+	const whatsAppContent = (
+		<>
+			<HugeiconsIcon icon={WhatsappIcon} strokeWidth={2} data-icon="inline-start" />
+			Share on WhatsApp
+		</>
+	);
+
 	return (
 		<Card>
 			<CardHeader>
@@ -109,17 +127,40 @@ export function EventLinkCard({ on, url, published, onToggle, onReset }: EventLi
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">
 				{on && url ? (
-					<div className="flex items-center gap-2">
-						<p className="text-small min-w-0 flex-1 font-mono break-all">{url}</p>
-						<Button variant="outline" size="sm" aria-label="Copy event link" onClick={copyLink}>
-							<HugeiconsIcon
-								icon={copyState === "copied" ? Tick02Icon : Copy01Icon}
-								strokeWidth={2}
-								data-icon="inline-start"
-							/>
-							Copy
-						</Button>
-					</div>
+					<>
+						<div className="flex items-center gap-2">
+							<p className="text-small min-w-0 flex-1 font-mono break-all">{url}</p>
+							<Button variant="outline" size="sm" aria-label="Copy event link" onClick={copyLink}>
+								<HugeiconsIcon
+									icon={copyState === "copied" ? Tick02Icon : Copy01Icon}
+									strokeWidth={2}
+									data-icon="inline-start"
+								/>
+								Copy
+							</Button>
+						</div>
+						{published ? (
+							<a
+								href={whatsAppShareUrl("", message)}
+								target="_blank"
+								rel="noopener noreferrer"
+								className={cn(buttonVariants({ size: "sm" }), "self-start")}
+								aria-label="Share event link on WhatsApp"
+							>
+								{whatsAppContent}
+							</a>
+						) : (
+							<Button
+								size="sm"
+								className="self-start"
+								disabled
+								aria-label="Share event link on WhatsApp"
+								title="Publish the event first. The event link doesn't work while it is a draft."
+							>
+								{whatsAppContent}
+							</Button>
+						)}
+					</>
 				) : (
 					<p className="text-muted-foreground text-small">
 						The event link is off. Visitors who open it see that it is unavailable.
