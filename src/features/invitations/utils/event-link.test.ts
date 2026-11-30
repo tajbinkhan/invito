@@ -467,6 +467,48 @@ describe("invitations: event link", () => {
 		});
 	});
 
+	describe("self-joined guests on the guest list", () => {
+		it("should count self-joined guests in the attending and not-attending totals", async () => {
+			const { eventId, code } = await publishedEventLink({ defaultSeatLimit: 3 });
+			await invitations.addGuest(host.id, eventId, { name: "Rahim", phone: "" });
+			await invitations.joinEventLink(code, {
+				name: "Karim",
+				phone: null,
+				answer: { attending: true, partySize: 3 }
+			});
+			await invitations.joinEventLink(code, {
+				name: "Salma",
+				phone: null,
+				answer: { attending: false, partySize: 0 }
+			});
+
+			const list = await invitations.listGuests(host.id, eventId);
+
+			expect(list?.totals).toEqual({
+				attending: { guests: 1, people: 3 },
+				notAttending: 1,
+				noAnswer: 1
+			});
+		});
+
+		it("should mark each exported row with how the guest joined", async () => {
+			const { eventId, code } = await publishedEventLink();
+			await invitations.addGuest(host.id, eventId, { name: "Rahim", phone: "" });
+			await invitations.joinEventLink(code, {
+				name: "Karim",
+				phone: null,
+				answer: { attending: true, partySize: 1 }
+			});
+
+			const exported = await invitations.exportGuests(host.id, eventId);
+
+			expect(exported?.rows.map(row => [row.name, row.joinedVia])).toEqual([
+				["Rahim", "host"],
+				["Karim", "event-link"]
+			]);
+		});
+	});
+
 	describe("another host's event", () => {
 		it.each([
 			{ operation: "getEventLink" },
