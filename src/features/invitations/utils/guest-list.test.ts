@@ -413,7 +413,8 @@ describe("invitations: guest list", () => {
 					rsvp: "Coming",
 					partySize: 3,
 					seatLimit: 4,
-					design: "Red and gold"
+					design: "Red and gold",
+					joinedVia: "host"
 				},
 				{
 					name: "Declined Guest",
@@ -423,7 +424,8 @@ describe("invitations: guest list", () => {
 					rsvp: "Not coming",
 					partySize: 0,
 					seatLimit: 2,
-					design: "Navy jali"
+					design: "Navy jali",
+					joinedVia: "host"
 				},
 				{
 					name: "Silent Guest",
@@ -433,7 +435,8 @@ describe("invitations: guest list", () => {
 					rsvp: "No answer",
 					partySize: null,
 					seatLimit: 2,
-					design: "Red and gold"
+					design: "Red and gold",
+					joinedVia: "host"
 				}
 			]);
 		});

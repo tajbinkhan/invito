@@ -14,7 +14,8 @@ const sample: GuestExport = {
 			rsvp: "Coming",
 			partySize: 2,
 			seatLimit: 3,
-			design: "Navy jali"
+			design: "Navy jali",
+			joinedVia: "host"
 		},
 		{
 			name: '=HYPERLINK("http://example.test")',
@@ -24,23 +25,24 @@ const sample: GuestExport = {
 			rsvp: "No answer",
 			partySize: null,
 			seatLimit: 2,
-			design: "Red and gold"
+			design: "Red and gold",
+			joinedVia: "event-link"
 		}
 	]
 };
 
 describe("guestListCsv", () => {
-	it("should write a header and one row per guest, with Bengali names and formula guards", () => {
+	it("should write a header and one row per guest, with Bengali names, formula guards and how each guest joined", () => {
 		expect(guestListCsv(sample)).toBe(
-			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit,Design\r\n" +
-				"রহিম উদ্দিন,01711-223344,Yes,No,Coming,2,3,Navy jali\r\n" +
-				'"\'=HYPERLINK(""http://example.test"")",,No,No,No answer,,2,Red and gold\r\n'
+			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit,Design,Joined via\r\n" +
+				"রহিম উদ্দিন,01711-223344,Yes,No,Coming,2,3,Navy jali,Host\r\n" +
+				'"\'=HYPERLINK(""http://example.test"")",,No,No,No answer,,2,Red and gold,Event link\r\n'
 		);
 	});
 
 	it("should write only the header for an event with no guests", () => {
 		expect(guestListCsv({ eventTitle: "x", rows: [] })).toBe(
-			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit,Design\r\n"
+			"﻿Name,Phone,Sent,Opened,RSVP,Party size,Seat limit,Design,Joined via\r\n"
 		);
 	});
 });
