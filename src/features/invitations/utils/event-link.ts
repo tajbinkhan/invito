@@ -8,9 +8,9 @@ import { idSchema } from "@/features/invitations/schemas/id-schema";
 import type {
 	EventLinkJoin,
 	EventLinkState,
-	JoinEventLinkResult
+	JoinEventLinkResult,
+	OpenEventLinkResult
 } from "@/features/invitations/types/event-link";
-import type { OpenInvitationResult } from "@/features/invitations/types/guest-page-content";
 import { buildGuestPageContent } from "@/features/invitations/utils/build-guest-page-content";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
 import { createInvitationCode } from "@/features/invitations/utils/guest-list";
@@ -41,16 +41,24 @@ export type EventLinkOperations = {
 	/**
 	 * The event's page for a visitor, with a greeting that names no one. Unavailable
 	 * when the link is off, the code was reset, or the event is a draft or gone.
+	 * `viewerHostId` is the signed-in host, or null (or left out) when signed
+	 * out. When that host owns the event, the result is their preview.
 	 */
-	openEventLink(code: string): Promise<OpenInvitationResult>;
+	openEventLink(code: string, viewerHostId?: string | null): Promise<OpenEventLinkResult>;
 	/**
 	 * Adds a visitor to the guest list with their RSVP, in one transaction. The
 	 * new guest has the event's seat limit and design, counts as opened from
 	 * now and is not sent. The name is never matched against other guests.
 	 * Refused when the link would be unavailable, once RSVPs are closed, and
 	 * when the party size does not fit the event's default seat limit.
+	 * `viewerHostId` is the signed-in host, as for openEventLink; the event's
+	 * own host is refused, so a test click on the preview adds no one.
 	 */
-	joinEventLink(code: string, join: EventLinkJoin): Promise<JoinEventLinkResult>;
+	joinEventLink(
+		code: string,
+		join: EventLinkJoin,
+		viewerHostId?: string | null
+	): Promise<JoinEventLinkResult>;
 };
 
 const stateColumns = {
@@ -65,7 +73,7 @@ function toState(row: StateRow): EventLinkState {
 	return { on: row.on, code: row.code, published: row.status === "published" };
 }
 
-const unavailable: OpenInvitationResult = { status: "unavailable" };
+const unavailable: OpenEventLinkResult = { status: "unavailable" };
 const joinUnavailable: JoinEventLinkResult = { status: "unavailable" };
 
 export function createEventLinkOperations(db: Database, now: () => Date): EventLinkOperations {
@@ -107,7 +115,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 			return update(hostId, eventId, { eventLinkCode: createInvitationCode() });
 		},
 
-		async openEventLink(code) {
+		async openEventLink(code, viewerHostId = null) {
 			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
 			const row = await db.query.event.findFirst({
 				where: and(
@@ -123,6 +131,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 			const hostEvent = toHostEvent(eventRow, inviters);
 			return {
 				status: "available",
+				preview: eventRow.hostId === viewerHostId,
 				// No code: the visitor has no invitation yet, so no calendar file.
 				page: buildGuestPageContent({
 					designId: hostEvent.designId,
@@ -133,7 +142,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 			};
 		},
 
-		async joinEventLink(code, join) {
+		async joinEventLink(code, join, viewerHostId = null) {
 			if (!invitationCodeSchema.safeParse(code).success) return joinUnavailable;
 			try {
 				return await db.transaction(async tx => {
@@ -144,6 +153,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 					const [found] = await tx
 						.select({
 							id: event.id,
+							hostId: event.hostId,
 							startsAt: event.startsAt,
 							rsvpDeadline: event.rsvpDeadline,
 							defaultSeatLimit: event.defaultSeatLimit
@@ -158,6 +168,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 						)
 						.for("share");
 					if (!found) return joinUnavailable;
+					if (found.hostId === viewerHostId) return { status: "preview" };
 					const at = now();
 					if (isRsvpClosed(found, at)) return { status: "closed" };
 					if (!fitsSeatLimit(join.answer, found.defaultSeatLimit)) {

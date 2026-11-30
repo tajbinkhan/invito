@@ -647,7 +647,8 @@ describe("GuestPage event link join", () => {
 
 	it.each([
 		{ status: "unavailable", message: "This invitation is no longer available." },
-		{ status: "busy", message: "Your answer could not be sent. Please try again." }
+		{ status: "busy", message: "Your answer could not be sent. Please try again." },
+		{ status: "preview", message: "RSVPs are off in a preview." }
 	] as const)(
 		"should say so and stay on the page when the server answers $status",
 		async ({ status, message }) => {
