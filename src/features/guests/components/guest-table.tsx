@@ -222,6 +222,9 @@ export function GuestTable({ guests, ...rest }: GuestTableProps) {
 									<span className="flex flex-wrap items-center gap-2">
 										<span className="font-semibold">{guest.name}</span>
 										{guest.hasDuplicateName ? <Badge variant="secondary">Same name</Badge> : null}
+										{guest.joinedVia === "event-link" ? (
+											<Badge variant="outline">Joined via event link</Badge>
+										) : null}
 										{guest.designId ? (
 											<Badge variant="outline">{designs[guest.designId].name} design</Badge>
 										) : null}
