@@ -8,6 +8,8 @@
   <a href="#what-a-guest-sees">What a guest sees</a>
   ·
   <a href="#run-it-locally">Run it locally</a>
+  ·
+  <a href="https://www.supportkori.com/tajbinkhanevan">Support me on SupportKori</a>
 </p>
 
 # Invito: digital wedding invitation cards with RSVPs on WhatsApp
