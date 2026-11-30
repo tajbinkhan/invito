@@ -12,7 +12,7 @@ import { GuestSheet } from "./guest-sheet";
 import { InvitationCard } from "@/features/designs/components/invitation-card";
 import { cardFontVariables } from "@/features/designs/utils/card-fonts";
 import { useRsvp } from "@/features/guest-page/hooks/use-rsvp";
-import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
+import type { EventLinkJoinAction, RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 import { badgeClass } from "@/features/guest-page/utils/guest-page-classes";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -43,6 +43,11 @@ export type GuestPageProps = {
 	 * "guest": a preview never sends an RSVP, whatever it is given.
 	 */
 	rsvpActions?: RsvpActions;
+	/**
+	 * The event link's join Server Action bound to its code. Used only when
+	 * mode is "guest", on a page with no guest name.
+	 */
+	joinAction?: EventLinkJoinAction;
 	/** Without an intro the page renders landed. */
 	intro?: GuestPageIntro;
 	/** Drawn under the card, such as the envelope while it is open. */
@@ -55,10 +60,21 @@ export type GuestPageProps = {
  * guest route and the host's preview both render it; recording opened is the
  * route's job (RecordOpened), never this component's.
  */
-export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPageProps) {
+export function GuestPage({
+	page,
+	mode,
+	rsvpActions,
+	joinAction,
+	intro,
+	children
+}: GuestPageProps) {
 	const [sheetOpen, setSheetOpen] = useState(false);
 	const text = guestPageText[page.language];
-	const rsvp = useRsvp(page, mode === "guest" ? (rsvpActions ?? null) : null);
+	const rsvp = useRsvp(
+		page,
+		mode === "guest" ? (rsvpActions ?? null) : null,
+		mode === "guest" ? (joinAction ?? null) : null
+	);
 	const hidden = intro !== undefined && intro.stage !== "landed";
 
 	return (

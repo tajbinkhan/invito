@@ -1,10 +1,11 @@
 import { buildGuestPage } from "../../../../test/factories/guest-page.factory";
+import { routerMock } from "../../../../test/mocks/next-navigation";
 import { renderWithProviders, screen, within } from "../../../../test/utils/render";
 import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GuestPage } from "@/features/guest-page/components/guest-page";
-import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
+import type { EventLinkJoinAction, RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 import { recordOpenedAction } from "@/features/invitations/actions/invitation-actions";
 
 vi.mock("@/features/invitations/actions/invitation-actions", () => ({
@@ -542,5 +543,167 @@ describe("GuestPage RSVP", () => {
 		expect(within(panel).getByText("RSVPs are off in a preview.")).toBeVisible();
 		expect(within(panel).getByRole("button", { name: "Send answer" })).toBeDisabled();
 		expect(actions.submit).not.toHaveBeenCalled();
+	});
+});
+
+describe("GuestPage event link join", () => {
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-01T10:00:00Z") });
+	});
+
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	const visitorPage = (overrides: Parameters<typeof buildGuestPage>[0] = {}) =>
+		buildGuestPage({ guestName: null, details: { language: "en" }, ...overrides });
+
+	const joinedCode = "AbCdEfGhIjKlMnOpQrStUv";
+
+	function joiningAction() {
+		return vi.fn<EventLinkJoinAction>(async () => ({ status: "joined", code: joinedCode }));
+	}
+
+	async function openRsvp(user: UserEvent) {
+		await user.click(screen.getByRole("button", { name: "RSVP" }));
+		return screen.getByRole("tabpanel", { name: "RSVP" });
+	}
+
+	it("should send the visitor's name, phone and answer, then go to their own invitation", async () => {
+		const join = joiningAction();
+		const { user } = renderWithProviders(
+			<GuestPage page={visitorPage({ seatLimit: 3 })} mode="guest" joinAction={join} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.type(within(panel).getByLabelText("Your name"), "  Karim Ahmed ");
+		await user.type(within(panel).getByLabelText("Phone (optional)"), "01711-000000");
+		await user.click(within(panel).getByRole("radio", { name: "Yes, I'll come" }));
+		await user.click(within(panel).getByRole("button", { name: "One more" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(join).toHaveBeenCalledWith({
+			name: "Karim Ahmed",
+			phone: "01711-000000",
+			attending: "yes",
+			partySize: 2
+		});
+		expect(routerMock.replace).toHaveBeenCalledWith(`/i/${joinedCode}`);
+	});
+
+	it("should show placeholders on the name and phone fields", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage page={visitorPage()} mode="guest" joinAction={joiningAction()} />
+		);
+		const panel = await openRsvp(user);
+
+		expect(within(panel).getByLabelText("Your name")).toHaveAttribute("placeholder");
+		expect(within(panel).getByLabelText("Phone (optional)")).toHaveAttribute("placeholder");
+	});
+
+	it("should ask for a name next to the field and send nothing without one", async () => {
+		const join = joiningAction();
+		const { user } = renderWithProviders(
+			<GuestPage page={visitorPage()} mode="guest" joinAction={join} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(await within(panel).findByText("Enter your name.")).toBeVisible();
+		expect(within(panel).getByLabelText("Your name")).toHaveAttribute("aria-invalid", "true");
+		expect(join).not.toHaveBeenCalled();
+	});
+
+	it("should ask in Bengali on a Bengali event", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={buildGuestPage({ guestName: null })}
+				mode="guest"
+				joinAction={joiningAction()}
+			/>
+		);
+		await user.click(screen.getByRole("button", { name: "উপস্থিতি জানান" }));
+		const panel = screen.getByRole("tabpanel", { name: "উপস্থিতি" });
+
+		expect(within(panel).getByLabelText("আপনার নাম")).toBeVisible();
+		expect(within(panel).getByLabelText("ফোন নম্বর (ঐচ্ছিক)")).toBeVisible();
+	});
+
+	it("should turn off the send button while the answer is being sent", async () => {
+		const join = vi.fn<EventLinkJoinAction>(() => new Promise(() => {}));
+		const { user } = renderWithProviders(
+			<GuestPage page={visitorPage()} mode="guest" joinAction={join} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.type(within(panel).getByLabelText("Your name"), "Karim");
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(await within(panel).findByRole("button", { name: /Send answer/ })).toBeDisabled();
+	});
+
+	it.each([
+		{ status: "unavailable", message: "This invitation is no longer available." },
+		{ status: "busy", message: "Your answer could not be sent. Please try again." }
+	] as const)(
+		"should say so and stay on the page when the server answers $status",
+		async ({ status, message }) => {
+			const join = vi.fn<EventLinkJoinAction>(async () => ({ status }));
+			const { user } = renderWithProviders(
+				<GuestPage page={visitorPage()} mode="guest" joinAction={join} />
+			);
+			const panel = await openRsvp(user);
+
+			await user.type(within(panel).getByLabelText("Your name"), "Karim");
+			await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+			await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+			expect(await within(panel).findByText(message)).toBeVisible();
+			expect(routerMock.replace).not.toHaveBeenCalled();
+		}
+	);
+
+	it("should show RSVPs closed when the deadline passed while the visitor was on the page", async () => {
+		const join = vi.fn<EventLinkJoinAction>(async () => ({ status: "closed" }));
+		const { user } = renderWithProviders(
+			<GuestPage page={visitorPage()} mode="guest" joinAction={join} />
+		);
+		const panel = await openRsvp(user);
+
+		await user.type(within(panel).getByLabelText("Your name"), "Karim");
+		await user.click(within(panel).getByRole("radio", { name: "Sorry, I can't come" }));
+		await user.click(within(panel).getByRole("button", { name: "Send answer" }));
+
+		expect(await within(panel).findByText("RSVPs are closed.")).toBeVisible();
+		expect(within(panel).queryByLabelText("Your name")).toBeNull();
+	});
+
+	it("should show RSVPs closed and no form after the deadline", async () => {
+		const { user } = renderWithProviders(
+			<GuestPage
+				page={visitorPage({ rsvpClosed: true })}
+				mode="guest"
+				joinAction={joiningAction()}
+			/>
+		);
+		await user.click(screen.getByRole("button", { name: "RSVPs closed" }));
+		const panel = screen.getByRole("tabpanel", { name: "RSVP" });
+
+		expect(within(panel).getByText("RSVPs are closed.")).toBeVisible();
+		expect(within(panel).queryByLabelText("Your name")).toBeNull();
+	});
+
+	it("should never join from the host's preview", async () => {
+		const join = joiningAction();
+		const { user } = renderWithProviders(
+			<GuestPage page={visitorPage()} mode="preview" joinAction={join} />
+		);
+		const panel = await openRsvp(user);
+
+		expect(within(panel).getByText("RSVPs are off in a preview.")).toBeVisible();
+		expect(within(panel).getByRole("button", { name: "Send answer" })).toBeDisabled();
 	});
 });

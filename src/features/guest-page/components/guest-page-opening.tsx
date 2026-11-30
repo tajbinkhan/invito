@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EnvelopeScene } from "./envelope-scene";
 import { GuestPage, type GuestPageIntro, type GuestPageMode } from "./guest-page";
 import { useReducedMotion } from "@/features/guest-page/hooks/use-reduced-motion";
-import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
+import type { EventLinkJoinAction, RsvpActions } from "@/features/guest-page/types/rsvp-actions";
 import { glideEasing, glideMs, handoffAtMs } from "@/features/guest-page/utils/envelope-motion";
 import { guestPageText } from "@/features/guest-page/utils/guest-page-text";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
@@ -35,12 +35,15 @@ const introStage: Record<Phase, GuestPageIntro["stage"]> = {
 export function GuestPageOpening({
 	page,
 	mode = "guest",
-	rsvpActions
+	rsvpActions,
+	joinAction
 }: {
 	page: GuestPageContent;
 	mode?: GuestPageMode;
 	/** The RSVP Server Actions bound to the guest's code (see GuestPage). */
 	rsvpActions?: RsvpActions;
+	/** The event link's join Server Action bound to its code (see GuestPage). */
+	joinAction?: EventLinkJoinAction;
 }) {
 	const reduced = useReducedMotion();
 	const [phase, setPhase] = useState<Phase>("sealed");
@@ -101,6 +104,7 @@ export function GuestPageOpening({
 			page={page}
 			mode={mode}
 			rsvpActions={rsvpActions}
+			joinAction={joinAction}
 			intro={{ stage: introStage[shown], instant: skipped || reduced, cardSlotRef }}
 		>
 			{shown === "landed" ? null : (

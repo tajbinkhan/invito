@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 
-import type { RsvpActions } from "@/features/guest-page/types/rsvp-actions";
+import type { EventLinkJoinAction, RsvpActions } from "@/features/guest-page/types/rsvp-actions";
+import type { EventLinkJoinFormValues } from "@/features/invitations/schemas/event-link-schemas";
 import type { RsvpAnswer } from "@/features/invitations/schemas/rsvp-schemas";
+import type { JoinEventLinkActionResult } from "@/features/invitations/types/event-link";
 import type { GuestPageContent } from "@/features/invitations/types/guest-page-content";
 import type { GuestRsvp, RsvpActionResult } from "@/features/invitations/types/rsvp";
 
@@ -19,16 +21,25 @@ export type UseRsvp = RsvpState & {
 	canSend: boolean;
 	submit: (answer: RsvpAnswer) => Promise<RsvpActionResult>;
 	cancel: () => Promise<RsvpActionResult>;
+	/** False in a preview, or with no join action: no visitor can join. */
+	canJoin: boolean;
+	/** Adds an event link visitor to the guest list with their RSVP. */
+	join: (values: EventLinkJoinFormValues) => Promise<JoinEventLinkActionResult>;
 };
 
-const notSent: RsvpActionResult = { status: "invalid" };
+const notSent = { status: "invalid" } as const;
 
 /**
  * The guest's RSVP on the page: starts from what the server rendered, and
  * follows each answer the server gives back (saved, closed, or a new seat
- * limit after the host lowered it).
+ * limit after the host lowered it). On the event link, `joinAction` takes the
+ * visitor's first answer instead, and the page moves to their invitation.
  */
-export function useRsvp(page: GuestPageContent, actions: RsvpActions | null): UseRsvp {
+export function useRsvp(
+	page: GuestPageContent,
+	actions: RsvpActions | null,
+	joinAction: EventLinkJoinAction | null = null
+): UseRsvp {
 	const [state, setState] = useState<RsvpState>({
 		rsvp: page.rsvp,
 		closed: page.rsvpClosed,
@@ -52,6 +63,16 @@ export function useRsvp(page: GuestPageContent, actions: RsvpActions | null): Us
 		},
 		async cancel() {
 			return actions ? follow(await actions.cancel()) : notSent;
+		},
+		canJoin: joinAction !== null,
+		async join(values) {
+			if (!joinAction) return notSent;
+			const result = await joinAction(values);
+			if (result.status === "closed") setState(current => ({ ...current, closed: true }));
+			if (result.status === "party-size") {
+				setState(current => ({ ...current, seatLimit: result.seatLimit }));
+			}
+			return result;
 		}
 	};
 }
