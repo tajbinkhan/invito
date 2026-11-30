@@ -1,14 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
 import { type FieldPath, useForm } from "react-hook-form";
 
 import { TextInputField } from "@/components/form/form-fields";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
-import { type AddedGuests, AddedGuestsMessage } from "./added-guests-message";
 import { GuestDesignField } from "./guest-design-field";
 import type { DesignId } from "@/features/designs/schemas/design-id";
 import {
@@ -23,18 +21,18 @@ type AddGuestFormProps = {
 	eventDesignId: DesignId;
 	/** Adds the guest; the form shows any errors it returns. */
 	onAdd: (guest: AddGuestValues) => Promise<AddGuestsActionResult>;
+	/** Runs once the guest is added, so the dialog around the form can close. */
+	onAdded: () => void;
 };
 
 /** Adds one guest with a name, an optional phone number and their card design. */
-export function AddGuestForm({ eventDesignId, onAdd }: AddGuestFormProps) {
+export function AddGuestForm({ eventDesignId, onAdd, onAdded }: AddGuestFormProps) {
 	const form = useForm<AddGuestInput, unknown, AddGuestValues>({
 		resolver: zodResolver(addGuestSchema),
 		defaultValues: { name: "", phone: "", design: "event" }
 	});
-	const [lastAdded, setLastAdded] = useState<AddedGuests | null>(null);
 
 	async function onSubmit(values: AddGuestValues) {
-		setLastAdded(null);
 		const result = await onAdd({ name: values.name, phone: values.phone, design: values.design });
 		if (!result.ok) {
 			for (const fieldError of result.fieldErrors) {
@@ -43,9 +41,8 @@ export function AddGuestForm({ eventDesignId, onAdd }: AddGuestFormProps) {
 			form.setError("root", { message: result.message });
 			return;
 		}
-		// Keep the chosen design for the next guest; clear the name and phone.
-		form.reset({ name: "", phone: "", design: values.design });
-		setLastAdded({ added: result.added, duplicateNames: result.duplicateNames });
+		// The new guest shows on the list, with "Same name" if the name repeats.
+		onAdded();
 	}
 
 	return (
@@ -80,7 +77,6 @@ export function AddGuestForm({ eventDesignId, onAdd }: AddGuestFormProps) {
 			<LoadingButton type="submit" className="self-end" loading={form.formState.isSubmitting}>
 				Add guest
 			</LoadingButton>
-			{lastAdded ? <AddedGuestsMessage {...lastAdded} /> : null}
 		</form>
 	);
 }
