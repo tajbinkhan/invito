@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { LoadingButton } from "@/components/ui/loading-button";
 
+import { EventLinkJoinForm } from "./event-link-join-form";
 import { RsvpForm } from "./rsvp-form";
 import type { UseRsvp } from "@/features/guest-page/hooks/use-rsvp";
 import { describeDeadline, describeRsvp } from "@/features/guest-page/utils/describe-rsvp";
@@ -29,6 +30,8 @@ type Notice = "thanks" | "cancelled" | null;
  * The RSVP tab: the form while the guest has not answered or is changing
  * their answer, their answer with change and cancel buttons once they have,
  * and a closed message after the deadline (or the start, with no deadline).
+ * A page with no guest name is the event link's, where the visitor answers with
+ * their name in the join form instead.
  */
 export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 	const t = text.rsvp;
@@ -49,6 +52,25 @@ export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {
 					</p>
 				) : null}
 				<p className="gp-muted text-sm">{rsvp.rsvp ? t.closedHelp : t.closedNoAnswer}</p>
+			</div>
+		);
+	}
+
+	if (page.guestName === null) {
+		return (
+			<div className="flex flex-col gap-4 py-4">
+				{page.rsvpDeadline ? (
+					<p className="gp-muted text-sm">
+						{describeDeadline(page.rsvpDeadline, page.timeZone, t, page.language)}
+					</p>
+				) : null}
+				<EventLinkJoinForm
+					text={t}
+					language={page.language}
+					seatLimit={rsvp.seatLimit}
+					canSend={rsvp.canJoin}
+					onSubmit={rsvp.join}
+				/>
 			</div>
 		);
 	}

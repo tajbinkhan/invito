@@ -19,6 +19,9 @@ import { ownedEvent } from "@/features/invitations/utils/owned-event";
 // takes the host id from the session and treats another host's event or guest
 // as missing.
 
+/** How a guest reached the guest list, added by the host or joined through the event link. */
+export type GuestJoinedVia = (typeof guest.$inferSelect)["joinedVia"];
+
 /** One guest on an event's guest list. */
 export type Guest = {
 	id: string;
@@ -36,6 +39,8 @@ export type Guest = {
 	code: string;
 	sentAt: Date | null;
 	openedAt: Date | null;
+	/** "host" when the host added the guest, "event-link" when they joined through the event link. */
+	joinedVia: GuestJoinedVia;
 	/** True when another guest of the event has the same name. */
 	hasDuplicateName: boolean;
 	/** The guest's RSVP, or null when they have not answered. */
@@ -69,6 +74,7 @@ export type GuestExportRow = {
 	seatLimit: number;
 	/** The name of the card design the guest sees. */
 	design: string;
+	joinedVia: GuestJoinedVia;
 };
 
 export type GuestExport = {
@@ -183,6 +189,7 @@ function toGuest(
 		code: row.code,
 		sentAt: row.sentAt,
 		openedAt: row.openedAt,
+		joinedVia: row.joinedVia,
 		hasDuplicateName: (nameCounts.get(nameKey(row.name)) ?? 0) > 1,
 		rsvp: rsvpRow
 			? { attending: rsvpRow.attending, partySize: rsvpRow.partySize, updatedAt: rsvpRow.updatedAt }
@@ -200,7 +207,8 @@ function toExportRow(entry: Guest, eventDesignId: DesignId): GuestExportRow {
 		rsvp: !entry.rsvp ? "No answer" : entry.rsvp.attending ? "Coming" : "Not coming",
 		partySize: entry.rsvp ? entry.rsvp.partySize : null,
 		seatLimit: entry.seatLimit,
-		design: designs[entry.designId ?? eventDesignId].name
+		design: designs[entry.designId ?? eventDesignId].name,
+		joinedVia: entry.joinedVia
 	};
 }
 

@@ -7,7 +7,7 @@ import type { RsvpAnswer } from "@/features/invitations/schemas/rsvp-schemas";
 import type { RsvpResult } from "@/features/invitations/types/rsvp";
 import { invitationCodeSchema } from "@/features/invitations/utils/invitation-page";
 import { isLockConflict } from "@/features/invitations/utils/lock-conflict";
-import { isRsvpClosed } from "@/features/invitations/utils/rsvp-window";
+import { fitsSeatLimit, isRsvpClosed } from "@/features/invitations/utils/rsvp-window";
 
 // RSVPs, the guest side of the invitation module: a guest gives, changes or
 // cancels their answer with their invitation code. Merged into
@@ -26,15 +26,6 @@ export type RsvpOperations = {
 
 const unavailable: RsvpResult = { status: "unavailable" };
 const closed: RsvpResult = { status: "closed" };
-
-// Checked against the guest's current seat limit on every change, so after
-// the host lowers it the guest's next answer has to fit.
-function fitsSeatLimit(answer: RsvpAnswer, seatLimit: number): boolean {
-	if (!Number.isInteger(answer.partySize)) return false;
-	return answer.attending
-		? answer.partySize >= 1 && answer.partySize <= seatLimit
-		: answer.partySize === 0;
-}
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 

@@ -1,5 +1,5 @@
 import { toCsv } from "./to-csv";
-import type { GuestExport } from "@/features/invitations/utils/guest-list";
+import type { GuestExport, GuestJoinedVia } from "@/features/invitations/utils/guest-list";
 import type { Invitations } from "@/features/invitations/utils/invitations";
 
 export const guestCsvHeader = [
@@ -10,12 +10,18 @@ export const guestCsvHeader = [
 	"RSVP",
 	"Party size",
 	"Seat limit",
-	"Design"
+	"Design",
+	"Joined via"
 ] as const;
 
 const yesNo = (value: boolean) => (value ? "Yes" : "No");
 
-/** The guest list as CSV text: Sent and Opened as Yes or No, Party size empty until the guest answers. */
+const joinedViaLabels: Record<GuestJoinedVia, string> = {
+	host: "Host",
+	"event-link": "Event link"
+};
+
+/** The guest list as CSV text, with Sent and Opened as Yes or No, Party size empty until the guest answers, Joined via as Host or Event link. */
 export function guestListCsv(guestExport: GuestExport): string {
 	return toCsv([
 		[...guestCsvHeader],
@@ -27,7 +33,8 @@ export function guestListCsv(guestExport: GuestExport): string {
 			row.rsvp,
 			row.partySize === null ? "" : String(row.partySize),
 			String(row.seatLimit),
-			row.design
+			row.design,
+			joinedViaLabels[row.joinedVia]
 		])
 	]);
 }

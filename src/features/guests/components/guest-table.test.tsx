@@ -43,6 +43,25 @@ describe("GuestTable", () => {
 		expect(within(eventDesign).queryByText(/ design$/)).toBeNull();
 	});
 
+	it("should mark only the guests who joined via the event link", () => {
+		renderWithProviders(
+			<GuestTable
+				guests={[
+					row({ name: "Karim Ahmed", joinedVia: "event-link" }),
+					row({ name: "Salma Begum", joinedVia: "host" })
+				]}
+				defaultSeatLimit={2}
+				eventDesignId="red-and-gold"
+				onSave={vi.fn()}
+				onRemove={vi.fn()}
+			/>
+		);
+
+		const [, selfJoined, hostAdded] = screen.getAllByRole("row");
+		expect(within(selfJoined).getByText("Joined via event link")).toBeVisible();
+		expect(within(hostAdded).queryByText("Joined via event link")).toBeNull();
+	});
+
 	it("should save the design picked for a guest in the edit dialog", async () => {
 		const onSave = vi.fn().mockResolvedValue({ ok: true });
 		const { user } = renderWithProviders(

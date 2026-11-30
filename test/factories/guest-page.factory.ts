@@ -11,7 +11,8 @@ type GuestPageOverrides = {
 	details?: Partial<EventDetails>;
 	designId?: DesignId;
 	code?: string;
-	guestName?: string;
+	/** Null for an event link visitor, greeted without a name. */
+	guestName?: string | null;
 	seatLimit?: number;
 	rsvp?: GuestRsvp | null;
 	rsvpClosed?: boolean;
@@ -27,7 +28,7 @@ export function buildGuestPage(overrides: GuestPageOverrides = {}): GuestPageCon
 		designId: overrides.designId ?? "red-and-gold",
 		details: buildEventDetails(overrides.details),
 		guest: {
-			name: overrides.guestName ?? "Rahim Uddin",
+			name: overrides.guestName === undefined ? "Rahim Uddin" : overrides.guestName,
 			seatLimit: overrides.seatLimit ?? 2,
 			rsvp: overrides.rsvp ?? null
 		}

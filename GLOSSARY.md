@@ -67,6 +67,10 @@ _Avoid_: Bangla date, Bangabda date
 One guest's personal link to an event. It greets the guest by name and holds that guest's RSVP.
 _Avoid_: Invite link, card
 
+**Event link**:
+One link per event that anyone can open to see the card and RSVP. Someone who RSVPs through it gives their name and joins the guest list with an invitation of their own. The host turns it on, and can turn it off or reset it.
+_Avoid_: Invite link, public link, open invitation, general link
+
 **Guest page**:
 What a guest sees when they open their invitation: the greeting, the card, the event details and the RSVP.
 _Avoid_: Invitation page, landing page

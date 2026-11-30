@@ -3,7 +3,7 @@
 import { MinusSignIcon, PlusSignIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId } from "react";
-import { type Control, Controller } from "react-hook-form";
+import { type Control, Controller, type FieldPathByValue, type FieldValues } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -12,11 +12,10 @@ import type { EventLanguage } from "@/features/card-content/types/event-language
 import { formatNumber } from "@/features/card-content/utils/format";
 import { stepperButtonClass } from "@/features/guest-page/utils/guest-page-classes";
 import type { RsvpText } from "@/features/guest-page/utils/guest-page-text";
-import type { RsvpFormValues } from "@/features/invitations/schemas/rsvp-schemas";
 
-type PartySizeStepperProps = {
-	control: Control<RsvpFormValues>;
-	name: "partySize";
+type PartySizeStepperProps<Values extends FieldValues> = {
+	control: Control<Values>;
+	name: FieldPathByValue<Values, number>;
 	max: number;
 	text: RsvpText;
 	language: EventLanguage;
@@ -25,9 +24,16 @@ type PartySizeStepperProps = {
 /**
  * How many people are coming, from 1 to the seat limit, with one-fewer and
  * one-more buttons. The count is an <output>, so it shows Bengali digits on
- * Bengali events, which a number input cannot.
+ * Bengali events, which a number input cannot. Both the RSVP form and the
+ * event link's join form use it.
  */
-export function PartySizeStepper({ control, name, max, text, language }: PartySizeStepperProps) {
+export function PartySizeStepper<Values extends FieldValues>({
+	control,
+	name,
+	max,
+	text,
+	language
+}: PartySizeStepperProps<Values>) {
 	const outputId = useId();
 	return (
 		<Controller

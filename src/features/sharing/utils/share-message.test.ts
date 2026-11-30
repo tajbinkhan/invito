@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildShareMessage, defaultShareTemplate } from "@/features/sharing/utils/share-message";
+import type { EventLanguage } from "@/features/card-content/types/event-language";
+import {
+	buildEventLinkMessage,
+	buildShareMessage,
+	defaultShareTemplate
+} from "@/features/sharing/utils/share-message";
 
 const link = "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv";
 
@@ -74,4 +79,84 @@ describe("buildShareMessage", () => {
 
 		expect(message).toBe(`{name} {Guest} ${link}`);
 	});
+});
+
+const eventLink = "https://invito.test/e/AbCdEfGhIjKlMnOpQrStUv";
+
+/** Share settings with the host's own message, as getShareSettings returns them. */
+function ownMessage(template: string, language: EventLanguage = "en") {
+	return { template, isDefault: false, language, eventTitle: "Holud" };
+}
+
+describe("buildEventLinkMessage", () => {
+	it("should drop the greeting line and the blank line after it when the host's message greets {guest}", () => {
+		const message = buildEventLinkMessage(
+			{
+				...ownMessage("Dear {guest},\n\nYou are invited to {event}.\n{link}"),
+				eventTitle: "Walima"
+			},
+			eventLink
+		);
+
+		expect(message).toBe(`You are invited to Walima.\n${eventLink}`);
+	});
+
+	it.each([
+		["Hi {guest}! Come to {event}: {link}", `Hi! Come to Holud: ${eventLink}`],
+		["Join us, {guest}, at {event}. {link}", `Join us, at Holud. ${eventLink}`],
+		["Come to {event}, {guest}! {link}", `Come to Holud! ${eventLink}`],
+		["{guest}, you are invited to {event}. {link}", `you are invited to Holud. ${eventLink}`],
+		["Dear {guest}, you're invited to {event}. {link}", `You're invited to Holud. ${eventLink}`],
+		["প্রিয় {guest}, {event} অনুষ্ঠানে আসুন। {link}", `Holud অনুষ্ঠানে আসুন। ${eventLink}`]
+	])(
+		"should take {guest} out of the sentence when the host's message is %j",
+		(template, expected) => {
+			const message = buildEventLinkMessage(ownMessage(template), eventLink);
+
+			expect(message).toBe(expected);
+		}
+	);
+
+	it("should keep the host's message as written when it has no {guest}", () => {
+		const message = buildEventLinkMessage(
+			ownMessage("Everyone is welcome at {event}!\n\n{link}", "bn"),
+			eventLink
+		);
+
+		expect(message).toBe(`Everyone is welcome at Holud!\n\n${eventLink}`);
+	});
+
+	it.each([
+		[
+			"en",
+			"Walima Invitation",
+			`You're invited!\n\nWalima Invitation\n\nPlease open the invitation here:\n${eventLink}`
+		],
+		[
+			"bn",
+			"ওয়ালিমার দাওয়াত",
+			`আপনাকে সাদর আমন্ত্রণ।\n\nওয়ালিমার দাওয়াত\n\nআমন্ত্রণপত্রটি এখানে দেখুন:\n${eventLink}`
+		]
+	] as const)(
+		"should use the %s default that names no one when the host has not written a message",
+		(language, eventTitle, expected) => {
+			const message = buildEventLinkMessage(
+				{ template: defaultShareTemplate(language), isDefault: true, language, eventTitle },
+				eventLink
+			);
+
+			expect(message).toBe(expected);
+		}
+	);
+
+	it.each(["", "   ", "\n\t \n"])(
+		"should use the default that names no one when the host's message is %j",
+		template => {
+			const message = buildEventLinkMessage(ownMessage(template), eventLink);
+
+			expect(message).toBe(
+				`You're invited!\n\nHolud\n\nPlease open the invitation here:\n${eventLink}`
+			);
+		}
+	);
 });

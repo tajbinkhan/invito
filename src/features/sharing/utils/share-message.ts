@@ -46,3 +46,81 @@ export function buildShareMessage({
 	const message = template.replace(placeholderPattern, (_, name: string) => values[name]);
 	return template.includes(shareMessagePlaceholders.link) ? message : `${message}\n${link}`;
 }
+
+/** The event's share settings, in the shape getShareSettings returns them. */
+export type EventLinkMessageSettings = {
+	/** The host's own message, or the default one in the event language. */
+	template: string;
+	/** True while the host has not written their own message. */
+	isDefault: boolean;
+	language: EventLanguage;
+	eventTitle: string;
+};
+
+// The event link goes to many people at once, so its default greets no one,
+// in the same words as the event link page's greeting.
+const defaultEventLinkTemplates: Record<EventLanguage, string> = {
+	bn: "আপনাকে সাদর আমন্ত্রণ।\n\n{event}\n\nআমন্ত্রণপত্রটি এখানে দেখুন:\n{link}",
+	en: "You're invited!\n\n{event}\n\nPlease open the invitation here:\n{link}"
+};
+
+// A line that only greets the guest, with {guest}, no other placeholder and
+// nothing but punctuation after it, as in "Dear {guest}," or "প্রিয় {guest},".
+const greetingLinePattern = /^[^{}]*\{guest\}[^\p{L}\p{M}\p{N}{}]*$/u;
+
+/** The template with every {guest} taken out, so no one is greeted by name. */
+function withoutGuest(template: string): string {
+	const lines = template.split("\n");
+	const kept: string[] = [];
+	for (let index = 0; index < lines.length; index++) {
+		if (greetingLinePattern.test(lines[index])) {
+			if (lines[index + 1]?.trim() === "") index++;
+			continue;
+		}
+		kept.push(withoutGuestInSentence(lines[index]));
+	}
+	return kept.join("\n");
+}
+
+// A greeting word and {guest} that open a line and end in a comma, as in
+// "Dear {guest}, you're" or "প্রিয় {guest}, আপনি". The first letter after
+// them is kept, to start the line again in capitals.
+const openingGreetingPattern = /^([ \t]*)[^\s{},]+[ \t]+\{guest\}[ \t]*,[ \t]*(\S)/;
+
+/**
+ * One line with {guest} taken out of its sentence, along with the comma or
+ * space that set the name off. "Join us, {guest}, at" becomes "Join us, at",
+ * "Hi {guest}!" becomes "Hi!" and "{guest}, you are" becomes "you are". A
+ * greeting word before the name goes too, so "Dear {guest}, you're" becomes
+ * "You're".
+ */
+function withoutGuestInSentence(line: string): string {
+	return line
+		.replace(
+			openingGreetingPattern,
+			(_, indent: string, first: string) => `${indent}${first.toUpperCase()}`
+		)
+		.replace(/,[ \t]*\{guest\}[ \t]*(?=,)/g, "")
+		.replace(/,[ \t]*\{guest\}/g, "")
+		.replace(/^([ \t]*)\{guest\}[ \t]*,?[ \t]*/, "$1")
+		.replace(/[ \t]*\{guest\}/g, "");
+}
+
+/**
+ * The message for sharing the event link, filled in like a guest's message.
+ * It is the host's message without the {guest} greeting, or the unnamed
+ * default in the event language when the host has not written one or left
+ * only blank space.
+ */
+export function buildEventLinkMessage(
+	{ template, isDefault, language, eventTitle }: EventLinkMessageSettings,
+	link: string
+): string {
+	const own = !isDefault && template.trim() !== "";
+	return buildShareMessage({
+		template: own ? withoutGuest(template) : defaultEventLinkTemplates[language],
+		guestName: "",
+		eventTitle,
+		link
+	});
+}

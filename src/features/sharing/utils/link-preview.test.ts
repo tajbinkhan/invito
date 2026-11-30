@@ -1,7 +1,12 @@
 import { buildGuestPage } from "../../../../test/factories/guest-page.factory";
 import { describe, expect, it } from "vitest";
 
-import { invitationLink, invitationMetadata } from "@/features/sharing/utils/link-preview";
+import {
+	eventLinkMetadata,
+	eventLinkUrl,
+	invitationLink,
+	invitationMetadata
+} from "@/features/sharing/utils/link-preview";
 
 const appUrl = "https://invito.test";
 const code = "AbCdEfGhIjKlMnOpQrStUv";
@@ -118,5 +123,78 @@ describe("invitationLink", () => {
 		["an app URL with a trailing slash", "https://invito.test/"]
 	])("should give the guest page's full address for %s", (_, url) => {
 		expect(invitationLink(url, code)).toBe("https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv");
+	});
+});
+
+describe("eventLinkMetadata", () => {
+	it("should give the event link the event's title and date in English", () => {
+		const page = buildGuestPage({
+			designId: "navy-jali",
+			guestName: null,
+			details: { language: "en", title: "Walima Invitation" }
+		});
+
+		const metadata = eventLinkMetadata({ status: "available", page }, appUrl, code);
+
+		expect(metadata).toMatchObject({
+			...privacy,
+			manifest: null,
+			title: { absolute: "Walima Invitation" },
+			description: "Saturday, 12 December 2026 · Sample Community Hall",
+			openGraph: {
+				title: "Walima Invitation",
+				description: "Saturday, 12 December 2026 · Sample Community Hall",
+				type: "website",
+				url: "https://invito.test/e/AbCdEfGhIjKlMnOpQrStUv",
+				locale: "en_US"
+			},
+			twitter: {
+				card: "summary_large_image",
+				title: "Walima Invitation",
+				description: "Saturday, 12 December 2026 · Sample Community Hall"
+			}
+		});
+	});
+
+	it("should write a Bengali event link's tags in Bengali", () => {
+		const page = buildGuestPage({
+			designId: "jamdani",
+			guestName: null,
+			details: { language: "bn", title: "ওয়ালিমার দাওয়াত" }
+		});
+
+		const metadata = eventLinkMetadata({ status: "available", page }, appUrl, code);
+
+		expect(metadata).toMatchObject({
+			title: { absolute: "ওয়ালিমার দাওয়াত" },
+			openGraph: { title: "ওয়ালিমার দাওয়াত", locale: "bn_BD" }
+		});
+	});
+
+	// The picture comes from src/app/e/[code]/opengraph-image.ts.
+	it("should leave the og:image and twitter:image tags to the generated picture", () => {
+		const page = buildGuestPage({ designId: "navy-jali", guestName: null });
+
+		const metadata = eventLinkMetadata({ status: "available", page }, appUrl, code);
+
+		expect(metadata.openGraph).not.toHaveProperty("images");
+		expect(metadata.twitter).not.toHaveProperty("images");
+	});
+
+	it("should give an unavailable event link generic tags with no event details", () => {
+		expect(eventLinkMetadata({ status: "unavailable" }, appUrl, code)).toEqual({
+			...privacy,
+			manifest: null,
+			title: { absolute: "Invitation | Invito" }
+		});
+	});
+});
+
+describe("eventLinkUrl", () => {
+	it.each([
+		["an app URL", "https://invito.test"],
+		["an app URL with a trailing slash", "https://invito.test/"]
+	])("should give the event link's full address for %s", (_, url) => {
+		expect(eventLinkUrl(url, code)).toBe("https://invito.test/e/AbCdEfGhIjKlMnOpQrStUv");
 	});
 });

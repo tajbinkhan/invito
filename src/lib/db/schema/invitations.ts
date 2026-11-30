@@ -27,6 +27,10 @@ export const eventLanguageEnum = pgEnum("event_language", eventLanguages);
 
 export const eventStatusEnum = pgEnum("event_status", ["draft", "published"]);
 
+// How a guest came to be on the guest list. The host added them, or they
+// joined through the event link (ADR 0008).
+export const guestJoinedViaEnum = pgEnum("guest_joined_via", ["host", "event-link"]);
+
 export const event = pgTable(
 	"event",
 	{
@@ -60,6 +64,12 @@ export const event = pgTable(
 		// The host's share message template ({guest}, {event}, {link}). Null:
 		// the default message in the event language.
 		shareMessage: text("share_message"),
+		// The event link's code, 16 random bytes in base64url like a guest's
+		// code (ADR 0008). Null until the host first turns the event link on.
+		eventLinkCode: text("event_link_code").unique(),
+		// Turning the event link off keeps its code, so turning it on again
+		// brings the same address back.
+		eventLinkOn: boolean("event_link_on").notNull().default(false),
 		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()
@@ -105,6 +115,8 @@ export const guest = pgTable(
 		listOrder: integer("list_order").generatedAlwaysAsIdentity().notNull(),
 		sentAt: timestamp("sent_at", { withTimezone: true }),
 		openedAt: timestamp("opened_at", { withTimezone: true }),
+		// Defaults to "host", so guests added before the event link existed stay "host".
+		joinedVia: guestJoinedViaEnum("joined_via").notNull().default("host"),
 		createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.defaultNow()
