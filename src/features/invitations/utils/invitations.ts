@@ -12,6 +12,10 @@ import {
 } from "@/features/designs/schemas/design-id";
 import { type EventDetails, type Inviter } from "@/features/invitations/schemas/event-schemas";
 import { idSchema } from "@/features/invitations/schemas/id-schema";
+import {
+	type EventLinkOperations,
+	createEventLinkOperations
+} from "@/features/invitations/utils/event-link";
 import { toHostEvent } from "@/features/invitations/utils/event-mapping";
 import {
 	type GuestOperations,
@@ -66,6 +70,7 @@ export type EventSummary = {
 };
 
 export type Invitations = EventOperations &
+	EventLinkOperations &
 	GuestOperations &
 	InvitationPageOperations &
 	RsvpOperations &
@@ -146,6 +151,7 @@ export function createInvitations(db: Database, options: InvitationsOptions = {}
 	const now = options.now ?? (() => new Date());
 	return {
 		...createEventOperations(db, now),
+		...createEventLinkOperations(db, now),
 		...createGuestOperations(db),
 		...createInvitationPageOperations(db, now),
 		...createRsvpOperations(db, now),

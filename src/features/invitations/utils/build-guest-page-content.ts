@@ -15,8 +15,11 @@ export type GuestPageInput = {
 	code?: string;
 	designId: DesignId;
 	details: EventDetails;
-	/** `rsvp` is the guest's answer on record; leave it out for a preview's sample guest. */
-	guest: { name: string; seatLimit: number; rsvp?: GuestRsvp | null };
+	/**
+	 * `rsvp` is the guest's answer on record; leave it out for a preview's
+	 * sample guest. `name` is null for an event link visitor.
+	 */
+	guest: { name: string | null; seatLimit: number; rsvp?: GuestRsvp | null };
 	/** The time the page is built, for whether RSVPs are closed. Left out, they are open. */
 	now?: Date;
 };

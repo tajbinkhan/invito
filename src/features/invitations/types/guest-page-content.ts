@@ -14,12 +14,14 @@ export type GuestPageInviter = {
 
 /**
  * Everything one guest's page shows. openInvitation builds it for a real
- * guest; the host's preview builds it for a sample guest.
+ * guest; the host's preview builds it for a sample guest; openEventLink
+ * builds it for a visitor nobody has named yet.
  */
 export type GuestPageContent = {
 	language: EventLanguage;
 	designId: DesignId;
-	guestName: string;
+	/** Null on the event link, whose greeting names no one (ADR 0008). */
+	guestName: string | null;
 	/** How many people the guest may bring, themselves included. */
 	seatLimit: number;
 	/** The event's start as an instant. The countdown counts down to it. */

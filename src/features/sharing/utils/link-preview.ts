@@ -32,6 +32,26 @@ export function invitationLink(appUrl: string, code: string): string {
 	return new URL(`/i/${code}`, appUrl).toString();
 }
 
+/** An event link's full address (ADR 0008), from the app's own URL. */
+export function eventLinkUrl(appUrl: string, code: string): string {
+	return new URL(`/e/${code}`, appUrl).toString();
+}
+
+const unavailableMetadata = {
+	...privacy,
+	...notInstallable,
+	title: { absolute: "Invitation | Invito" }
+} satisfies Metadata;
+
+/**
+ * The event link page's metadata: the event's title, with the same privacy
+ * tags as the guest page, because anyone holding the link can open it.
+ */
+export function eventLinkMetadata(result: OpenInvitationResult): Metadata {
+	if (result.status === "unavailable") return unavailableMetadata;
+	return { ...privacy, ...notInstallable, title: { absolute: result.page.card.title } };
+}
+
 /**
  * The guest page's metadata: the personal title in the event language. An
  * unavailable invitation gets generic tags, so the link says nothing about the
@@ -42,11 +62,14 @@ export function invitationMetadata(
 	appUrl: string,
 	code: string
 ): Metadata {
-	if (result.status === "unavailable")
-		return { ...privacy, ...notInstallable, title: { absolute: "Invitation | Invito" } };
+	if (result.status === "unavailable") return unavailableMetadata;
 
 	const { page } = result;
-	const title = invitedTitle[page.language](page.guestName, page.card.title);
+	// openInvitation always names the guest; only the event link has no name.
+	const title =
+		page.guestName === null
+			? page.card.title
+			: invitedTitle[page.language](page.guestName, page.card.title);
 	const description = `${page.card.dateLabel} · ${page.card.venueName}`;
 	return {
 		...privacy,

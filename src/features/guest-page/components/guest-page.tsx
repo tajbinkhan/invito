@@ -90,8 +90,14 @@ export function GuestPage({ page, mode, rsvpActions, intro, children }: GuestPag
 					</Badge>
 				) : null}
 				<p className="gp-greeting mb-3 shrink-0 text-center">
-					<span className="gp-muted">{text.dear} </span>
-					<span className="gp-name">{page.guestName}</span>
+					{page.guestName === null ? (
+						<span className="gp-name">{text.unnamedGreeting}</span>
+					) : (
+						<>
+							<span className="gp-muted">{text.dear} </span>
+							<span className="gp-name">{page.guestName}</span>
+						</>
+					)}
 				</p>
 				<div className="flex min-h-0 w-full flex-1 items-start justify-center">
 					<div ref={intro?.cardSlotRef} className="gp-card-slot aspect-5/7 h-full max-w-full">

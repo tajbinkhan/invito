@@ -33,6 +33,10 @@ import { designsInUse } from "@/features/events/utils/designs-in-use";
 import { EventGuests, EventGuestsSkeleton } from "@/features/guests/components/event-guests";
 import { invitations } from "@/features/invitations/utils/app-invitations";
 import { zonedDateTimeToInstant } from "@/features/invitations/utils/zoned-time";
+import {
+	EventLinkPanel,
+	EventLinkPanelSkeleton
+} from "@/features/sharing/components/event-link-panel";
 import { EventShare, EventShareSkeleton } from "@/features/sharing/components/event-share";
 import { UnsavedChangesProvider } from "@/features/unsaved-changes/components/unsaved-changes-provider";
 
@@ -183,13 +187,18 @@ export async function EditEventScreen({ eventId }: { eventId: string }) {
 						/>
 					}
 					guests={
-						<Suspense fallback={<EventGuestsSkeleton />}>
-							<EventGuests
-								eventId={event.id}
-								canShare={event.status === "published"}
-								rsvpDeadline={event.details.rsvpDeadline}
-							/>
-						</Suspense>
+						<div className="flex flex-col gap-6">
+							<Suspense fallback={<EventLinkPanelSkeleton />}>
+								<EventLinkPanel eventId={event.id} />
+							</Suspense>
+							<Suspense fallback={<EventGuestsSkeleton />}>
+								<EventGuests
+									eventId={event.id}
+									canShare={event.status === "published"}
+									rsvpDeadline={event.details.rsvpDeadline}
+								/>
+							</Suspense>
+						</div>
 					}
 					share={
 						<Suspense fallback={<EventShareSkeleton />}>

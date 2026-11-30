@@ -10,6 +10,8 @@ export type CountdownUnit = "days" | "hours" | "minutes" | "seconds";
 export type GuestPageText = {
 	/** Before the guest's name: "প্রিয় {name}". */
 	dear: string;
+	/** The greeting on the event link, which names no one. */
+	unnamedGreeting: string;
 	/** Name of the card for screen readers. */
 	card: string;
 	details: string;
@@ -105,6 +107,7 @@ const englishUnits: Record<CountdownUnit, [one: string, other: string]> = {
 export const guestPageText: Record<EventLanguage, GuestPageText> = {
 	bn: {
 		dear: "প্রিয়",
+		unnamedGreeting: "আপনাকে সাদর আমন্ত্রণ",
 		card: "আমন্ত্রণপত্র",
 		details: "বিস্তারিত",
 		showDetails: "বিস্তারিত দেখুন",
@@ -171,6 +174,7 @@ export const guestPageText: Record<EventLanguage, GuestPageText> = {
 	},
 	en: {
 		dear: "Dear",
+		unnamedGreeting: "You're invited",
 		card: "Invitation card",
 		details: "Details",
 		showDetails: "Show details",

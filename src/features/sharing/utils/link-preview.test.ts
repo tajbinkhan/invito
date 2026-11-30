@@ -1,7 +1,12 @@
 import { buildGuestPage } from "../../../../test/factories/guest-page.factory";
 import { describe, expect, it } from "vitest";
 
-import { invitationLink, invitationMetadata } from "@/features/sharing/utils/link-preview";
+import {
+	eventLinkMetadata,
+	eventLinkUrl,
+	invitationLink,
+	invitationMetadata
+} from "@/features/sharing/utils/link-preview";
 
 const appUrl = "https://invito.test";
 const code = "AbCdEfGhIjKlMnOpQrStUv";
@@ -118,5 +123,39 @@ describe("invitationLink", () => {
 		["an app URL with a trailing slash", "https://invito.test/"]
 	])("should give the guest page's full address for %s", (_, url) => {
 		expect(invitationLink(url, code)).toBe("https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv");
+	});
+});
+
+describe("eventLinkMetadata", () => {
+	it("should keep the event link page out of search engines and send no referrer", () => {
+		const page = buildGuestPage({
+			guestName: null,
+			details: { language: "en", title: "Walima Invitation" }
+		});
+
+		const metadata = eventLinkMetadata({ status: "available", page });
+
+		expect(metadata).toMatchObject({
+			...privacy,
+			manifest: null,
+			title: { absolute: "Walima Invitation" }
+		});
+	});
+
+	it("should give an unavailable event link generic tags", () => {
+		expect(eventLinkMetadata({ status: "unavailable" })).toEqual({
+			...privacy,
+			manifest: null,
+			title: { absolute: "Invitation | Invito" }
+		});
+	});
+});
+
+describe("eventLinkUrl", () => {
+	it.each([
+		["an app URL", "https://invito.test"],
+		["an app URL with a trailing slash", "https://invito.test/"]
+	])("should give the event link's full address for %s", (_, url) => {
+		expect(eventLinkUrl(url, code)).toBe("https://invito.test/e/AbCdEfGhIjKlMnOpQrStUv");
 	});
 });
