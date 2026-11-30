@@ -1,7 +1,7 @@
 import { loadEventLink } from "@/features/guest-page/utils/load-event-link";
 import { renderInvitationImage } from "@/features/sharing/utils/invitation-image";
 
-// The square picture WhatsApp shows for the event link: the same picture as a
+// The square picture WhatsApp shows for the event link. It is the same picture as a
 // guest's invitation, the design with the event's names (ADR 0007). It never
 // has a guest's name, and an unavailable event link gets the design with no
 // words. Next.js adds it to the page's og:image tags.

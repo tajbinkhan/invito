@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { type SQL, and, eq, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 
 import { event, guest, rsvp } from "@/lib/db/schema";
@@ -19,7 +19,7 @@ import { isLockConflict } from "@/features/invitations/utils/lock-conflict";
 import { ownedEvent } from "@/features/invitations/utils/owned-event";
 import { fitsSeatLimit, isRsvpClosed } from "@/features/invitations/utils/rsvp-window";
 
-// The event link (ADR 0008): one link per event that anyone can open. The
+// The event link (ADR 0008) is one link per event that anyone can open. The
 // host turns it on, off or resets it here; visitors open it by its code.
 // Merged into createInvitations.
 
@@ -41,10 +41,10 @@ export type EventLinkOperations = {
 	/**
 	 * The event's page for a visitor, with a greeting that names no one. Unavailable
 	 * when the link is off, the code was reset, or the event is a draft or gone.
-	 * `viewerHostId` is the signed-in host, or null (or left out) when signed
-	 * out. When that host owns the event, the result is their preview.
+	 * `viewerHostId` is the signed-in host, or null when signed out. When that
+	 * host owns the event, the result is their preview.
 	 */
-	openEventLink(code: string, viewerHostId?: string | null): Promise<OpenEventLinkResult>;
+	openEventLink(code: string, viewerHostId: string | null): Promise<OpenEventLinkResult>;
 	/**
 	 * Adds a visitor to the guest list with their RSVP, in one transaction. The
 	 * new guest has the event's seat limit and design, counts as opened from
@@ -57,7 +57,7 @@ export type EventLinkOperations = {
 	joinEventLink(
 		code: string,
 		join: EventLinkJoin,
-		viewerHostId?: string | null
+		viewerHostId: string | null
 	): Promise<JoinEventLinkResult>;
 	/**
 	 * Whether `invitationCode` is a guest of the event this link opens. False
@@ -78,6 +78,22 @@ type StateRow = { on: boolean; code: string | null; status: "draft" | "published
 
 function toState(row: StateRow): EventLinkState {
 	return { on: row.on, code: row.code, published: row.status === "published" };
+}
+
+/**
+ * The condition for an event whose link works with this code. The link is on,
+ * the code is its current one and the event is published. Null when the code
+ * is malformed, so no query runs.
+ */
+function workingEventLink(code: string): SQL | null {
+	if (!invitationCodeSchema.safeParse(code).success) return null;
+	return (
+		and(
+			eq(event.eventLinkCode, code),
+			eq(event.eventLinkOn, true),
+			eq(event.status, "published")
+		) ?? null
+	);
 }
 
 const unavailable: OpenEventLinkResult = { status: "unavailable" };
@@ -122,14 +138,11 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 			return update(hostId, eventId, { eventLinkCode: createInvitationCode() });
 		},
 
-		async openEventLink(code, viewerHostId = null) {
-			if (!invitationCodeSchema.safeParse(code).success) return unavailable;
+		async openEventLink(code, viewerHostId) {
+			const working = workingEventLink(code);
+			if (!working) return unavailable;
 			const row = await db.query.event.findFirst({
-				where: and(
-					eq(event.eventLinkCode, code),
-					eq(event.eventLinkOn, true),
-					eq(event.status, "published")
-				),
+				where: working,
 				with: { inviters: true }
 			});
 			if (!row) return unavailable;
@@ -139,7 +152,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 			return {
 				status: "available",
 				preview: eventRow.hostId === viewerHostId,
-				// No code: the visitor has no invitation yet, so no calendar file.
+				// No code, because the visitor has no invitation yet, so no calendar file.
 				page: buildGuestPageContent({
 					designId: hostEvent.designId,
 					details: hostEvent.details,
@@ -149,11 +162,12 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 			};
 		},
 
-		async joinEventLink(code, join, viewerHostId = null) {
-			if (!invitationCodeSchema.safeParse(code).success) return joinUnavailable;
+		async joinEventLink(code, join, viewerHostId) {
+			const working = workingEventLink(code);
+			if (!working) return joinUnavailable;
 			try {
 				return await db.transaction(async tx => {
-					// A share lock on the event: joiners never wait for each other,
+					// A share lock on the event, so joiners never wait for each other,
 					// and the host can't delete the event or turn the link off
 					// halfway through a join.
 					await tx.execute(sql`set local lock_timeout = '3s'`);
@@ -166,13 +180,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 							defaultSeatLimit: event.defaultSeatLimit
 						})
 						.from(event)
-						.where(
-							and(
-								eq(event.eventLinkCode, code),
-								eq(event.eventLinkOn, true),
-								eq(event.status, "published")
-							)
-						)
+						.where(working)
 						.for("share");
 					if (!found) return joinUnavailable;
 					if (found.hostId === viewerHostId) return { status: "preview" };
@@ -182,7 +190,7 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 						return { status: "party-size", seatLimit: found.defaultSeatLimit };
 					}
 
-					// No seat limit or design override: the event's apply.
+					// No seat limit or design override, so the event's apply.
 					const [joined] = await tx
 						.insert(guest)
 						.values({
@@ -212,20 +220,14 @@ export function createEventLinkOperations(db: Database, now: () => Date): EventL
 		},
 
 		async isEventLinkGuest(code, invitationCode) {
-			if (!invitationCodeSchema.safeParse(code).success) return false;
+			const working = workingEventLink(code);
+			if (!working) return false;
 			if (!invitationCodeSchema.safeParse(invitationCode).success) return false;
 			const [found] = await db
 				.select({ id: guest.id })
 				.from(guest)
 				.innerJoin(event, eq(guest.eventId, event.id))
-				.where(
-					and(
-						eq(guest.code, invitationCode),
-						eq(event.eventLinkCode, code),
-						eq(event.eventLinkOn, true),
-						eq(event.status, "published")
-					)
-				);
+				.where(and(eq(guest.code, invitationCode), working));
 			return found !== undefined;
 		}
 	};

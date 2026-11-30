@@ -13,7 +13,7 @@ export function isRsvpClosed(
 }
 
 /**
- * True when the answer fits the seat limit: attending with a party size from
+ * True when the answer fits the seat limit, which means attending with a party size from
  * 1 to the limit, or not attending with 0. Giving an RSVP checks it against
  * the guest's current seat limit, so after the host lowers it the guest's next
  * answer has to fit; joining by the event link checks it against the event's default.

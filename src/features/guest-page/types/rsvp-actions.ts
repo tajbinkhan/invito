@@ -15,7 +15,7 @@ export type RsvpActions = {
 
 /**
  * What the event link page calls to add the visitor to the guest list with
- * their RSVP: the join Server Action bound to the event link's code. A
+ * their RSVP. It is the join Server Action bound to the event link's code. A
  * preview passes none, so it can never add a guest.
  */
 export type EventLinkJoinAction = (

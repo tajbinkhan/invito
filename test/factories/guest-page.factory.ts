@@ -11,7 +11,7 @@ type GuestPageOverrides = {
 	details?: Partial<EventDetails>;
 	designId?: DesignId;
 	code?: string;
-	/** Null: an event link visitor, greeted without a name. */
+	/** Null for an event link visitor, greeted without a name. */
 	guestName?: string | null;
 	seatLimit?: number;
 	rsvp?: GuestRsvp | null;

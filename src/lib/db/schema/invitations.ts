@@ -1,6 +1,3 @@
-// Relative imports: drizzle-kit loads this file without the "@/" alias.
-import { eventLanguages } from "../../../features/card-content/types/event-language";
-import { eventTypes } from "../../../features/card-content/types/event-type";
 import { relations, sql } from "drizzle-orm";
 import {
 	boolean,
@@ -15,6 +12,9 @@ import {
 	uuid
 } from "drizzle-orm/pg-core";
 
+// Relative imports: drizzle-kit loads this file without the "@/" alias.
+import { eventLanguages } from "../../../features/card-content/types/event-language";
+import { eventTypes } from "../../../features/card-content/types/event-type";
 import { user } from "./auth";
 
 // Events, their inviters, their guests and the guests' RSVPs. Read and write them only through
@@ -27,7 +27,7 @@ export const eventLanguageEnum = pgEnum("event_language", eventLanguages);
 
 export const eventStatusEnum = pgEnum("event_status", ["draft", "published"]);
 
-// How a guest came to be on the guest list: the host added them, or they
+// How a guest came to be on the guest list. The host added them, or they
 // joined through the event link (ADR 0008).
 export const guestJoinedViaEnum = pgEnum("guest_joined_via", ["host", "event-link"]);
 

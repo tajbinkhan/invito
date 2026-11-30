@@ -60,7 +60,7 @@ export type EventLinkJoinFormValues = z.infer<ReturnType<typeof eventLinkJoinFor
  * The same schema for the join Server Action. The event's seat limit is not
  * known until the invitation module loads the event, so this allows up to the
  * largest seat limit and the module checks the event's own. Its messages are
- * never shown: the action answers malformed input with "invalid".
+ * never shown, because the action answers malformed input with "invalid".
  */
 export const eventLinkJoinSchema = eventLinkJoinFormSchema(maxSeatLimit, {
 	name: "Enter a name",

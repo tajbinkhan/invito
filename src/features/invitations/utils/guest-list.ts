@@ -19,7 +19,7 @@ import { ownedEvent } from "@/features/invitations/utils/owned-event";
 // takes the host id from the session and treats another host's event or guest
 // as missing.
 
-/** How a guest reached the guest list: added by the host, or joined through the event link. */
+/** How a guest reached the guest list, added by the host or joined through the event link. */
 export type GuestJoinedVia = (typeof guest.$inferSelect)["joinedVia"];
 
 /** One guest on an event's guest list. */

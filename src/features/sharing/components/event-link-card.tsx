@@ -26,6 +26,7 @@ import {
 	CardTitle
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
 import { LoadingButton } from "@/components/ui/loading-button";
 import { Switch } from "@/components/ui/switch";
 
@@ -36,7 +37,7 @@ type EventLinkCardProps = {
 	on: boolean;
 	/** The link's full address, or null until the host first turns it on. */
 	url: string | null;
-	/** False while the event is a draft: the link waits for publishing. */
+	/** False while the event is a draft. The link waits for publishing. */
 	published: boolean;
 	/** The event link message for WhatsApp, with the link in it. */
 	message: string;
@@ -53,8 +54,8 @@ const copyStatus: Record<CopyState, string> = {
 };
 
 /**
- * The event link panel on the guest list tab (ADR 0008): turn the link on or
- * off, copy it, share it on WhatsApp, or reset it to a new address. The
+ * The event link panel on the guest list tab (ADR 0008). The host turns the
+ * link on or off, copies it, shares it on WhatsApp, or resets it to a new address. The
  * server action refreshes the page, so the props carry the saved state.
  * Sharing the event link marks no guest as sent.
  */
@@ -116,7 +117,9 @@ export function EventLinkCard({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<label htmlFor={switchId}>Event link</label>
+					<Label htmlFor={switchId} className="text-xl font-medium">
+						Event link
+					</Label>
 				</CardTitle>
 				<CardDescription>
 					One link for the whole event. Anyone who opens it sees the card and the details.

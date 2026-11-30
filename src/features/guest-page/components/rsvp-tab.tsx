@@ -30,7 +30,7 @@ type Notice = "thanks" | "cancelled" | null;
  * The RSVP tab: the form while the guest has not answered or is changing
  * their answer, their answer with change and cancel buttons once they have,
  * and a closed message after the deadline (or the start, with no deadline).
- * A page with no guest name is the event link's: the visitor answers with
+ * A page with no guest name is the event link's, where the visitor answers with
  * their name in the join form instead.
  */
 export function RsvpTab({ page, text, rsvp }: RsvpTabProps) {

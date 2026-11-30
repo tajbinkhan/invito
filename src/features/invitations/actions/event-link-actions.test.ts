@@ -17,7 +17,7 @@ import { type Invitations, createInvitations } from "@/features/invitations/util
 // signed-in host and the module instance are replaced (see share-actions.test.ts).
 const app = vi.hoisted(() => ({
 	host: null as TestHost | null,
-	/** Who opens the event link: signed out (null) unless a test signs someone in. */
+	/** Who opens the event link. Signed out (null) unless a test signs someone in. */
 	viewer: null as TestHost | null,
 	invitations: null as Invitations | null
 }));

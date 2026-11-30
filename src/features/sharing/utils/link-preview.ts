@@ -7,7 +7,7 @@ import type {
 } from "@/features/invitations/types/guest-page-content";
 
 // What WhatsApp (and other apps) show when a host shares an invitation link or
-// the event link. The picture is not set here: the opengraph-image.ts beside
+// the event link. The picture is not set here. The opengraph-image.ts beside
 // each page (src/app/i/[code] and src/app/e/[code]) draws one with the event's
 // names (ADR 0007), and Next.js adds its og:image tags to the page.
 
@@ -47,7 +47,7 @@ const unavailableMetadata = {
 } satisfies Metadata;
 
 /**
- * The tags for a page someone shares by its link: the title, the event's date
+ * The tags for a page someone shares by its link, with the title, the event's date
  * and venue, and the link itself.
  */
 function sharedPageMetadata(page: GuestPageContent, title: string, url: string): Metadata {
@@ -77,7 +77,7 @@ function sharedPageMetadata(page: GuestPageContent, title: string, url: string):
 }
 
 /**
- * The guest page's metadata: the personal title in the event language. An
+ * The guest page's metadata, with the personal title in the event language. An
  * unavailable invitation gets generic tags, so the link says nothing about the
  * guest or the event.
  */
@@ -98,8 +98,8 @@ export function invitationMetadata(
 }
 
 /**
- * The event link page's metadata: the event's title, never a guest's name,
- * with the same privacy tags as the guest page because anyone holding the
+ * The event link page's metadata. The title is the event's, never a guest's
+ * name, and the privacy tags match the guest page because anyone holding the
  * link can open it. An unavailable event link gets the generic tags.
  */
 export function eventLinkMetadata(
