@@ -56,6 +56,7 @@ describe("invitations: guest list", () => {
 					seatLimit: 2,
 					seatLimitOverride: null,
 					sentAt: null,
+					remindedAt: null,
 					openedAt: null,
 					hasDuplicateName: false
 				})
@@ -351,6 +352,9 @@ describe("invitations: guest list", () => {
 				eventId,
 				defaultSeatLimit: 2,
 				eventDesignId: "red-and-gold",
+				startsAt: new Date("2026-12-12T07:30:00Z"),
+				timeZone: "Asia/Dhaka",
+				rsvpDeadline: null,
 				guests: [],
 				totals: { attending: { guests: 0, people: 0 }, notAttending: 0, noAnswer: 0 }
 			});
@@ -376,7 +380,7 @@ describe("invitations: guest list", () => {
 			});
 		});
 
-		it("should return one row per guest in the order added, with sent, opened, RSVP and seat limit", async () => {
+		it("should return one row per guest in the order added, with sent, reminded, opened, RSVP and seat limit", async () => {
 			const added = await invitations.addGuests(host.id, eventId, [
 				buildNewGuest({ name: "Coming Guest", phone: "01711-223344" }),
 				buildNewGuest({ name: "Declined Guest" }),
@@ -397,6 +401,7 @@ describe("invitations: guest list", () => {
 			});
 			await invitations.publishEvent(host.id, eventId);
 			await invitations.markSent(host.id, coming.id);
+			await invitations.markReminded(host.id, coming.id);
 			await invitations.recordOpened(coming.code, null);
 			await invitations.recordOpened(declined.code, null);
 			await invitations.submitRsvp(coming.code, { attending: true, partySize: 3 });
@@ -409,6 +414,7 @@ describe("invitations: guest list", () => {
 					name: "Coming Guest",
 					phone: "01711-223344",
 					sent: true,
+					reminded: true,
 					opened: true,
 					rsvp: "Coming",
 					partySize: 3,
@@ -420,6 +426,7 @@ describe("invitations: guest list", () => {
 					name: "Declined Guest",
 					phone: "",
 					sent: false,
+					reminded: false,
 					opened: true,
 					rsvp: "Not coming",
 					partySize: 0,
@@ -431,6 +438,7 @@ describe("invitations: guest list", () => {
 					name: "Silent Guest",
 					phone: "",
 					sent: false,
+					reminded: false,
 					opened: false,
 					rsvp: "No answer",
 					partySize: null,

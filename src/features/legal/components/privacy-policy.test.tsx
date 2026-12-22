@@ -9,7 +9,7 @@ describe("PrivacyPolicy", () => {
 		renderWithProviders(<PrivacyPolicy />);
 
 		expect(screen.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible();
-		expect(screen.getByText("28 November 2026")).toHaveAttribute(
+		expect(screen.getByText("22 December 2026")).toHaveAttribute(
 			"datetime",
 			legalDetails.lastUpdated
 		);

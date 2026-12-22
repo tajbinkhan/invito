@@ -22,7 +22,11 @@ import {
 } from "@/features/sharing/utils/share-message";
 import { useReportUnsaved } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
+/** Which of the event's messages the form edits. */
+export type ShareMessageKind = "invitation" | "reminder";
+
 type ShareMessageFormProps = {
+	kind?: ShareMessageKind;
 	/** The event's current message: the host's own, or the default. */
 	template: string;
 	/** The default message in the event language. */
@@ -37,7 +41,52 @@ type ShareMessageFormProps = {
 	onSave: (values: ShareMessageValues) => Promise<SaveShareMessageResult>;
 };
 
-const textareaId = "share-message-template";
+type FormCopy = {
+	/** Starts the ids on the page, which holds one form of each kind. */
+	idPrefix: string;
+	/** The form's name in the page's unsaved changes. */
+	unsavedKey: string;
+	heading: string;
+	description: string;
+	label: string;
+	placeholder: string;
+	insertLabel: string;
+	resetLabel: string;
+	saveLabel: string;
+	savedStatus: string;
+	previewHeading: (guestName: string) => string;
+};
+
+const formCopy: Record<ShareMessageKind, FormCopy> = {
+	invitation: {
+		idPrefix: "share-message",
+		unsavedKey: "share",
+		heading: "The message every guest gets",
+		description:
+			"The WhatsApp button in the guest list sends this, filled in for each guest. Write it once for the whole event.",
+		label: "Message",
+		placeholder: "Dear {guest}, ... {link}",
+		insertLabel: "Add to message",
+		resetLabel: "Use the starting message",
+		saveLabel: "Save message",
+		savedStatus: "Message saved.",
+		previewHeading: guestName => `How ${guestName} sees it`
+	},
+	reminder: {
+		idPrefix: "reminder-message",
+		unsavedKey: "reminder",
+		heading: "The reminder for guests who haven't answered",
+		description:
+			"A day after you send an invitation, the guest list shows a Remind button if the guest hasn't answered. It opens WhatsApp with this message.",
+		label: "Reminder",
+		placeholder: "Dear {guest}, please let us know if you can come. {link}",
+		insertLabel: "Add to reminder",
+		resetLabel: "Use the starting reminder",
+		saveLabel: "Save reminder",
+		savedStatus: "Reminder saved.",
+		previewHeading: guestName => `How ${guestName} sees the reminder`
+	}
+};
 
 // The parts a host can drop into the message, with what each becomes.
 const parts = [
@@ -59,8 +108,9 @@ function Linkified({ text }: { text: string }) {
 	);
 }
 
-/** Edits the message every guest gets with their link, once for the whole event. */
+/** Edits the invitation message or the reminder, once for the whole event. */
 export function ShareMessageForm({
+	kind = "invitation",
 	template,
 	defaultTemplate,
 	eventTitle,
@@ -69,13 +119,16 @@ export function ShareMessageForm({
 	language,
 	onSave
 }: ShareMessageFormProps) {
+	const copy = formCopy[kind];
+	const textareaId = `${copy.idPrefix}-template`;
+	const previewHeadingId = `${copy.idPrefix}-preview-heading`;
 	const form = useForm<ShareMessageValues>({
 		resolver: zodResolver(shareMessageSchema),
 		defaultValues: { template }
 	});
 	const current = useWatch({ control: form.control, name: "template" });
 	const [saved, setSaved] = useState(false);
-	useReportUnsaved("share", form.formState.isDirty);
+	useReportUnsaved(copy.unsavedKey, form.formState.isDirty);
 
 	async function onSubmit(values: ShareMessageValues) {
 		setSaved(false);
@@ -116,21 +169,18 @@ export function ShareMessageForm({
 				className="bg-card flex flex-col gap-4 rounded-2xl border p-4 sm:p-6"
 			>
 				<div className="flex flex-col gap-1">
-					<h2 className="font-heading text-2xl font-medium">The message every guest gets</h2>
-					<p className="text-muted-foreground text-small">
-						The WhatsApp button in the guest list sends this, filled in for each guest. Write it
-						once for the whole event.
-					</p>
+					<h2 className="font-heading text-2xl font-medium">{copy.heading}</h2>
+					<p className="text-muted-foreground text-small">{copy.description}</p>
 				</div>
 				<TextareaField
 					control={form.control}
 					name="template"
-					idPrefix="share-message"
-					label="Message"
+					idPrefix={copy.idPrefix}
+					label={copy.label}
 					description="Tap a part to add it where your cursor is. If you leave out the link, it goes on a line of its own at the end."
-					placeholder="Dear {guest}, ... {link}"
+					placeholder={copy.placeholder}
 				/>
-				<div role="group" aria-label="Add to message" className="flex flex-wrap gap-1.5">
+				<div role="group" aria-label={copy.insertLabel} className="flex flex-wrap gap-1.5">
 					{parts.map(part => (
 						<Button
 							key={part.token}
@@ -156,22 +206,22 @@ export function ShareMessageForm({
 							form.setValue("template", defaultTemplate, { shouldDirty: true });
 						}}
 					>
-						Use the starting message
+						{copy.resetLabel}
 					</Button>
-					<div className="flex items-center gap-3">
+					<div className="ml-auto flex items-center gap-3">
 						<span role="status" className="text-muted-foreground text-sm">
-							{saved ? "Message saved." : ""}
+							{saved ? copy.savedStatus : ""}
 						</span>
 						<LoadingButton type="submit" loading={form.formState.isSubmitting}>
-							Save message
+							{copy.saveLabel}
 						</LoadingButton>
 					</div>
 				</div>
 			</form>
 
-			<section aria-labelledby="share-preview-heading" className="flex flex-col gap-3">
-				<h2 id="share-preview-heading" className="text-sm font-semibold">
-					How {preview.guestName} sees it
+			<section aria-labelledby={previewHeadingId} className="flex flex-col gap-3">
+				<h2 id={previewHeadingId} className="text-sm font-semibold">
+					{copy.previewHeading(preview.guestName)}
 				</h2>
 				<div className="bg-chat grid gap-3 rounded-2xl border p-4">
 					<p

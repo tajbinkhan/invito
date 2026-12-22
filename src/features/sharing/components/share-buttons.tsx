@@ -8,22 +8,37 @@ import { cn } from "@/lib/utils";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 
-import type { MarkSentResult } from "@/features/invitations/types/share-action-result";
+import type {
+	MarkRemindedResult,
+	MarkSentResult
+} from "@/features/invitations/types/share-action-result";
+import { type ShareStep, isReminder } from "@/features/sharing/utils/share-step";
 import { whatsAppShareUrl } from "@/features/sharing/utils/whatsapp";
 
 type ShareButtonsProps = {
 	guestName: string;
 	/** As the host typed it, "" for none. */
 	phone: string;
-	/** The guest's share message, with their link in it. */
+	/** The guest's share message or reminder, whichever the step sends, with their link in it. */
 	message: string;
 	link: string;
 	/** False while the event is a draft: its links don't work yet. */
 	canShare: boolean;
 	/** Records that the invitation was sent. Called each time; the server keeps the first. */
 	onSent: () => Promise<MarkSentResult>;
-	/** Once sent, the button says Resend and steps back from the primary colour. */
-	sent?: boolean;
+	/** Records that a reminder was sent. Called each time; the server keeps the latest. */
+	onReminded: () => Promise<MarkRemindedResult>;
+	/** What the WhatsApp button does next for this guest. */
+	step: ShareStep;
+};
+
+// Sending again steps back from the primary colour, so the guests who still
+// need an invitation or a first reminder stand out.
+const whatsAppButtons: Record<ShareStep, { text: string; variant: "default" | "outline" }> = {
+	invite: { text: "WhatsApp", variant: "default" },
+	resend: { text: "Resend", variant: "outline" },
+	remind: { text: "Remind", variant: "default" },
+	"remind-again": { text: "Remind again", variant: "outline" }
 };
 
 type CopyState = "idle" | "copied" | "failed";
@@ -42,20 +57,22 @@ export function ShareButtons({
 	link,
 	canShare,
 	onSent,
-	sent = false
+	onReminded,
+	step
 }: ShareButtonsProps) {
 	const [copyState, setCopyState] = useState<CopyState>("idle");
 
 	// The visible words are short; the labels name the guest for screen readers.
-	const whatsAppLabel = `WhatsApp ${guestName}`;
+	const reminding = isReminder(step);
+	const { text, variant: whatsAppVariant } = whatsAppButtons[step];
+	const whatsAppLabel = reminding ? `${text} on WhatsApp: ${guestName}` : `WhatsApp ${guestName}`;
 	const copyLabel = `Copy link for ${guestName}`;
 	const whatsAppContent = (
 		<>
 			<HugeiconsIcon icon={WhatsappIcon} strokeWidth={2} data-icon="inline-start" />
-			{sent ? "Resend" : "WhatsApp"}
+			{text}
 		</>
 	);
-	const whatsAppVariant = sent ? "outline" : "default";
 
 	async function copyLink() {
 		try {
@@ -79,8 +96,8 @@ export function ShareButtons({
 						rel="noopener noreferrer"
 						className={cn(buttonVariants({ variant: whatsAppVariant, size: "sm" }))}
 						aria-label={whatsAppLabel}
-						title="Send on WhatsApp"
-						onClick={() => void onSent()}
+						title={reminding ? "Send a reminder on WhatsApp" : "Send on WhatsApp"}
+						onClick={() => void (reminding ? onReminded() : onSent())}
 					>
 						{whatsAppContent}
 					</a>

@@ -2,6 +2,8 @@ import { renderWithProviders, screen } from "../../../../test/utils/render";
 import { describe, expect, it } from "vitest";
 
 import { EventTabs } from "@/features/events/components/event-tabs";
+import { UnsavedChangesProvider } from "@/features/unsaved-changes/components/unsaved-changes-provider";
+import { useReportUnsaved } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
 function renderTabs() {
 	return renderWithProviders(
@@ -14,7 +16,30 @@ function renderTabs() {
 	);
 }
 
+function EditedPart({ name }: { name: string }) {
+	useReportUnsaved(name, true);
+	return <p>Edited</p>;
+}
+
 describe("EventTabs", () => {
+	it.each(["share", "reminder"])(
+		"should mark the Message tab when the %s message has unsaved changes",
+		async part => {
+			renderWithProviders(
+				<UnsavedChangesProvider>
+					<EventTabs
+						eventId="e1"
+						details={<p>Details form</p>}
+						guests={<p>Guest list</p>}
+						share={<EditedPart name={part} />}
+					/>
+				</UnsavedChangesProvider>
+			);
+
+			expect(await screen.findByRole("tab", { name: /^Message.*unsaved changes/ })).toBeVisible();
+		}
+	);
+
 	it("should offer the Details, Guests, Share and Preview tabs in that order", () => {
 		renderTabs();
 

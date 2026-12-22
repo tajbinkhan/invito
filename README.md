@@ -74,8 +74,9 @@ shapes Bengali text correctly ([ADR 0007](docs/adr/0007-link-preview-picture-per
 2. **Send each guest their own link.** Add guests one at a time or paste a list. Each row has a
    WhatsApp button that opens the chat with your message and that guest's link.
 3. **See who is coming.** The guest list shows who opened their invitation, who is coming and how
-   many people they bring, with totals at the top. Set a seat limit and an RSVP deadline, and
-   download the list as CSV.
+   many people they bring, with totals at the top. A day after an invitation is sent, a guest who
+   has not answered gets a Remind button with your reminder. Set a seat limit and an RSVP
+   deadline, and download the list as CSV.
 
 Invitation links are long random codes. Anyone holding the link can open it and RSVP, so guests
 never sign in ([ADR 0002](docs/adr/0002-invitation-links-are-bearer-links.md)).

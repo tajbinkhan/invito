@@ -14,6 +14,8 @@ export function buildGuestRow(overrides: Partial<GuestRow> = {}): GuestRow {
 		hasDuplicateName: false,
 		opened: false,
 		sent: false,
+		reminded: null,
+		shareStep: "invite",
 		link: "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv",
 		rsvp: null,
 		overLimit: false,

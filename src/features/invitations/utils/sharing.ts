@@ -6,11 +6,14 @@ import type { Database } from "@/lib/db/types";
 import type { EventLanguage } from "@/features/card-content/types/event-language";
 import { idSchema } from "@/features/invitations/schemas/id-schema";
 import { ownedEvent } from "@/features/invitations/utils/owned-event";
-import { defaultShareTemplate } from "@/features/sharing/utils/share-message";
+import {
+	defaultReminderTemplate,
+	defaultShareTemplate
+} from "@/features/sharing/utils/share-message";
 
 // The sharing side of the invitation module, for the host: the event's share
-// message and recording that a guest's invitation was sent. Merged into
-// createInvitations. Another host's event or guest counts as missing.
+// message and reminder, and recording that a guest's invitation or reminder was
+// sent. Merged into createInvitations. Another host's event or guest counts as missing.
 
 /** What the host needs to share an event's invitations. */
 export type ShareSettings = {
@@ -20,6 +23,8 @@ export type ShareSettings = {
 	template: string;
 	/** True while the host has not written their own message. */
 	isDefault: boolean;
+	/** The host's own reminder, or the default one in the event language. */
+	reminderTemplate: string;
 };
 
 export type SharingOperations = {
@@ -35,27 +40,48 @@ export type SharingOperations = {
 		template: string | null
 	): Promise<ShareSettings | null>;
 	/**
+	 * Saves the host's reminder for the event; null goes back to the default.
+	 * Null when the host does not own the event.
+	 */
+	saveReminderMessage(
+		hostId: string,
+		eventId: string,
+		template: string | null
+	): Promise<ShareSettings | null>;
+	/**
 	 * Records that the host sent the guest's invitation, the first time only.
 	 * Returns when it was first sent, or null when the host does not own the guest.
 	 */
 	markSent(hostId: string, guestId: string): Promise<Date | null>;
+	/**
+	 * Records that the host sent the guest a reminder, keeping the latest time.
+	 * Returns that time, or null when the host does not own the guest.
+	 */
+	markReminded(hostId: string, guestId: string): Promise<Date | null>;
 };
 
-type ShareColumns = { title: string; language: EventLanguage; shareMessage: string | null };
+type ShareColumns = {
+	title: string;
+	language: EventLanguage;
+	shareMessage: string | null;
+	reminderMessage: string | null;
+};
 
 function toShareSettings(row: ShareColumns): ShareSettings {
 	return {
 		eventTitle: row.title,
 		language: row.language,
 		template: row.shareMessage ?? defaultShareTemplate(row.language),
-		isDefault: row.shareMessage === null
+		isDefault: row.shareMessage === null,
+		reminderTemplate: row.reminderMessage ?? defaultReminderTemplate(row.language)
 	};
 }
 
 const shareColumns = {
 	title: event.title,
 	language: event.language,
-	shareMessage: event.shareMessage
+	shareMessage: event.shareMessage,
+	reminderMessage: event.reminderMessage
 };
 
 export function createSharingOperations(db: Database, now: () => Date): SharingOperations {
@@ -69,6 +95,20 @@ export function createSharingOperations(db: Database, now: () => Date): SharingO
 			)
 		);
 
+	async function saveMessage(
+		hostId: string,
+		eventId: string,
+		message: { shareMessage: string | null } | { reminderMessage: string | null }
+	): Promise<ShareSettings | null> {
+		if (!idSchema.safeParse(eventId).success) return null;
+		const [row] = await db
+			.update(event)
+			.set(message)
+			.where(ownedEvent(hostId, eventId))
+			.returning(shareColumns);
+		return row ? toShareSettings(row) : null;
+	}
+
 	return {
 		async getShareSettings(hostId, eventId) {
 			if (!idSchema.safeParse(eventId).success) return null;
@@ -77,13 +117,11 @@ export function createSharingOperations(db: Database, now: () => Date): SharingO
 		},
 
 		async saveShareMessage(hostId, eventId, template) {
-			if (!idSchema.safeParse(eventId).success) return null;
-			const [row] = await db
-				.update(event)
-				.set({ shareMessage: template })
-				.where(ownedEvent(hostId, eventId))
-				.returning(shareColumns);
-			return row ? toShareSettings(row) : null;
+			return saveMessage(hostId, eventId, { shareMessage: template });
+		},
+
+		async saveReminderMessage(hostId, eventId, template) {
+			return saveMessage(hostId, eventId, { reminderMessage: template });
 		},
 
 		async markSent(hostId, guestId) {
@@ -99,6 +137,16 @@ export function createSharingOperations(db: Database, now: () => Date): SharingO
 				.from(guest)
 				.where(ownedGuest(hostId, guestId));
 			return existing?.sentAt ?? null;
+		},
+
+		async markReminded(hostId, guestId) {
+			if (!idSchema.safeParse(guestId).success) return null;
+			const [recorded] = await db
+				.update(guest)
+				.set({ remindedAt: now() })
+				.where(ownedGuest(hostId, guestId))
+				.returning({ remindedAt: guest.remindedAt });
+			return recorded?.remindedAt ?? null;
 		}
 	};
 }

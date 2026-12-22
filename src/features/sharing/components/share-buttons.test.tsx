@@ -7,6 +7,7 @@ const link = "https://invito.test/i/AbCdEfGhIjKlMnOpQrStUv";
 
 function renderButtons(overrides: Partial<Parameters<typeof ShareButtons>[0]> = {}) {
 	const onSent = vi.fn().mockResolvedValue({ ok: true });
+	const onReminded = vi.fn().mockResolvedValue({ ok: true });
 	const view = renderWithProviders(
 		<ShareButtons
 			guestName="Rahim Uddin"
@@ -15,10 +16,12 @@ function renderButtons(overrides: Partial<Parameters<typeof ShareButtons>[0]> = 
 			link={link}
 			canShare
 			onSent={onSent}
+			onReminded={onReminded}
+			step="invite"
 			{...overrides}
 		/>
 	);
-	return { ...view, onSent };
+	return { ...view, onSent, onReminded };
 }
 
 describe("ShareButtons", () => {
@@ -51,6 +54,41 @@ describe("ShareButtons", () => {
 
 		await user.click(whatsApp);
 
+		expect(onSent).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		["invite", "WhatsApp Rahim Uddin", "WhatsApp"],
+		["resend", "WhatsApp Rahim Uddin", "Resend"],
+		["remind", "Remind on WhatsApp: Rahim Uddin", "Remind"],
+		["remind-again", "Remind again on WhatsApp: Rahim Uddin", "Remind again"]
+	] as const)("should name the WhatsApp button for the step %s", (step, name, text) => {
+		renderButtons({ step });
+
+		expect(screen.getByRole("link", { name })).toHaveTextContent(text);
+	});
+
+	it.each([
+		["remind", "Remind on WhatsApp: Rahim Uddin"],
+		["remind-again", "Remind again on WhatsApp: Rahim Uddin"]
+	] as const)("should record a reminder and not an invitation for %s", async (step, name) => {
+		const { user, onSent, onReminded } = renderButtons({ step });
+		const whatsApp = screen.getByRole("link", { name });
+		// jsdom can't open the WhatsApp tab; only the click matters here.
+		whatsApp.addEventListener("click", event => event.preventDefault());
+
+		await user.click(whatsApp);
+
+		expect(onReminded).toHaveBeenCalledTimes(1);
+		expect(onSent).not.toHaveBeenCalled();
+	});
+
+	it("should not count copying the link as a reminder", async () => {
+		const { user, onSent, onReminded } = renderButtons({ step: "remind" });
+
+		await user.click(screen.getByRole("button", { name: "Copy link for Rahim Uddin" }));
+
+		expect(onReminded).not.toHaveBeenCalled();
 		expect(onSent).toHaveBeenCalledTimes(1);
 	});
 

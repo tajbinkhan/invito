@@ -38,6 +38,8 @@ export type Guest = {
 	/** 22 characters of base64url; the guest's invitation link is /i/{code}. */
 	code: string;
 	sentAt: Date | null;
+	/** The last time the host sent this guest a reminder, or null when they never did. */
+	remindedAt: Date | null;
 	openedAt: Date | null;
 	/** "host" when the host added the guest, "event-link" when they joined through the event link. */
 	joinedVia: GuestJoinedVia;
@@ -66,6 +68,7 @@ export type GuestExportRow = {
 	/** "" when the guest has no phone number. */
 	phone: string;
 	sent: boolean;
+	reminded: boolean;
 	opened: boolean;
 	rsvp: "Coming" | "Not coming" | "No answer";
 	/** People coming (0 when not coming); null until the guest answers. */
@@ -88,6 +91,10 @@ export type GuestList = {
 	defaultSeatLimit: number;
 	/** The event's design, which every guest without their own design sees. */
 	eventDesignId: DesignId;
+	startsAt: Date;
+	timeZone: string;
+	/** Null when RSVPs close at the start of the event. */
+	rsvpDeadline: Date | null;
 	/** In the order the host added them. */
 	guests: Guest[];
 	totals: GuestListTotals;
@@ -188,6 +195,7 @@ function toGuest(
 		designId: storedDesignId(row.designId),
 		code: row.code,
 		sentAt: row.sentAt,
+		remindedAt: row.remindedAt,
 		openedAt: row.openedAt,
 		joinedVia: row.joinedVia,
 		hasDuplicateName: (nameCounts.get(nameKey(row.name)) ?? 0) > 1,
@@ -203,6 +211,7 @@ function toExportRow(entry: Guest, eventDesignId: DesignId): GuestExportRow {
 		name: entry.name,
 		phone: entry.phone,
 		sent: entry.sentAt !== null,
+		reminded: entry.remindedAt !== null,
 		opened: entry.openedAt !== null,
 		rsvp: !entry.rsvp ? "No answer" : entry.rsvp.attending ? "Coming" : "Not coming",
 		partySize: entry.rsvp ? entry.rsvp.partySize : null,
@@ -239,7 +248,10 @@ export function createGuestOperations(db: Database): GuestOperations {
 				id: event.id,
 				title: event.title,
 				defaultSeatLimit: event.defaultSeatLimit,
-				designId: event.designId
+				designId: event.designId,
+				startsAt: event.startsAt,
+				timeZone: event.timeZone,
+				rsvpDeadline: event.rsvpDeadline
 			})
 			.from(event)
 			.where(ownedEvent(hostId, eventId));
@@ -301,6 +313,9 @@ export function createGuestOperations(db: Database): GuestOperations {
 			eventId,
 			defaultSeatLimit: owned.defaultSeatLimit,
 			eventDesignId: designIdSchema.catch(defaultDesignId).parse(owned.designId),
+			startsAt: owned.startsAt,
+			timeZone: owned.timeZone,
+			rsvpDeadline: owned.rsvpDeadline,
 			guests,
 			totals: totalsOf(guests)
 		};

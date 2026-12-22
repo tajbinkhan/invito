@@ -36,6 +36,7 @@ export async function EventGuests({ eventId, canShare, rsvpDeadline }: EventGues
 
 	const count = list.guests.length;
 	const seats = list.defaultSeatLimit;
+	const rowContext = { appUrl, event: list, now: new Date() };
 	return (
 		<section aria-labelledby="guests-heading" className="flex flex-col gap-6">
 			<h2 id="guests-heading" className="sr-only">
@@ -64,10 +65,11 @@ export async function EventGuests({ eventId, canShare, rsvpDeadline }: EventGues
 				eventId={list.eventId}
 				defaultSeatLimit={seats}
 				eventDesignId={list.eventDesignId}
-				guests={list.guests.map(entry => toGuestRow(entry, appUrl))}
+				guests={list.guests.map(entry => toGuestRow(entry, rowContext))}
 				share={{
 					eventTitle: shareSettings.eventTitle,
 					template: shareSettings.template,
+					reminderTemplate: shareSettings.reminderTemplate,
 					canShare
 				}}
 			/>

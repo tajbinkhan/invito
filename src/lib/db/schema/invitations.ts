@@ -64,6 +64,9 @@ export const event = pgTable(
 		// The host's share message template ({guest}, {event}, {link}). Null:
 		// the default message in the event language.
 		shareMessage: text("share_message"),
+		// The host's reminder template, with the same placeholders. Null: the
+		// default reminder in the event language.
+		reminderMessage: text("reminder_message"),
 		// The event link's code, 16 random bytes in base64url like a guest's
 		// code (ADR 0008). Null until the host first turns the event link on.
 		eventLinkCode: text("event_link_code").unique(),
@@ -114,6 +117,8 @@ export const guest = pgTable(
 		// Keeps the order guests were added in, including within one paste.
 		listOrder: integer("list_order").generatedAlwaysAsIdentity().notNull(),
 		sentAt: timestamp("sent_at", { withTimezone: true }),
+		// The last time the host sent this guest a reminder. Null: never.
+		remindedAt: timestamp("reminded_at", { withTimezone: true }),
 		openedAt: timestamp("opened_at", { withTimezone: true }),
 		// Defaults to "host", so guests added before the event link existed stay "host".
 		joinedVia: guestJoinedViaEnum("joined_via").notNull().default("host"),

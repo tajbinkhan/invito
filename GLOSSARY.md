@@ -87,6 +87,10 @@ _Avoid_: Contacts, address book
 An invitation is sent once the host shares or copies its link from the guest list.
 _Avoid_: Delivered
 
+**Reminder**:
+A second message the host sends a guest who has not answered, with the same personal link. The host sends it from the guest list, from a day after the invitation was sent until RSVPs close.
+_Avoid_: Follow-up, nudge, chaser
+
 **Opened**:
 An invitation is opened the first time someone other than the host views its link.
 _Avoid_: Seen, read, viewed

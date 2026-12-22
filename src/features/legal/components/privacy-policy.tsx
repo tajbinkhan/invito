@@ -58,7 +58,7 @@ export function PrivacyPolicy() {
 					<li>
 						The event type, card language and design, the title and greeting, the names of the
 						people the event celebrates, the date, time zone, venue, address and map link, the note,
-						the RSVP deadline, the seat limit and the host&apos;s share message.
+						the RSVP deadline, the seat limit, and the host&apos;s share message and reminder.
 					</li>
 					<li>
 						The inviters printed on the card, each with an optional relation and phone number.
@@ -66,7 +66,7 @@ export function PrivacyPolicy() {
 					<li>
 						Each guest&apos;s name, their phone number if the host adds one, their seat limit if it
 						differs from the event&apos;s, their invitation code, when the host marked their link as
-						sent and when the guest first opened it.
+						sent, when the host last sent them a reminder and when the guest first opened it.
 					</li>
 					<li>Each RSVP, which says attending or not, the party size and when it was given.</li>
 				</LegalList>
@@ -79,7 +79,7 @@ export function PrivacyPolicy() {
 			<LegalSection id="guest-data" title="What we store about guests">
 				<p>
 					Guests have no account and never sign in. Invito never emails, texts or messages a guest.
-					The host sends each invitation link themselves.
+					The host sends each invitation link and reminder themselves.
 				</p>
 				<p>
 					When a guest opens their invitation in a browser, we record the first time it opened, so

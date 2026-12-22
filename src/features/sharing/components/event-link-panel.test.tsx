@@ -21,7 +21,8 @@ const shareSettings = {
 	eventTitle: "Holud",
 	language: "en",
 	template: "Dear {guest},\n\n{event}\n\n{link}",
-	isDefault: true
+	isDefault: true,
+	reminderTemplate: "Are you coming, {guest}? {link}"
 } as const;
 
 describe("EventLinkPanel", () => {
