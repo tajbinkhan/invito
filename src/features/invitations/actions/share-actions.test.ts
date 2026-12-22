@@ -7,11 +7,16 @@ import { refreshMock } from "../../../../test/mocks/next-cache";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+	markRemindedAction,
 	markSentAction,
+	saveReminderMessageAction,
 	saveShareMessageAction
 } from "@/features/invitations/actions/share-actions";
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
-import { defaultShareTemplate } from "@/features/sharing/utils/share-message";
+import {
+	defaultReminderTemplate,
+	defaultShareTemplate
+} from "@/features/sharing/utils/share-message";
 
 // The actions run against the real invitation module on PGlite. Only the
 // signed-in host and the module instance are replaced (see event-actions.test.ts).
@@ -114,6 +119,82 @@ describe("share actions", () => {
 				isDefault: true
 			});
 		});
+	});
+
+	describe("saveReminderMessageAction", () => {
+		it("should save the host's reminder, leave the share message alone and refresh the page", async () => {
+			const { eventId } = await eventWithGuest();
+
+			const result = await saveReminderMessageAction(eventId, { template: " Coming? {link} " });
+
+			expect(result).toEqual({ ok: true });
+			expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
+				reminderTemplate: "Coming? {link}",
+				isDefault: true
+			});
+			expect(refreshMock).toHaveBeenCalled();
+		});
+
+		it("should keep following the default when the host saves the default reminder", async () => {
+			const { eventId } = await eventWithGuest();
+			await saveReminderMessageAction(eventId, { template: defaultReminderTemplate("en") });
+
+			await invitations.updateEvent(host.id, eventId, buildEventDetails({ language: "bn" }));
+
+			expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
+				reminderTemplate: defaultReminderTemplate("bn")
+			});
+		});
+
+		it("should refuse a reminder without the link", async () => {
+			const { eventId } = await eventWithGuest();
+
+			const result = await saveReminderMessageAction(eventId, { template: "Coming?" });
+
+			expect(result).toMatchObject({ ok: false, fieldErrors: [{ path: "template" }] });
+		});
+
+		it("should refuse another host's event", async () => {
+			const { eventId } = await eventWithGuest();
+			app.host = await createHost(testDb.db);
+
+			const result = await saveReminderMessageAction(eventId, { template: "Mine {link}" });
+
+			expect(result).toMatchObject({ ok: false, message: "This event could not be found." });
+		});
+	});
+
+	describe("markRemindedAction", () => {
+		it("should record the reminder and refresh the guest list", async () => {
+			const { eventId, guestId } = await eventWithGuest();
+
+			const result = await markRemindedAction(guestId);
+
+			expect(result).toEqual({ ok: true });
+			const list = await invitations.listGuests(host.id, eventId);
+			expect(list?.guests[0].remindedAt).toBeInstanceOf(Date);
+			expect(refreshMock).toHaveBeenCalled();
+		});
+
+		it("should refuse another host's guest", async () => {
+			const { guestId } = await eventWithGuest();
+			app.host = await createHost(testDb.db);
+
+			expect(await markRemindedAction(guestId)).toEqual({
+				ok: false,
+				message: "This guest is no longer on the list."
+			});
+		});
+
+		it.each([[42], [undefined], ["00000000-0000-4000-8000-000000000000"]])(
+			"should refuse the guest id %j",
+			async guestId => {
+				expect(await markRemindedAction(guestId)).toEqual({
+					ok: false,
+					message: "This guest is no longer on the list."
+				});
+			}
+		);
 	});
 
 	describe("markSentAction", () => {

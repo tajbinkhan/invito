@@ -9,6 +9,7 @@ import {
 	removeGuestAction,
 	updateGuestAction
 } from "@/features/invitations/actions/guest-actions";
+import { markRemindedAction } from "@/features/invitations/actions/share-actions";
 import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
 
 vi.mock("@/features/invitations/actions/guest-actions", () => ({
@@ -17,9 +18,17 @@ vi.mock("@/features/invitations/actions/guest-actions", () => ({
 	removeGuestAction: vi.fn(),
 	updateGuestAction: vi.fn()
 }));
-vi.mock("@/features/invitations/actions/share-actions", () => ({ markSentAction: vi.fn() }));
+vi.mock("@/features/invitations/actions/share-actions", () => ({
+	markSentAction: vi.fn(),
+	markRemindedAction: vi.fn()
+}));
 
-const share = { eventTitle: "Walima", template: "{guest}, you're invited. {link}", canShare: true };
+const share = {
+	eventTitle: "Walima",
+	template: "{guest}, you're invited. {link}",
+	reminderTemplate: "{guest}, are you coming? {link}",
+	canShare: true
+};
 
 /** An action result the test settles by hand, to check the screen while the action runs. */
 function deferredResult() {
@@ -49,6 +58,20 @@ function renderEditor(guests = [buildGuestRow({ name: "Rahim Uddin" })]) {
 }
 
 describe("GuestListEditor", () => {
+	it("should record the reminder for the guest the host reminds", async () => {
+		vi.mocked(markRemindedAction).mockResolvedValue({ ok: true });
+		const { user } = renderEditor([
+			buildGuestRow({ id: "guest-1", name: "Rahim Uddin", sent: true, shareStep: "remind" })
+		]);
+		const remind = screen.getByRole("link", { name: "Remind on WhatsApp: Rahim Uddin" });
+		// jsdom can't open the WhatsApp tab; only the click matters here.
+		remind.addEventListener("click", event => event.preventDefault());
+
+		await user.click(remind);
+
+		expect(markRemindedAction).toHaveBeenCalledWith("guest-1");
+	});
+
 	it("should close the dialog when one guest is added", async () => {
 		vi.mocked(addGuestAction).mockResolvedValue({ ok: true, added: 1, duplicateNames: [] });
 		const { user } = renderEditor([]);

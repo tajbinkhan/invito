@@ -33,18 +33,25 @@ import type { DesignId } from "@/features/designs/schemas/design-id";
 import type { GuestRow } from "@/features/guests/utils/guest-row";
 import type { GuestDetailsValues } from "@/features/invitations/schemas/guest-schemas";
 import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
-import type { MarkSentResult } from "@/features/invitations/types/share-action-result";
+import type {
+	MarkRemindedResult,
+	MarkSentResult
+} from "@/features/invitations/types/share-action-result";
 import { ShareButtons } from "@/features/sharing/components/share-buttons";
 import { buildShareMessage } from "@/features/sharing/utils/share-message";
+import { isReminder } from "@/features/sharing/utils/share-step";
 
 /** What the WhatsApp and copy link buttons need. Without it the table has no share buttons. */
 export type GuestTableShare = {
 	eventTitle: string;
 	/** The event's share message template. */
 	template: string;
+	/** The event's reminder template. */
+	reminderTemplate: string;
 	/** False while the event is a draft. */
 	canShare: boolean;
 	onSent: (guestId: string) => Promise<MarkSentResult>;
+	onReminded: (guestId: string) => Promise<MarkRemindedResult>;
 };
 
 type GuestTableProps = {
@@ -92,9 +99,21 @@ function InvitationStatus({ guest }: { guest: GuestRow }) {
 	);
 }
 
-/** A guest's RSVP and party size, flagged when the party is over their current seat limit. */
+/**
+ * A guest's RSVP and party size, flagged when the party is over their current
+ * seat limit. A guest who has not answered shows when they were last reminded.
+ */
 function RsvpStatus({ guest }: { guest: GuestRow }) {
-	if (!guest.rsvp) return <Badge variant="waiting">No answer</Badge>;
+	if (!guest.rsvp) {
+		return (
+			<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+				<Badge variant="waiting">No answer</Badge>
+				{guest.reminded ? (
+					<span className="text-muted-foreground text-small">Reminded {guest.reminded}</span>
+				) : null}
+			</span>
+		);
+	}
 	if (!guest.rsvp.attending) return <Badge variant="secondary">Not coming</Badge>;
 	return (
 		<span className="flex flex-wrap items-center gap-1">
@@ -129,7 +148,7 @@ function Seats({ guest }: { guest: GuestRow }) {
 	);
 }
 
-/** WhatsApp or Resend, copy link, and a "…" menu with Edit and Remove. */
+/** WhatsApp, Resend or Remind, copy link, and a "…" menu with Edit and Remove. */
 function GuestActions({
 	guest,
 	defaultSeatLimit,
@@ -147,15 +166,16 @@ function GuestActions({
 					guestName={labelName(guest)}
 					phone={guest.phone}
 					message={buildShareMessage({
-						template: share.template,
+						template: isReminder(guest.shareStep) ? share.reminderTemplate : share.template,
 						guestName: guest.name,
 						eventTitle: share.eventTitle,
 						link: guest.link
 					})}
 					link={guest.link}
 					canShare={share.canShare}
-					sent={guest.sent}
+					step={guest.shareStep}
 					onSent={() => share.onSent(guest.id)}
+					onReminded={() => share.onReminded(guest.id)}
 				/>
 			) : null}
 			<DropdownMenu>

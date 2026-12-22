@@ -6,6 +6,7 @@ import { type TestHost, createHost } from "../../../../test/factories/host.facto
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { type Invitations, createInvitations } from "@/features/invitations/utils/invitations";
+import { defaultReminderTemplate } from "@/features/sharing/utils/share-message";
 
 const missingId = "00000000-0000-4000-8000-000000000000";
 
@@ -38,9 +39,13 @@ describe("invitations: sharing", () => {
 		return { eventId: created.id, guest: added.guests[0] };
 	}
 
-	async function sentAtOf(eventId: string, guestId: string) {
+	async function storedGuest(eventId: string, guestId: string) {
 		const list = await invitations.listGuests(host.id, eventId);
-		return list?.guests.find(entry => entry.id === guestId)?.sentAt;
+		return list?.guests.find(entry => entry.id === guestId);
+	}
+
+	async function sentAtOf(eventId: string, guestId: string) {
+		return (await storedGuest(eventId, guestId))?.sentAt;
 	}
 
 	describe("getShareSettings", () => {
@@ -108,6 +113,81 @@ describe("invitations: sharing", () => {
 			expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
 				isDefault: true
 			});
+		});
+	});
+
+	describe("saveReminderMessage", () => {
+		it.each(["en", "bn"] as const)(
+			"should start a %s event with the default reminder in its language",
+			async language => {
+				const { eventId } = await eventWithGuest(language);
+
+				expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
+					reminderTemplate: defaultReminderTemplate(language)
+				});
+			}
+		);
+
+		it("should keep the host's own reminder and leave the share message alone", async () => {
+			const { eventId } = await eventWithGuest();
+
+			await invitations.saveReminderMessage(host.id, eventId, "Coming, {guest}? {link}");
+
+			expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
+				reminderTemplate: "Coming, {guest}? {link}",
+				isDefault: true
+			});
+		});
+
+		it("should go back to the default reminder when saved with null", async () => {
+			const { eventId } = await eventWithGuest();
+			await invitations.saveReminderMessage(host.id, eventId, "Coming, {guest}? {link}");
+
+			await invitations.saveReminderMessage(host.id, eventId, null);
+
+			expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
+				reminderTemplate: defaultReminderTemplate("en")
+			});
+		});
+
+		it("should not change another host's event", async () => {
+			const { eventId } = await eventWithGuest();
+
+			const saved = await invitations.saveReminderMessage(otherHost.id, eventId, "Mine {link}");
+
+			expect(saved).toBeNull();
+			expect(await invitations.getShareSettings(host.id, eventId)).toMatchObject({
+				reminderTemplate: defaultReminderTemplate("en")
+			});
+		});
+	});
+
+	describe("markReminded", () => {
+		it("should record the latest reminder and keep when the invitation was first sent", async () => {
+			const { eventId, guest } = await eventWithGuest();
+			const sentAt = new Date(clock);
+			await invitations.markSent(host.id, guest.id);
+			clock = new Date("2026-11-22T08:00:00Z");
+			await invitations.markReminded(host.id, guest.id);
+			clock = new Date("2026-11-25T08:00:00Z");
+
+			const remindedAt = await invitations.markReminded(host.id, guest.id);
+
+			expect(remindedAt).toEqual(clock);
+			expect(await storedGuest(eventId, guest.id)).toMatchObject({ sentAt, remindedAt: clock });
+		});
+
+		it.each([
+			["another host's guest", "other"],
+			["a missing guest", missingId],
+			["a malformed id", "not-a-uuid"]
+		])("should return null and record nothing for %s", async (_, which) => {
+			const { eventId, guest } = await eventWithGuest();
+			const id = which === "other" ? guest.id : which;
+			const asHost = which === "other" ? otherHost.id : host.id;
+
+			expect(await invitations.markReminded(asHost, id)).toBeNull();
+			expect((await storedGuest(eventId, guest.id))?.remindedAt).toBeNull();
 		});
 	});
 

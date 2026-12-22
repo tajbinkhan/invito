@@ -4,6 +4,7 @@ import type { EventLanguage } from "@/features/card-content/types/event-language
 import {
 	buildEventLinkMessage,
 	buildShareMessage,
+	defaultReminderTemplate,
 	defaultShareTemplate
 } from "@/features/sharing/utils/share-message";
 
@@ -34,6 +35,26 @@ describe("buildShareMessage", () => {
 		expect(message).toBe(
 			`প্রিয় রহিম উদ্দিন,\n\nওয়ালিমার দাওয়াত\n\nআপনার ব্যক্তিগত আমন্ত্রণপত্রটি এখানে দেখুন:\n${link}`
 		);
+	});
+
+	it.each([
+		[
+			"en",
+			`Dear Rahim Uddin,\n\nWalima\n\nWe haven't had your answer yet. Please let us know here if you can come:\n${link}`
+		],
+		[
+			"bn",
+			`প্রিয় Rahim Uddin,\n\nWalima\n\nআপনার উত্তরটি এখনো পাইনি। আসতে পারবেন কি না, অনুগ্রহ করে এখানে জানিয়ে দিন:\n${link}`
+		]
+	] as const)("should fill the %s default reminder", (language, expected) => {
+		const message = buildShareMessage({
+			template: defaultReminderTemplate(language),
+			guestName: "Rahim Uddin",
+			eventTitle: "Walima",
+			link
+		});
+
+		expect(message).toBe(expected);
 	});
 
 	it("should fill every copy of a placeholder in the host's own message", () => {

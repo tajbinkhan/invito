@@ -113,7 +113,7 @@ export function EventTabs({
 				</TabsTrigger>
 				<TabsTrigger value="share">
 					Message
-					<UnsavedDot show={isUnsaved("share")} />
+					<UnsavedDot show={isUnsaved("share") || isUnsaved("reminder")} />
 				</TabsTrigger>
 				<TabsTrigger value="preview">Preview</TabsTrigger>
 			</TabsList>

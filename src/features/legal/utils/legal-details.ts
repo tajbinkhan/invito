@@ -17,5 +17,5 @@ export const legalDetails: LegalDetails = {
 	operatorName: "Webphics",
 	contactEmail: "invito@webphics.com",
 	governingCountry: "Bangladesh",
-	lastUpdated: "2026-11-28"
+	lastUpdated: "2026-12-22"
 };

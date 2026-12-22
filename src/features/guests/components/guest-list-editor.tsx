@@ -50,9 +50,9 @@ import {
 	removeGuestAction,
 	updateGuestAction
 } from "@/features/invitations/actions/guest-actions";
+import { markRemindedAction, markSentAction } from "@/features/invitations/actions/share-actions";
 import type { GuestDetailsValues } from "@/features/invitations/schemas/guest-schemas";
 import type { GuestActionResult } from "@/features/invitations/types/guest-action-result";
-import { markSentAction } from "@/features/invitations/actions/share-actions";
 import { useUnsavedChanges } from "@/features/unsaved-changes/hooks/use-unsaved-changes";
 
 type GuestListEditorProps = {
@@ -61,8 +61,8 @@ type GuestListEditorProps = {
 	/** The event's design, which every guest without their own design sees. */
 	eventDesignId: DesignId;
 	guests: GuestRow[];
-	/** The share buttons' message and whether the event's links work yet. */
-	share: Omit<GuestTableShare, "onSent">;
+	/** The share buttons' messages and whether the event's links work yet. */
+	share: Omit<GuestTableShare, "onSent" | "onReminded">;
 };
 
 /**
@@ -384,7 +384,7 @@ export function GuestListEditor({
 						eventDesignId={eventDesignId}
 						onSave={saveGuest}
 						onRemove={removeGuest}
-						share={{ ...share, onSent: markSentAction }}
+						share={{ ...share, onSent: markSentAction, onReminded: markRemindedAction }}
 					/>
 				)}
 			</div>

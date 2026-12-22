@@ -20,6 +20,16 @@ export function defaultShareTemplate(language: EventLanguage): string {
 	return defaultTemplates[language];
 }
 
+const defaultReminderTemplates: Record<EventLanguage, string> = {
+	bn: "প্রিয় {guest},\n\n{event}\n\nআপনার উত্তরটি এখনো পাইনি। আসতে পারবেন কি না, অনুগ্রহ করে এখানে জানিয়ে দিন:\n{link}",
+	en: "Dear {guest},\n\n{event}\n\nWe haven't had your answer yet. Please let us know here if you can come:\n{link}"
+};
+
+/** The reminder an event starts with, in the event language. */
+export function defaultReminderTemplate(language: EventLanguage): string {
+	return defaultReminderTemplates[language];
+}
+
 export type ShareMessageInput = {
 	template: string;
 	guestName: string;

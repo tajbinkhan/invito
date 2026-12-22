@@ -115,7 +115,10 @@ describe("GuestTable", () => {
 	it("should say Resend once a guest's invitation was sent", () => {
 		renderWithProviders(
 			<GuestTable
-				guests={[row({ name: "Rahim Uddin", sent: true }), row({ name: "Nasima Akter" })]}
+				guests={[
+					row({ name: "Rahim Uddin", sent: true, shareStep: "resend" }),
+					row({ name: "Nasima Akter" })
+				]}
 				defaultSeatLimit={2}
 				eventDesignId="red-and-gold"
 				onSave={vi.fn()}
@@ -123,8 +126,10 @@ describe("GuestTable", () => {
 				share={{
 					eventTitle: "Walima",
 					template: "Hi {guest}: {link}",
+					reminderTemplate: "Coming, {guest}? {link}",
 					canShare: true,
-					onSent: vi.fn()
+					onSent: vi.fn(),
+					onReminded: vi.fn()
 				}}
 			/>
 		);
@@ -133,6 +138,69 @@ describe("GuestTable", () => {
 		expect(screen.getByRole("link", { name: "WhatsApp Nasima Akter" })).toHaveTextContent(
 			"WhatsApp"
 		);
+	});
+
+	it("should send the reminder, not the invitation, to a guest who is due one", async () => {
+		const onSent = vi.fn().mockResolvedValue({ ok: true });
+		const onReminded = vi.fn().mockResolvedValue({ ok: true });
+		const { user } = renderWithProviders(
+			<GuestTable
+				guests={[
+					row({ id: "guest-1", name: "Rahim Uddin", sent: true, shareStep: "remind" }),
+					row({ id: "guest-2", name: "Nasima Akter" })
+				]}
+				defaultSeatLimit={2}
+				eventDesignId="red-and-gold"
+				onSave={vi.fn()}
+				onRemove={vi.fn()}
+				share={{
+					eventTitle: "Walima",
+					template: "Hi {guest}: {link}",
+					reminderTemplate: "Coming, {guest}? {link}",
+					canShare: true,
+					onSent,
+					onReminded
+				}}
+			/>
+		);
+		const remind = screen.getByRole("link", { name: "Remind on WhatsApp: Rahim Uddin" });
+		// jsdom can't open the WhatsApp tab; only the click matters here.
+		remind.addEventListener("click", event => event.preventDefault());
+
+		await user.click(remind);
+
+		expect(remind).toHaveAttribute(
+			"href",
+			`https://wa.me/?text=${encodeURIComponent(`Coming, Rahim Uddin? ${row().link}`)}`
+		);
+		expect(onReminded).toHaveBeenCalledWith("guest-1");
+		expect(onSent).not.toHaveBeenCalled();
+	});
+
+	it("should show when a guest was last reminded until they answer", () => {
+		renderWithProviders(
+			<GuestTable
+				guests={[
+					row({ name: "Rahim Uddin", sent: true, reminded: "8 Dec" }),
+					row({
+						name: "Nasima Akter",
+						sent: true,
+						reminded: "8 Dec",
+						rsvp: { attending: true, partySize: 2 }
+					}),
+					row({ name: "Salma Begum", sent: true })
+				]}
+				defaultSeatLimit={2}
+				eventDesignId="red-and-gold"
+				onSave={vi.fn()}
+				onRemove={vi.fn()}
+			/>
+		);
+
+		const [, waiting, answered, neverReminded] = screen.getAllByRole("row");
+		expect(within(waiting).getByText("Reminded 8 Dec")).toBeVisible();
+		expect(within(answered).queryByText(/^Reminded/)).toBeNull();
+		expect(within(neverReminded).queryByText(/^Reminded/)).toBeNull();
 	});
 
 	it("should show each guest's RSVP and party size", () => {
@@ -193,7 +261,14 @@ describe("GuestTable", () => {
 				eventDesignId="red-and-gold"
 				onSave={vi.fn()}
 				onRemove={vi.fn()}
-				share={{ eventTitle: "Walima", template: "Hi {guest}: {link}", canShare: true, onSent }}
+				share={{
+					eventTitle: "Walima",
+					template: "Hi {guest}: {link}",
+					reminderTemplate: "Coming, {guest}? {link}",
+					canShare: true,
+					onSent,
+					onReminded: vi.fn()
+				}}
 			/>
 		);
 
@@ -220,8 +295,10 @@ describe("GuestTable", () => {
 				share={{
 					eventTitle: "Walima",
 					template: "Hi {guest}: {link}",
+					reminderTemplate: "Coming, {guest}? {link}",
 					canShare: true,
-					onSent: vi.fn()
+					onSent: vi.fn(),
+					onReminded: vi.fn()
 				}}
 			/>
 		);

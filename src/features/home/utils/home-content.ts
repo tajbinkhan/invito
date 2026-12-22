@@ -45,6 +45,6 @@ export const faq: FaqItem[] = [
 	{
 		question: "How do I see who is coming?",
 		answer:
-			"Your guest list shows who has opened their invitation, who is coming and how many people each guest is bringing, with totals at the top. You can set a seat limit and an RSVP deadline, and download the list as a CSV file."
+			"Your guest list shows who has opened their invitation, who is coming and how many people each guest is bringing, with totals at the top. A day after you send an invitation, a guest who hasn't answered gets a Remind button, which opens WhatsApp with a reminder and their link. You can set a seat limit and an RSVP deadline, and download the list as a CSV file."
 	}
 ];
