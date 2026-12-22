@@ -36,6 +36,9 @@ vi.mock("@/features/invitations/utils/app-invitations", () => ({
 	}
 }));
 
+// Before the sample event starts, so its RSVPs are open.
+const now = new Date("2026-12-01T10:00:00Z");
+
 describe("event link actions", () => {
 	let testDb: TestDb;
 	let invitations: Invitations;
@@ -43,7 +46,7 @@ describe("event link actions", () => {
 
 	beforeEach(async () => {
 		testDb = await createTestDb();
-		invitations = createInvitations(testDb.db);
+		invitations = createInvitations(testDb.db, { now: () => now });
 		host = await createHost(testDb.db);
 		app.invitations = invitations;
 		app.host = host;
